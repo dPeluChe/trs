@@ -230,11 +230,11 @@ trs git status --raw           # passthrough sin procesar
 <details>
 <summary>La historia honesta detrás de trs.</summary>
 
-El precio por token seguía subiendo. Cada `git status`, `cargo test` y `ls -la` que el agente volcaba a su contexto costaba dinero real, y la relación señal/ruido en esos comandos era pésima. Empezamos a escribir herramientas pequeñas dentro del equipo de Iteris para reducir lo que el agente realmente tenía que leer.
+El precio por token seguía subiendo. Cada `git status`, `cargo test` y `ls -la` que el agente volcaba a su contexto costaba dinero real, y la relación señal/ruido en esos comandos era pésima. Empecé a escribir herramientas pequeñas mientras trabajaba con el equipo de ITERIS para reducir lo que el agente realmente tenía que leer.
 
-En ese camino nos topamos con [**rtk**](https://github.com/rtk-ai/rtk) (Rust Token Killer). Para entonces nuestras herramientas venían evolucionando por su cuenta, así que enfrentamos la decisión honesta: migrar a rtk y desechar lo construido, o continuar y publicar nuestra propuesta. Decidimos continuar: más opciones en este espacio significan un mejor encaje con más flujos de trabajo. Seguimos iterando y expandiendo `trs` conforme aprendíamos dónde se queman realmente los tokens.
+En ese camino me topé con [**rtk**](https://github.com/rtk-ai/rtk) (Rust Token Killer). Para entonces mis herramientas venían evolucionando por su cuenta, así que enfrenté la decisión honesta: migrar a rtk y desechar lo construido, o continuar y publicar mi propuesta. Decidí continuar: más opciones en este espacio significan un mejor encaje con más flujos de trabajo. Seguí iterando y expandiendo `trs` conforme aprendía dónde se queman realmente los tokens.
 
-Mientras más lo usábamos, más vimos que la oportunidad era más grande que solo los hooks de entrada. La historia se convirtió en cuatro herramientas complementarias:
+Mientras más lo usaba, más vi que la oportunidad era más grande que solo los hooks de entrada. La historia se convirtió en cuatro herramientas complementarias:
 
 - [`trs rewrite`](docs/features/init.md): compresión de la entrada en cada tool-call del agente.
 - [`trs output-saver`](docs/features/output-saver.md): bloque de reglas que acorta las respuestas de vuelta.
@@ -280,5 +280,5 @@ MIT
 ---
 
 <p align="center">
-  Un producto de <a href="https://iteris.tech"><strong>Iteris</strong></a> · Publicado y mantenido por <a href="https://dpeluche.dev"><strong>@dPeluChe</strong></a>
+  Un proyecto personal de <a href="https://dpeluche.dev"><strong>Antonio Martínez (@dPeluChe)</strong></a> · Usado por el equipo de <a href="https://iteris.tech"><strong>ITERIS</strong></a>
 </p>
