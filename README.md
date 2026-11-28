@@ -232,11 +232,11 @@ Why not YAML, TOON or text rendered as images for fewer tokens? [What we read an
 <details>
 <summary>The honest backstory behind trs.</summary>
 
-Token pricing kept climbing. Every `git status`, `cargo test`, and `ls -la` the agent rendered into its context cost real money, and the signal-to-noise ratio on those commands was painfully low. We started writing small tools at Iteris to reduce what the agent actually had to read.
+Token pricing kept climbing. Every `git status`, `cargo test`, and `ls -la` the agent rendered into its context cost real money, and the signal-to-noise ratio on those commands was painfully low. I started writing small tools while working with the ITERIS team to reduce what the agent actually had to read.
 
-Along the way we came across [**rtk**](https://github.com/rtk-ai/rtk) (Rust Token Killer). By then our tools had been evolving on their own, so we faced the honest choice: migrate to rtk and drop what we'd built, or continue and publish our own take. We chose to continue, more options in this space means a better fit for more workflows. trs kept iterating and expanding as we learned more about where tokens actually burn.
+Along the way I came across [**rtk**](https://github.com/rtk-ai/rtk) (Rust Token Killer). By then my tools had been evolving on their own, so I faced the honest choice: migrate to rtk and drop what I'd built, or continue and publish my own take. I chose to continue, more options in this space means a better fit for more workflows. trs kept iterating and expanding as I learned more about where tokens actually burn.
 
-The more we used it, the more we saw the opportunity was bigger than input hooks. The story grew into four complementary tools:
+The more I used it, the more I saw the opportunity was bigger than input hooks. The story grew into four complementary tools:
 
 - [`trs rewrite`](docs/features/init.md): input compression on every AI-agent tool call.
 - [`trs output-saver`](docs/features/output-saver.md): rules block that shortens replies coming back from the agent.
@@ -280,5 +280,5 @@ MIT
 ---
 
 <p align="center">
-  A product by <a href="https://iteris.tech"><strong>Iteris</strong></a> · Published and maintained by <a href="https://dpeluche.dev"><strong>@dPeluChe</strong></a>
+  A personal project by <a href="https://dpeluche.dev"><strong>Antonio Martínez (@dPeluChe)</strong></a> · Used by the <a href="https://iteris.tech"><strong>ITERIS team</strong></a>
 </p>
