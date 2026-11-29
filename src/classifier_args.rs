@@ -168,14 +168,19 @@ pub(crate) fn runner_inner_at<S: AsRef<str>>(cmd: &str, args: &[S]) -> Option<us
     }
 }
 
-/// Whose stderr policy applies: `nix develop -c cargo build` is a cargo build.
-pub(crate) fn stderr_owner<'a>(name: &'a str, args: &'a [String]) -> (&'a str, String) {
-    match unwrap_runner(name, args).and_then(<[String]>::split_first) {
-        Some((inner, rest)) => {
-            let inner = crate::text_util::cmd_basename(inner);
-            (inner, subcommand(inner, rest))
-        }
-        None => (name, subcommand(name, args)),
+/// Whose stderr policy applies: `nix develop -c cargo build`, `timeout 300
+/// cargo build` and `bash -c "cargo build"` are all a cargo build. Same
+/// wrappers `classify_command` looks through, so parser and policy agree.
+pub(crate) fn stderr_owner(name: &str, args: &[String]) -> (String, String) {
+    let name = crate::text_util::cmd_basename(name);
+    let inner = match name {
+        "timeout" | "gtimeout" => unwrap_timeout(args),
+        "bash" | "sh" | "zsh" | "dash" => unwrap_shell_c(args),
+        _ => unwrap_runner(name, args).map(<[String]>::to_vec),
+    };
+    match inner.as_deref().and_then(<[String]>::split_first) {
+        Some((cmd, rest)) => stderr_owner(cmd, rest),
+        None => (name.to_string(), subcommand(name, args)),
     }
 }
 

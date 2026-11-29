@@ -151,7 +151,31 @@ fn prettier_is_routed_however_it_is_launched() {
 fn a_runner_takes_the_stderr_policy_of_what_it_runs() {
     let args = argv("develop -c cargo build");
     let (owner, sub) = crate::classifier_args::stderr_owner("nix", &args);
-    assert_eq!((owner, sub.as_str()), ("cargo", "build"));
+    assert_eq!((owner.as_str(), sub.as_str()), ("cargo", "build"));
+}
+
+#[test]
+fn timeout_and_bash_c_take_the_stderr_policy_of_what_they_run() {
+    for (cmd, args) in [
+        ("timeout", "300 cargo build"),
+        ("gtimeout", "-s KILL 60 cargo build"),
+        ("timeout", "60 nix develop -c cargo build"),
+    ] {
+        let (owner, sub) = crate::classifier_args::stderr_owner(cmd, &argv(args));
+        assert_eq!(
+            (owner.as_str(), sub.as_str()),
+            ("cargo", "build"),
+            "{cmd} {args}"
+        );
+    }
+    let script = vec!["-c".to_string(), "cargo build".to_string()];
+    let (owner, sub) = crate::classifier_args::stderr_owner("bash", &script);
+    assert_eq!((owner.as_str(), sub.as_str()), ("cargo", "build"));
+    let compound = vec!["-c".to_string(), "cargo build && cargo test".to_string()];
+    let (owner, _) = crate::classifier_args::stderr_owner("bash", &compound);
+    assert_eq!(owner, "bash");
+    let (owner, sub) = crate::classifier_args::stderr_owner("timeout", &argv("--help"));
+    assert_eq!((owner.as_str(), sub.as_str()), ("timeout", "--help"));
 }
 
 #[test]
