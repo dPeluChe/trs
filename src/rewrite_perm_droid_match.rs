@@ -287,7 +287,7 @@ fn candidates(text: &str, depth: usize, out: &mut Vec<String>) {
         if SHELLS.contains(&unquote(w[i])) {
             if let Some(c) = w[i + 1..]
                 .iter()
-                .position(|x| x.starts_with('-') && x.ends_with('c'))
+                .position(|x| crate::command_registry::is_shell_command_flag(x))
             {
                 if let Some(body) = w.get(i + 2 + c) {
                     candidates(unquote(body), depth + 1, out);

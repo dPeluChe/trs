@@ -487,3 +487,21 @@ fn git_diff_and_show_with_a_chosen_layout_are_verbatim() {
         assert!(!is_verbatim_invocation("git", rest), "{rest}");
     }
 }
+
+#[test]
+fn only_a_real_dash_c_marks_a_shell_command() {
+    for flag in ["-c", "-lc", "-ec", "-xec"] {
+        assert!(is_shell_command_flag(flag), "{flag}");
+    }
+    for flag in ["--norc", "--rc", "-", "c", "-1c", "-c=x"] {
+        assert!(!is_shell_command_flag(flag), "{flag}");
+    }
+    assert!(is_verbatim_invocation(
+        "bash",
+        " -lc \"column -t data.tsv\""
+    ));
+    assert!(!is_verbatim_invocation(
+        "bash",
+        " --norc column -t data.tsv"
+    ));
+}
