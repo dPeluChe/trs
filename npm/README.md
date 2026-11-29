@@ -84,6 +84,6 @@ trs git status --raw        # passthrough (tracked)
 - [GitHub](https://github.com/dPeluChe/trs)
 - [Documentation](https://github.com/dPeluChe/trs#readme)
 
-A personal project by [Antonio Martínez (@dPeluChe)](https://dpeluche.dev) · Used by the [ITERIS team](https://iteris.tech)
+A personal project by [Antonio Martínez (@dPeluChe)](https://dpeluche.dev) · Used by the [ITERIS team](https://www.iteris.tech)
 
 MIT License
