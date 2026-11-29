@@ -13,7 +13,7 @@ use crate::router::handlers::common::{failure_lines, CommandContext, FAILED_EXIT
 use crate::OutputFormat;
 
 pub(crate) fn run(cmd: &Commands, ctx: &CommandContext) {
-    let Commands::Ingest {
+    let Commands::Ingest(crate::commands::IngestArgs {
         path,
         list,
         read,
@@ -34,7 +34,7 @@ pub(crate) fn run(cmd: &Commands, ctx: &CommandContext) {
         html,
         max_loc,
         tmp,
-    } = cmd
+    }) = cmd
     else {
         return;
     };

@@ -1,4 +1,4 @@
-use clap::{Subcommand, ValueEnum};
+use clap::Subcommand;
 use std::path::PathBuf;
 
 use crate::help;
@@ -6,6 +6,12 @@ use crate::help;
 #[path = "commands_parse.rs"]
 mod commands_parse;
 pub use commands_parse::ParseCommands;
+
+#[path = "commands_args.rs"]
+mod commands_args;
+pub use commands_args::{
+    CleanArgs, IngestArgs, OutputSaverArgs, ReadLevel, ReportKind, StatsArgs, TestRunner,
+};
 
 #[derive(Subcommand)]
 pub enum Commands {
@@ -177,40 +183,7 @@ pub enum Commands {
     /// Install a compact output-reduction rules block into agent configs
     /// (Claude, Gemini, Cursor, Codex, Devin). trs already compresses
     /// what agents see. This does the symmetric job for what they emit.
-    OutputSaver {
-        /// Target a specific agent (claude, gemini, cursor, codex, devin).
-        /// Omit to act on every supported agent that's detected.
-        #[arg(value_name = "AGENT")]
-        tool: Option<String>,
-
-        /// Write the rules block into the target config(s) (default is a
-        /// read-only check that prints what would change).
-        #[arg(long)]
-        install: bool,
-
-        /// Remove a previously installed output-saver block.
-        #[arg(long)]
-        remove: bool,
-
-        /// Print the rules block to stdout and exit, useful for piping
-        /// into a custom location.
-        #[arg(long)]
-        print: bool,
-
-        /// Re-install the block only where it's already present. Skips
-        /// agents that don't have it yet (no new installs). Intended
-        /// for version bumps: picks up template changes without
-        /// surprising users who haven't opted in.
-        #[arg(long)]
-        refresh: bool,
-
-        /// Verify each agent's installed block byte-matches the current
-        /// canonical text. Reports per-agent: loaded / drifted (stale,
-        /// run --refresh) / not installed. Use after `trs upgrade` to
-        /// confirm every agent picked up the new rules.
-        #[arg(long)]
-        verify: bool,
-    },
+    OutputSaver(OutputSaverArgs),
 
     /// Benchmark a command showing compression metrics
     #[command(long_about = help::BENCHMARK_HELP)]
@@ -250,90 +223,7 @@ pub enum Commands {
 
     /// Generate an LLM-ready digest of a project
     #[command(long_about = help::INGEST_HELP)]
-    Ingest {
-        /// Project path (default: current directory)
-        #[arg(default_value = ".")]
-        path: String,
-
-        /// List saved digests instead of generating
-        #[arg(long)]
-        list: bool,
-
-        /// Read a saved digest (by project name, or current repo if omitted)
-        #[arg(long)]
-        read: Option<Option<String>>,
-
-        /// Compression level: full, minimal, aggressive
-        #[arg(short, long, default_value = "minimal")]
-        level: String,
-
-        /// Token budget (e.g. 128k, 64000)
-        #[arg(short, long)]
-        budget: Option<String>,
-
-        /// Only include files with uncommitted changes
-        #[arg(long)]
-        changed: bool,
-
-        /// Only include files changed since a git ref (e.g. HEAD~5, main)
-        #[arg(long)]
-        since: Option<String>,
-
-        /// Exclude paths containing this pattern (repeatable)
-        #[arg(short, long)]
-        exclude: Vec<String>,
-
-        /// Write output to file instead of stdout
-        #[arg(short, long)]
-        output: Option<String>,
-
-        /// Format digest with local Ollama model (e.g. llama3, mistral)
-        #[arg(long)]
-        ollama: Option<String>,
-
-        /// Output only the import/dependency graph (no file content)
-        #[arg(long)]
-        deps: bool,
-
-        /// Only include files changed since the last ingest (uses stored HEAD)
-        #[arg(long)]
-        since_last: bool,
-
-        /// Skip regeneration if HEAD unchanged since last ingest (use cached digest)
-        #[arg(long)]
-        fresh: bool,
-
-        /// Force regeneration even if HEAD unchanged (disables --fresh)
-        #[arg(long)]
-        force: bool,
-
-        /// Print digest contents to stdout instead of just the path
-        #[arg(long)]
-        print: bool,
-
-        /// Warn on stderr when digest exceeds N tokens (accepts "40k", "200k"). 0 disables.
-        #[arg(long, default_value = "40k")]
-        warn_at: String,
-
-        /// Emit a flat symbol → file index after the Structure tree
-        #[arg(long)]
-        symbols: bool,
-
-        /// Emit a self-contained visual HTML report (structure, LOC by module,
-        /// interactive dependency graph, oversized files) instead of markdown.
-        #[arg(long)]
-        html: bool,
-
-        /// Flag files over N lines in the report (default 500). Only meaningful
-        /// with --html.
-        #[arg(long)]
-        max_loc: Option<usize>,
-
-        /// For URL/remote input: shallow-clone into a tempdir (not saved).
-        /// Ignored when the input is a local path.
-        #[arg(long)]
-        tmp: bool,
-    },
+    Ingest(IngestArgs),
 
     /// Execute command without filtering but track usage
     Raw {
@@ -421,27 +311,7 @@ pub enum Commands {
 
     /// Clean and format text output
     #[command(long_about = help::CLEAN_HELP)]
-    Clean {
-        /// Input file (stdin if not specified)
-        #[arg(short, long)]
-        file: Option<PathBuf>,
-
-        /// Remove ANSI escape codes
-        #[arg(long)]
-        no_ansi: bool,
-
-        /// Collapse repeated blank lines
-        #[arg(long)]
-        collapse_blanks: bool,
-
-        /// Collapse repeated lines
-        #[arg(long)]
-        collapse_repeats: bool,
-
-        /// Trim whitespace from lines
-        #[arg(long)]
-        trim: bool,
-    },
+    Clean(CleanArgs),
 
     /// Convert HTML to Markdown
     #[command(long_about = help::HTML2MD_HELP)]
@@ -529,40 +399,7 @@ pub enum Commands {
     },
 
     /// Show token savings statistics
-    Stats {
-        /// Show recent command history
-        #[arg(long, short = 'H')]
-        history: bool,
-        /// Filter to current project only
-        #[arg(long, short)]
-        project: bool,
-        /// Output format (text or json)
-        #[arg(long)]
-        json: bool,
-        /// Only consider the last N days. Defaults to 30 for --gaps, whose
-        /// job is "what should I fix now", a fixed parser has to age out of
-        /// it. The summary keeps lifetime totals unless this is passed.
-        #[arg(long)]
-        days: Option<u64>,
-        /// Break down totals by AI agent. Detected via the TRS_AGENT env var
-        /// injected by hook/plugin templates; rules-based agents
-        /// (codex, antigravity, devin) show as "(untagged)".
-        #[arg(long = "by-agent")]
-        by_agent: bool,
-        /// Aggregate by normalised command family (git diff, cargo test,
-        /// npm run lint…), strips paths and flags, groups variants.
-        #[arg(long = "by-command")]
-        by_command: bool,
-        /// Coverage analysis: which commands pass through with poor
-        /// compression vs which have effective parsers. Use `--json`
-        /// to share a report for parser-gap requests.
-        #[arg(long)]
-        coverage: bool,
-        /// Number of rows to show. Applies to `--history` (default 20)
-        /// and to the summary's Top Commands table (default 15).
-        #[arg(long, short = 'n')]
-        limit: Option<usize>,
-    },
+    Stats(StatsArgs),
 
     /// Read a file with optional filtering (strip comments, signatures-only)
     #[command(long_about = help::READ_HELP)]
@@ -629,64 +466,4 @@ pub enum Commands {
     /// External command (auto-detected via allow_external_subcommands)
     #[command(external_subcommand)]
     External(Vec<String>),
-}
-
-/// Filter level for `trs read`
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum ReadLevel {
-    /// No filtering: raw content
-    None,
-    /// Strip comments, normalize blank lines
-    Minimal,
-    /// Signatures only: imports + definitions
-    Aggressive,
-}
-
-/// Supported test runners
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum TestRunner {
-    /// Python pytest
-    Pytest,
-    /// JavaScript Jest
-    Jest,
-    /// JavaScript Vitest
-    Vitest,
-    /// npm test
-    Npm,
-    /// pnpm test
-    Pnpm,
-    /// bun test
-    Bun,
-}
-
-/// Which report `trs report` builds.
-#[derive(Subcommand, Debug, Clone)]
-pub enum ReportKind {
-    /// Which commands trs sees often and compresses badly. This is the
-    /// input a parser request needs, so it is worth sending after a week
-    /// of normal work rather than on day one.
-    Coverage {
-        /// Window in days (default 30).
-        #[arg(long)]
-        days: Option<u64>,
-        /// Write the report to PATH instead of a temp file.
-        #[arg(short, long)]
-        output: Option<String>,
-        /// Offer to open a PUBLIC GitHub issue after you confirm.
-        #[arg(long)]
-        submit: bool,
-    },
-    /// Version, platform, doctor results and recent history, in the shape
-    /// a maintainer can read without a round trip.
-    Bug {
-        /// One line on what happened. Prefills the issue body.
-        #[arg(short, long)]
-        summary: Option<String>,
-        /// Write the report to PATH instead of a temp file.
-        #[arg(short, long)]
-        output: Option<String>,
-        /// Offer to open a PUBLIC GitHub issue after you confirm.
-        #[arg(long)]
-        submit: bool,
-    },
 }

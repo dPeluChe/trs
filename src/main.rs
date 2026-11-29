@@ -305,14 +305,14 @@ fn run() {
                 std::process::exit(1);
             }
         }
-        Some(Commands::OutputSaver {
+        Some(Commands::OutputSaver(commands::OutputSaverArgs {
             tool,
             install,
             remove,
             print,
             refresh,
             verify,
-        }) => {
+        })) => {
             output_saver::run(
                 tool.as_deref(),
                 *install,
@@ -362,7 +362,7 @@ fn run() {
         }) => {
             diff::run_diff(command, args, *json);
         }
-        Some(cmd @ Commands::Ingest { .. }) => main_ingest::run(cmd, &ctx),
+        Some(cmd @ Commands::Ingest(..)) => main_ingest::run(cmd, &ctx),
         Some(Commands::History {
             prune,
             older_than,
@@ -391,7 +391,7 @@ fn run() {
                 );
             }
         }
-        Some(Commands::Stats {
+        Some(Commands::Stats(commands::StatsArgs {
             history,
             project,
             json,
@@ -400,7 +400,7 @@ fn run() {
             coverage,
             days,
             limit,
-        }) => {
+        })) => {
             use router::handlers::stats::{handle_stats, StatsInput};
             let input = StatsInput {
                 history: *history,
@@ -443,7 +443,7 @@ fn run() {
             | Commands::Replace { .. }
             | Commands::Run { .. }
             | Commands::Tail { .. }
-            | Commands::Clean { .. }
+            | Commands::Clean(..)
             | Commands::Trim { .. }
             | Commands::Html2md { .. }
             | Commands::Txt2md { .. }
