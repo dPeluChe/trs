@@ -162,6 +162,15 @@ before the shell runs it. The shell strips the env-var assignment,
 so it's transparent to git/cargo/etc downstream, and trs's tracker
 picks it up when the rewritten invocation eventually logs.
 
+With `--json` the summary gains a `by_agent` array, one object per row
+(`agent`, `count`, `input_bytes`, `output_bytes`, `saved_bytes`,
+`saved_tokens`, `avg_reduction_pct`, `bypass_count`), sorted by bytes
+saved. `--days N` narrows it the same way:
+
+```bash
+trs stats --by-agent --json --days 7
+```
+
 ### The BYPASS column
 
 `BYPASS` counts how many commands the agent prefixed with

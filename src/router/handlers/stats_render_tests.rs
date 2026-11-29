@@ -1,4 +1,5 @@
 use super::*;
+use crate::router::handlers::stats_agents::format_bypass_cell;
 
 #[test]
 fn format_bypass_cell_zero_is_plain() {

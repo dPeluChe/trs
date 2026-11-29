@@ -19,7 +19,7 @@ pub(crate) struct CommandAgg {
     /// `--by-agent` view so the user can tell which agents reach for
     /// the escape hatch and whether prompt-level interventions are
     /// reducing it.
-    bypass_count: usize,
+    pub(crate) bypass_count: usize,
 }
 
 impl CommandAgg {
@@ -27,7 +27,7 @@ impl CommandAgg {
         self.in_bytes.saturating_sub(self.out_bytes)
     }
 
-    fn avg_reduction_pct(&self) -> f64 {
+    pub(crate) fn avg_reduction_pct(&self) -> f64 {
         if self.in_bytes == 0 {
             0.0
         } else {
@@ -82,86 +82,6 @@ pub(crate) fn print_by_command(entries: &[HistoryEntry], limit: usize) {
     }
     println!();
     println!("More: https://github.com/dPeluChe/trs/blob/main/docs/features/stats.md");
-}
-
-/// Per-agent breakdown. Aggregates count / tokens saved / avg
-/// compression for each distinct `TRS_AGENT` label in the log.
-/// Rules-only agents and direct-shell invocations show up as
-/// "(untagged)" since no programmatic signal is available there.
-pub(crate) fn print_by_agent(entries: &[HistoryEntry]) {
-    use std::collections::BTreeMap;
-
-    let mut agg: BTreeMap<String, CommandAgg> = BTreeMap::new();
-    for entry in entries {
-        let key = entry
-            .agent
-            .clone()
-            .unwrap_or_else(|| "(untagged)".to_string());
-        let e = agg.entry(key).or_default();
-        e.count += 1;
-        e.in_bytes += entry.in_bytes;
-        e.out_bytes += entry.out_bytes;
-        if entry.bypass.unwrap_or(false) {
-            e.bypass_count += 1;
-        }
-    }
-
-    let total_cmds: usize = agg.values().map(|a| a.count).sum();
-    let any_bypass = agg.values().any(|a| a.bypass_count > 0);
-    let mut rows: Vec<(String, CommandAgg)> = agg.into_iter().collect();
-    rows.sort_by_key(|(_, a)| std::cmp::Reverse(a.saved()));
-
-    println!("trs Token Savings: by agent");
-    println!("{}", "=".repeat(60));
-    println!("{}", super::stats::period_line(entries));
-    println!(
-        "  {:<14} {:>6} {:>8}  {:>6}  {:>10}  {:>10}",
-        "AGENT", "CALLS", "SHARE", "AVG -%", "SAVED", "BYPASS"
-    );
-    println!("{}", "\u{2500}".repeat(60));
-    for (agent, stats) in &rows {
-        let share = if total_cmds > 0 {
-            100.0 * stats.count as f64 / total_cmds as f64
-        } else {
-            0.0
-        };
-        let bypass_cell = format_bypass_cell(stats.bypass_count, stats.count);
-        println!(
-            "  {:<14} {:>6} {:>7.1}%  {:>5.0}%  {:>10}  {:>10}",
-            agent,
-            stats.count,
-            share,
-            stats.avg_reduction_pct(),
-            format_bytes_human(stats.saved() / 4),
-            bypass_cell,
-        );
-    }
-    println!();
-    println!("Labels come from TRS_AGENT, set by the agent's hook or plugin. (untagged) is");
-    println!("everything else: rules-only agents (Devin Desktop, Zed, Antigravity), commands");
-    println!("typed by hand, scripts, and other tools' test runs. Narrow it with --days N.");
-    if any_bypass {
-        println!();
-        println!("BYPASS counts commands the agent prefixed with TRS_SKIP=1, trs stepped");
-        println!("aside and didn't compress. High rates suggest the agent is reaching for");
-        println!("the escape hatch on routine commands; consider refreshing prompts.");
-    }
-    println!();
-    println!("More: https://github.com/dPeluChe/trs/blob/main/docs/features/stats.md");
-}
-
-/// Render the BYPASS column for one row. Zero is shown as plain "0"
-/// (no parens) so the eye skips over it; non-zero shows the count and
-/// rate, which is what the user is actually looking for.
-fn format_bypass_cell(bypass_count: usize, total_count: usize) -> String {
-    if bypass_count == 0 {
-        "0".to_string()
-    } else if total_count == 0 {
-        format!("{}", bypass_count)
-    } else {
-        let pct = 100.0 * bypass_count as f64 / total_count as f64;
-        format!("{} ({:.1}%)", bypass_count, pct)
-    }
 }
 
 /// Print the full summary view with efficiency meter and top commands.
@@ -399,6 +319,7 @@ pub(crate) fn print_json(
     include_history: bool,
     history_limit: usize,
     top_limit: usize,
+    by_agent: bool,
 ) {
     let total_in: usize = entries.iter().map(|e| e.in_bytes).sum();
     let total_out: usize = entries.iter().map(|e| e.out_bytes).sum();
@@ -483,6 +404,9 @@ pub(crate) fn print_json(
         })
         .collect();
     json["top_commands"] = serde_json::Value::Array(top);
+    if by_agent {
+        json["by_agent"] = super::stats_agents::agents_json(entries);
+    }
 
     println!(
         "{}",

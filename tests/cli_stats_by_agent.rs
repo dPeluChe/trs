@@ -52,3 +52,21 @@ fn the_table_states_its_period_and_days_narrows_it() {
         "{week}"
     );
 }
+
+#[test]
+fn json_carries_the_per_agent_rows() {
+    let out = by_agent(&["--json"]);
+    let doc: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let rows = doc["by_agent"].as_array().unwrap();
+    let agents: Vec<&str> = rows.iter().map(|r| r["agent"].as_str().unwrap()).collect();
+    assert_eq!(agents.len(), 3, "{out}");
+    for a in ["claude", "opencode", "(untagged)"] {
+        assert!(agents.contains(&a), "{a}: {out}");
+    }
+    assert_eq!(rows[0]["saved_bytes"], 300);
+    assert_eq!(doc["total_commands"], 3);
+
+    let week = by_agent(&["--json", "--days", "7"]);
+    let doc: serde_json::Value = serde_json::from_str(&week).unwrap();
+    assert_eq!(doc["by_agent"].as_array().unwrap().len(), 1, "{week}");
+}
