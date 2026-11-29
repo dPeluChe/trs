@@ -3,6 +3,7 @@
 //! drifts, these fail.
 
 use super::*;
+use crate::command_verbatim::is_verbatim_command;
 
 fn r(cmd: &str, sub: &str) -> f64 {
     keep_ratio(cmd, sub)
