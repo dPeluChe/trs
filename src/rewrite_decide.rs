@@ -86,23 +86,6 @@ pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
         return None;
     }
 
-    // Env-var prefix stays attached to the wrapped command so the shell
-    // applies it to the real program, not to trs.
-    if let Some((env_prefix, body)) = split_env_prefix(trimmed) {
-        return maybe_rewrite(body).map(|r| format!("{} {}", env_prefix, r));
-    }
-
-    // Transparent wrapper: `time cargo test` → `time trs cargo test`.
-    // Strip → recurse → re-prepend keeps the wrapping semantics intact.
-    if let Some((wrapper, body)) = strip_transparent_prefix(trimmed) {
-        // `uv run --with x y` and `time -p y`: an option belongs to the wrapper.
-        match (body.starts_with('-'), wrapper.ends_with(" run")) {
-            (false, _) => return maybe_rewrite(body).map(|r| format!("{} {}", wrapper, r)),
-            (true, false) => return None,
-            (true, true) => {}
-        }
-    }
-
     // Hot path: most commands are plain "git X" with no shell ops. One
     // byte scan rejects them before the more expensive contains() checks.
     let has_shell_op = trimmed
@@ -131,6 +114,23 @@ pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
             return Some(rewritten.join(" && "));
         }
         return None;
+    }
+
+    // Env-var prefix stays attached to the wrapped command so the shell
+    // applies it to the real program, not to trs.
+    if let Some((env_prefix, body)) = split_env_prefix(trimmed) {
+        return maybe_rewrite(body).map(|r| format!("{} {}", env_prefix, r));
+    }
+
+    // Transparent wrapper: `time cargo test` → `time trs cargo test`.
+    // Strip → recurse → re-prepend keeps the wrapping semantics intact.
+    if let Some((wrapper, body)) = strip_transparent_prefix(trimmed) {
+        // `uv run --with x y` and `time -p y`: an option belongs to the wrapper.
+        match (body.starts_with('-'), wrapper.ends_with(" run")) {
+            (false, _) => return maybe_rewrite(body).map(|r| format!("{} {}", wrapper, r)),
+            (true, false) => return None,
+            (true, true) => {}
+        }
     }
 
     for skip in SKIP_PREFIXES {
@@ -220,10 +220,13 @@ pub(super) fn split_env_prefix(cmd: &str) -> Option<(String, &str)> {
         collected.push(token);
         rest = &trimmed[space_at..];
     }
-    if collected.is_empty() {
+    let body = rest.trim_start();
+    // `S=x && rm -rf $S/*`: an assignment with no command after it is a shell
+    // variable, not an env prefix; taking it as one emptied `$S` (rm -rf /*).
+    if collected.is_empty() || body.is_empty() || body.starts_with(['&', '|', ';', '>', '<', ')']) {
         None
     } else {
-        Some((collected.join(" "), rest.trim_start()))
+        Some((collected.join(" "), body))
     }
 }
 
@@ -451,3 +454,7 @@ mod tests;
 #[cfg(test)]
 #[path = "rewrite_decide_capture_tests.rs"]
 mod capture_tests;
+
+#[cfg(test)]
+#[path = "rewrite_decide_assignment_tests.rs"]
+mod assignment_tests;
