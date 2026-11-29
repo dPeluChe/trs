@@ -246,13 +246,13 @@ fn test_clean_command_parsing() {
     assert!(cli.is_ok());
     let cli = cli.unwrap();
     match cli.command.as_ref().unwrap() {
-        Commands::Clean {
+        Commands::Clean(crate::commands::CleanArgs {
             file,
             no_ansi,
             collapse_blanks,
             collapse_repeats,
             trim,
-        } => {
+        }) => {
             assert_eq!(file, &Some(std::path::PathBuf::from("input.txt")));
             assert!(*no_ansi);
             assert!(*collapse_blanks);

@@ -133,13 +133,13 @@ impl Router {
                 };
                 self.tail_handler.execute(&input, ctx)
             }
-            Commands::Clean {
+            Commands::Clean(crate::commands::CleanArgs {
                 file,
                 no_ansi,
                 collapse_blanks,
                 collapse_repeats,
                 trim,
-            } => {
+            }) => {
                 let input = CleanInput {
                     file: file.clone(),
                     no_ansi: *no_ansi,
@@ -217,7 +217,7 @@ impl Router {
                 self.json_handler.execute(&input, ctx)
             }
             Commands::Err { command, args } => handlers::err::handle_err(command, args, ctx),
-            Commands::Stats { .. } => {
+            Commands::Stats(..) => {
                 // Stats is handled directly in main.rs before reaching the router
                 Ok(())
             }
@@ -229,13 +229,13 @@ impl Router {
             | Commands::Discover { .. }
             | Commands::Doctor { .. }
             | Commands::AuditDocs { .. }
-            | Commands::OutputSaver { .. }
+            | Commands::OutputSaver(..)
             | Commands::Upgrade { .. }
             | Commands::DebugInfo { .. }
             | Commands::Benchmark { .. }
             | Commands::Diff { .. }
             | Commands::History { .. }
-            | Commands::Ingest { .. } => {
+            | Commands::Ingest(..) => {
                 // These are handled in main.rs before reaching the router
                 Ok(())
             }

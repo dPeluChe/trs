@@ -16,16 +16,16 @@ fn own_formats(command: &Commands) -> (bool, bool) {
         | Commands::Uninstall { .. }
         | Commands::Upgrade { .. }
         | Commands::Report { .. }
-        | Commands::OutputSaver { .. }
+        | Commands::OutputSaver(..)
         | Commands::DebugInfo { .. }
         | Commands::History { .. }
-        | Commands::Ingest { .. }
+        | Commands::Ingest(..)
         | Commands::Discover { .. }
         | Commands::AuditDocs { .. } => (false, false),
         Commands::Doctor { .. }
         | Commands::Benchmark { .. }
         | Commands::Diff { .. }
-        | Commands::Stats { .. }
+        | Commands::Stats(..)
         | Commands::Html2md { .. }
         | Commands::Txt2md { .. }
         | Commands::IsClean { .. }
@@ -40,7 +40,7 @@ fn own_formats(command: &Commands) -> (bool, bool) {
         | Commands::Search { .. }
         | Commands::Replace { .. }
         | Commands::Tail { .. }
-        | Commands::Clean { .. }
+        | Commands::Clean(..)
         | Commands::Trim { .. }
         | Commands::Err { .. }
         | Commands::External(_) => (true, true),
