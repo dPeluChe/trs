@@ -483,6 +483,15 @@ fn tail_of_a_file(cmd: &str, rest: &str) -> bool {
             .any(|t| !t.ends_with(".log"))
 }
 
+/// `-c` or a short cluster ending in it (`-lc`, `-ec`); `--norc` or `-rcfile` is not.
+pub(crate) fn is_shell_command_flag(t: &str) -> bool {
+    t.len() >= 2
+        && t.starts_with('-')
+        && t.ends_with('c')
+        && t[1..].bytes().all(|b| b.is_ascii_alphabetic())
+        && !t.starts_with("--")
+}
+
 pub(crate) fn is_verbatim_invocation(cmd: &str, rest: &str) -> bool {
     if is_verbatim_command(cmd)
         || caller_selected_fields(cmd, rest)
@@ -496,7 +505,7 @@ pub(crate) fn is_verbatim_invocation(cmd: &str, rest: &str) -> bool {
     }
     let mut toks = rest.split_whitespace();
     while let Some(t) = toks.next() {
-        if t.starts_with('-') && t.ends_with('c') {
+        if is_shell_command_flag(t) {
             // `toks` already yields whitespace-free tokens, so no second split.
             return toks
                 .next()
