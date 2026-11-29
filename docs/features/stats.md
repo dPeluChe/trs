@@ -308,9 +308,24 @@ Structured output suitable for dashboards or CI:
   "output_tokens": 232500,
   "saved_tokens": 817500,
   "avg_reduction_pct": 77.8,
-  "bypass_count": 4
+  "bypass_count": 4,
+  "top_commands": [
+    {
+      "cmd": "npm run build",
+      "count": 651,
+      "input_bytes": 2011785,
+      "output_bytes": 273143,
+      "saved_bytes": 1738642,
+      "saved_tokens": 434660,
+      "avg_reduction_pct": 86.4,
+      "bypass_count": 0
+    }
+  ]
 }
 ```
+
+`top_commands` holds the commands that saved the most bytes (15 by default,
+`-n` changes it). `--history` adds a `history` array of recent runs.
 
 `bypass_count` is the number of `TRS_SKIP=1` observations across the
 window, same signal as the BYPASS column in `--by-agent`, but
