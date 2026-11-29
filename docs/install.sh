@@ -7,7 +7,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/dPeluChe/trs/main/docs/install.sh | sh
 #
 # Options (env vars):
-#   TRS_VERSION=v0.10.4   pin a specific release (default: latest)
+#   TRS_VERSION=v0.10.5   pin a specific release (default: latest)
 #   TRS_INSTALL_DIR=...   override install location
 #
 # Install dir selection (in priority order):
