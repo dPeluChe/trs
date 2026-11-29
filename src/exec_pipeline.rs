@@ -117,7 +117,11 @@ impl<'a> Pipeline<'a> {
     /// No parser, or one estimated to save under 10%: whitespace and ANSI only.
     pub(crate) fn generic(&self, input: &str) -> usize {
         let compressed = generic_compress(input);
-        self.finish(&compressed, crate::parse_out::take_dropped());
+        // take_dropped clears the flag; outside --json the pointer below needs it.
+        if matches!(self.ctx.format, crate::OutputFormat::Json) {
+            self.run
+                .finish(&compressed, crate::parse_out::take_dropped());
+        }
         print!("{}", compressed);
         let pointer = if crate::parse_out::take_dropped() && self.run.status.success() {
             self.print_raw_path()
