@@ -280,5 +280,5 @@ MIT
 ---
 
 <p align="center">
-  A personal project by <a href="https://dpeluche.dev"><strong>Antonio Martínez (@dPeluChe)</strong></a> · Used by the <a href="https://iteris.tech"><strong>ITERIS team</strong></a>
+  A personal project by <a href="https://dpeluche.dev"><strong>Antonio Martínez (@dPeluChe)</strong></a> · Used by the <a href="https://www.iteris.tech"><strong>ITERIS team</strong></a>
 </p>
