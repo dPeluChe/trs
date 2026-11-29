@@ -154,7 +154,7 @@ pub fn handle_stats(input: &StatsInput) {
         if input.by_agent {
             print_rows_json(&entries, "by_agent", "agent", &agent_rows(&entries));
         } else if input.by_command {
-            let rows = command_rows(&entries, top_limit);
+            let rows = command_rows(&entries, input.limit.unwrap_or(usize::MAX));
             print_rows_json(&entries, "by_command", "command", &rows);
         } else {
             print_json(&entries, input.history, history_limit, top_limit);

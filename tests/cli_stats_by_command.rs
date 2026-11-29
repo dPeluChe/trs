@@ -53,3 +53,12 @@ fn by_command_json_is_its_own_rows() {
     assert_eq!(rows[0]["count"], 1);
     assert!(doc.get("top_commands").is_none(), "{doc}");
 }
+
+#[test]
+fn by_command_json_without_history_has_no_period() {
+    let home = tempfile::tempdir().unwrap();
+    let doc: serde_json::Value =
+        serde_json::from_str(&trs(home.path(), &["stats", "--by-command", "--json"])).unwrap();
+    assert!(doc["period_start"].is_null(), "{doc}");
+    assert_eq!(doc["by_command"].as_array().unwrap().len(), 0);
+}

@@ -90,13 +90,13 @@ pub(crate) fn print_rows_json(
     key_name: &str,
     rows: &[(String, CommandAgg)],
 ) {
-    let first_ts = entries.iter().map(|e| e.ts).min().unwrap_or(0);
-    let last_ts = entries.iter().map(|e| e.ts).max().unwrap_or(0);
+    let first = entries.iter().map(|e| e.ts).min().map(format_date);
+    let last = entries.iter().map(|e| e.ts).max().map(format_date);
     let list: Vec<serde_json::Value> = rows.iter().map(|(k, a)| a.json(key_name, k)).collect();
     let json = serde_json::json!({
         "total_commands": entries.len(),
-        "period_start": format_date(first_ts),
-        "period_end": format_date(last_ts),
+        "period_start": first,
+        "period_end": last,
         view: list,
     });
     println!(

@@ -167,7 +167,8 @@ With `--json` it prints its own payload, not the summary: `total_commands`,
 (`agent`, `count`, `input_bytes`, `output_bytes`, `saved_bytes`,
 `saved_tokens`, `avg_reduction_pct`, `bypass_count`), sorted by bytes saved.
 `--by-command --json` has the same shape with a `by_command` array keyed by
-`command`. `--days N` narrows both:
+`command`; JSON lists every row unless `-n` caps it. With no history the
+period fields are `null`. `--days N` narrows both:
 
 ```bash
 trs stats --by-agent --json --days 7
