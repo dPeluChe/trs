@@ -64,6 +64,23 @@ fn json_carries_the_per_agent_rows() {
         assert!(agents.contains(&a), "{a}: {out}");
     }
     assert_eq!(rows[0]["saved_bytes"], 300);
+    let keys: Vec<&str> = rows[0]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    let want = [
+        "agent",
+        "avg_reduction_pct",
+        "bypass_count",
+        "count",
+        "input_bytes",
+        "output_bytes",
+        "saved_bytes",
+        "saved_tokens",
+    ];
+    assert_eq!(keys, want, "{out}");
     assert_eq!(doc["total_commands"], 3);
     assert!(doc.get("top_commands").is_none(), "{out}");
 
