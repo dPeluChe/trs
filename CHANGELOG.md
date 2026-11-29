@@ -5,6 +5,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.10.4] - 2026-11-29
+
+### Features
+
+- **gh:** Parse gh issue view and --comments (#296)
+
+### Bug Fixes
+
+- **hooks:** Pre-push tests no longer write into the repo from a worktree (#293)
+- Fidelity items (git status/diff, ls -F, pytest reruns, ingest) and trs off PATH (#292)
+
+### Performance
+
+- **diff:** Drop the indent before compact diff change lines (#295)
+
+### Documentation
+
+- Issue sweep of similar tools and Phase 2.10 task list
+- Images and token-oriented formats as references; Phase 2.11 roadmap (#294)
+- Xcodebuild measured; benchmarks on main after v0.10.3 (#297)
+- **seo:** List the 16 doc pages in the sitemap, drop the GitHub hreflang (#300)
+- Credit trs authorship to Antonio Martínez (#302)
+- **seo:** Serve a real favicon.ico (#301)
+- Link ITERIS at its www canonical (#303)
+
+### Dependencies
+
+- **deps:** Bump the cargo-minor group across 1 directory with 6 updates (#299)
+
+### Other
+
+- Satisfy clippy needless_bool on rust 1.100
+
 ## [0.10.3] - 2026-11-07
 
 ### Bug Fixes
