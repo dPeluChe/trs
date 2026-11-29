@@ -73,7 +73,7 @@ Binary: `trs` | Language: Rust | Status: **Active development**
 - [-] **Read caching**: not building it. Same command with same output is 0.04% of tool output, and sed ranges already seen 0.15% at most (40 days, deduplicated by tool-use id; see benchmarks/README.md). A cache would also lie after compaction.
 - [-] **New parsers for Flutter, Terraform, kubectl, dotnet**: not building them: the author does not run these tools, so nothing here can be measured or verified. Reopen with a real user.
 - [x] **Diff indent**: compact diffs no longer indent change lines or the omitted-lines marker. Measured on three real merged diffs: 3.5% to 4.1% fewer bytes, nothing dropped.
-- [ ] **stderr policy through `timeout` and `bash -c`**: `timeout 300 cargo build` does not merge stderr; `stderr_owner` covers runners only.
+- [x] **stderr policy through `timeout` and `bash -c`** (fixed in #308: `stderr_owner` unwraps the same wrappers as `classify_command`; follow-up: `strip_wrappers` in rewrite_permissions does not unwrap `timeout` on Windows, so the two still differ there): `timeout 300 cargo build` does not merge stderr; `stderr_owner` covers runners only.
 - [ ] **`grep` on one file with `key:value` lines**: only on `trs parse grep` fed from a pipe (`grep v kv.txt | trs parse grep` reports `total: 3 files`). `trs grep` knows the file from argv and prints it right (re-checked 2026-11-28).
 - [ ] **`--json` on unread test output**: test runners keep the empty parsed shape on purpose; decide whether that contract changes.
 - [ ] **Docs auditor extensions**: recommend section-level split points; detect CLAUDE.md content duplicating README.md; SQL detection in language-less fences.
@@ -307,7 +307,7 @@ tests wrote 3,276 runs into the real `~/.trs` history in a month.
 
 - [x] Exegol: call `trs ingest --print --budget 32k <path>` instead of `trs digest`; run its tests with a temp `TRS_HOME`. (Text sent to its dev.)
   **Done:** Done on the trs side: `trs ingest --print --budget 32k` prints the digest. The rest is Exegol work.
-- [x] Exegol: show savings per agent from `trs stats --by-agent --json --days N`, and a `trs doctor` / `trs init --all --global` action.
+- [x] Exegol: show savings per agent from `trs stats --by-agent --json --days N` (#305; `--by-command --json` fixed too, each prints its own rows), and a `trs doctor` / `trs init --all --global` action.
   **Done:** Fixed the trs side in #305: `trs stats --by-agent --json` now carries a `by_agent` array. The doctor/init action is Exegol work.
 - [ ] Publish the staged Exegol line (commented out in `docs/index.html`, `README.md`, `README.es.md`) once the two items above ship; drop its last sentence if the savings view is not out yet.
 - [ ] Agents Exegol launches that trs has no hook for: Aider, Goose, Amp, Kiro, Crush (the other 8 of its 14 CLIs are covered).
@@ -477,8 +477,9 @@ Still open:
 - [-] Parser for `kubectl` (not building it, see Phase 2.5). Deliberately not written blind: there is no
   cluster reachable here, so every shape would have been guessed. `kubectl
   get` is tabular and should fold like the others once real output exists.
-- [ ] **2 files over the 500-line limit** on 2026-11-28: `commands.rs` 692 and
-  `command_registry.rs` 518. Earlier note, in `CONTRIBUTING.md`, all
+- [ ] **1 file over the 500-line limit**: `command_registry.rs` (527).
+  `commands.rs` went 692 to 469 in #309: four variants wrap `#[derive(Args)]`
+  structs in `commands_args.rs`, CLI unchanged. Earlier note, in `CONTRIBUTING.md`, all
 : `commands.rs` at 646. It is one `enum Commands`
   of 610 lines and a Rust enum cannot span files, so splitting it for real
   means changing the CLI's subcommand structure, which is public surface.
@@ -514,8 +515,9 @@ filed as deferred. Nothing left open from that pass.
   form is genuinely longer (+4 bytes a row) and the agent sees every row
   either way. Confirmed working from ~100 rows up (`du -ah src`, 251 rows,
   sorts correctly). Listed so nobody re-reports it as a parser bug.
-- [ ] **The `-c` detector matches any token starting with `-` and ending in
-  `c`**, so `bash --norc -c 'sort x'` consumes `--norc` as the flag and misses
+- [x] **The `-c` detector matches any token starting with `-` and ending in
+  `c`** (fixed in #307: one `is_shell_command_flag` helper, shared by the
+  verbatim check and the Droid matcher), so `bash --norc -c 'sort x'` consumes `--norc` as the flag and misses
   the inner `sort`. Pre-existing, and it now applies on the hook path too.
 - [ ] **`captures_output`'s `=` guard tests for a space, not any whitespace**,
   so a tab-separated line like `cargo\tbuild\t--release=x` now returns None
@@ -620,7 +622,7 @@ classifier / rewrite_decide / classifier_exec / stats_coverage.
 - [ ] **File-size cleanup pass** `added: 2026-06-02`, keep reusable files under
   ~500 LOC. DONE in v0.6.12: `init.rs` 711 → 303 (AiTool registry moved to
   `src/ai_tool.rs`). Re-checked 2026-11-28: every file listed then is under 500
-  now; still over are `commands.rs` (692) and `command_registry.rs` (518). Plus the
+  now; `commands.rs` was split in #309, still over is `command_registry.rs` (527). Plus the
   `ExecutionPipeline` extraction below. Note: the v0.6.x doc-comments were
   reviewed and kept, they explain WHY (gotchas/decisions), not paraphrase.
 
