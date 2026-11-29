@@ -41,3 +41,24 @@ fn test_stats_default_does_not_show_by_command_table() {
     assert!(text.contains("Total commands:"), "{text}");
     assert!(!text.contains("COMMAND"), "{text}");
 }
+
+#[test]
+fn by_command_json_is_its_own_rows() {
+    let home = tempfile::tempdir().unwrap();
+    trs(home.path(), &["ls"]);
+    let doc: serde_json::Value =
+        serde_json::from_str(&trs(home.path(), &["stats", "--by-command", "--json"])).unwrap();
+    let rows = doc["by_command"].as_array().unwrap();
+    assert_eq!(rows[0]["command"], "ls", "{doc}");
+    assert_eq!(rows[0]["count"], 1);
+    assert!(doc.get("top_commands").is_none(), "{doc}");
+}
+
+#[test]
+fn by_command_json_without_history_has_no_period() {
+    let home = tempfile::tempdir().unwrap();
+    let doc: serde_json::Value =
+        serde_json::from_str(&trs(home.path(), &["stats", "--by-command", "--json"])).unwrap();
+    assert!(doc["period_start"].is_null(), "{doc}");
+    assert_eq!(doc["by_command"].as_array().unwrap().len(), 0);
+}

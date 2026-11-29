@@ -1,10 +1,10 @@
-//! Stats rendering — the human (`print_by_command/agent/summary/history`) and
-//! JSON (`print_json`) views for `trs stats`. The dispatcher, aggregation, and
-//! time/normalize helpers live in `stats.rs`.
+//! Stats rendering — the human (`print_by_command/summary/history`) and JSON
+//! (`print_json`, `print_rows_json`) views for `trs stats`. The per-agent view
+//! is in `stats_agents.rs`; the dispatcher and time helpers in `stats.rs`.
 
 use super::stats::{format_date, format_timestamp, local_offset, normalize_cmd, today_date_label};
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 use crate::tracker::{format_bytes_human, HistoryEntry};
 use time::OffsetDateTime;
@@ -12,22 +12,45 @@ use time::OffsetDateTime;
 #[derive(Debug, Default)]
 pub(crate) struct CommandAgg {
     pub(crate) count: usize,
-    pub(crate) in_bytes: usize,
-    pub(crate) out_bytes: usize,
+    in_bytes: usize,
+    out_bytes: usize,
     /// Subset of `count` recorded as a bypass observation
     /// (`TRS_SKIP=1` prefix). Surfaces as a column in the
     /// `--by-agent` view so the user can tell which agents reach for
     /// the escape hatch and whether prompt-level interventions are
     /// reducing it.
-    bypass_count: usize,
+    pub(crate) bypass_count: usize,
 }
 
 impl CommandAgg {
+    fn add(&mut self, entry: &HistoryEntry) {
+        self.count += 1;
+        self.in_bytes += entry.in_bytes;
+        self.out_bytes += entry.out_bytes;
+        if entry.bypass.unwrap_or(false) {
+            self.bypass_count += 1;
+        }
+    }
+
+    /// One JSON row; the caller adds the row's key under its own name.
+    fn json(&self, key_name: &str, key: &str) -> serde_json::Value {
+        serde_json::json!({
+            key_name: key,
+            "count": self.count,
+            "input_bytes": self.in_bytes,
+            "output_bytes": self.out_bytes,
+            "saved_bytes": self.saved(),
+            "saved_tokens": self.saved() / 4,
+            "avg_reduction_pct": (self.avg_reduction_pct() * 10.0).round() / 10.0,
+            "bypass_count": self.bypass_count,
+        })
+    }
+
     pub(crate) fn saved(&self) -> usize {
         self.in_bytes.saturating_sub(self.out_bytes)
     }
 
-    fn avg_reduction_pct(&self) -> f64 {
+    pub(crate) fn avg_reduction_pct(&self) -> f64 {
         if self.in_bytes == 0 {
             0.0
         } else {
@@ -36,25 +59,55 @@ impl CommandAgg {
     }
 }
 
-/// Aggregate by normalised command family and print sorted by tokens saved.
-pub(crate) fn print_by_command(entries: &[HistoryEntry], limit: usize) {
-    use std::collections::BTreeMap;
-
+/// Rows keyed by `key`, most bytes saved first; a `None` key skips the entry.
+pub(crate) fn aggregate(
+    entries: &[HistoryEntry],
+    key: impl Fn(&HistoryEntry) -> Option<String>,
+) -> Vec<(String, CommandAgg)> {
     let mut agg: BTreeMap<String, CommandAgg> = BTreeMap::new();
     for entry in entries {
-        let key = normalize_cmd(&entry.cmd);
-        if key.is_empty() {
-            continue;
+        if let Some(k) = key(entry) {
+            agg.entry(k).or_default().add(entry);
         }
-        let e = agg.entry(key).or_default();
-        e.count += 1;
-        e.in_bytes += entry.in_bytes;
-        e.out_bytes += entry.out_bytes;
     }
-
     let mut rows: Vec<(String, CommandAgg)> = agg.into_iter().collect();
     rows.sort_by_key(|(_, a)| std::cmp::Reverse(a.saved()));
+    rows
+}
+
+pub(crate) fn command_rows(entries: &[HistoryEntry], limit: usize) -> Vec<(String, CommandAgg)> {
+    let mut rows = aggregate(entries, |e| {
+        Some(normalize_cmd(&e.cmd)).filter(|k| !k.is_empty())
+    });
     rows.truncate(limit);
+    rows
+}
+
+/// `--by-agent` / `--by-command` with `--json`: the period plus that view's rows.
+pub(crate) fn print_rows_json(
+    entries: &[HistoryEntry],
+    view: &str,
+    key_name: &str,
+    rows: &[(String, CommandAgg)],
+) {
+    let first = entries.iter().map(|e| e.ts).min().map(format_date);
+    let last = entries.iter().map(|e| e.ts).max().map(format_date);
+    let list: Vec<serde_json::Value> = rows.iter().map(|(k, a)| a.json(key_name, k)).collect();
+    let json = serde_json::json!({
+        "total_commands": entries.len(),
+        "period_start": first,
+        "period_end": last,
+        view: list,
+    });
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&json).unwrap_or_default()
+    );
+}
+
+/// Aggregate by normalised command family and print sorted by tokens saved.
+pub(crate) fn print_by_command(entries: &[HistoryEntry], limit: usize) {
+    let rows = command_rows(entries, limit);
 
     println!("trs Token Savings: by command");
     println!("{}", "=".repeat(50));
@@ -82,86 +135,6 @@ pub(crate) fn print_by_command(entries: &[HistoryEntry], limit: usize) {
     }
     println!();
     println!("More: https://github.com/dPeluChe/trs/blob/main/docs/features/stats.md");
-}
-
-/// Per-agent breakdown. Aggregates count / tokens saved / avg
-/// compression for each distinct `TRS_AGENT` label in the log.
-/// Rules-only agents and direct-shell invocations show up as
-/// "(untagged)" since no programmatic signal is available there.
-pub(crate) fn print_by_agent(entries: &[HistoryEntry]) {
-    use std::collections::BTreeMap;
-
-    let mut agg: BTreeMap<String, CommandAgg> = BTreeMap::new();
-    for entry in entries {
-        let key = entry
-            .agent
-            .clone()
-            .unwrap_or_else(|| "(untagged)".to_string());
-        let e = agg.entry(key).or_default();
-        e.count += 1;
-        e.in_bytes += entry.in_bytes;
-        e.out_bytes += entry.out_bytes;
-        if entry.bypass.unwrap_or(false) {
-            e.bypass_count += 1;
-        }
-    }
-
-    let total_cmds: usize = agg.values().map(|a| a.count).sum();
-    let any_bypass = agg.values().any(|a| a.bypass_count > 0);
-    let mut rows: Vec<(String, CommandAgg)> = agg.into_iter().collect();
-    rows.sort_by_key(|(_, a)| std::cmp::Reverse(a.saved()));
-
-    println!("trs Token Savings: by agent");
-    println!("{}", "=".repeat(60));
-    println!("{}", super::stats::period_line(entries));
-    println!(
-        "  {:<14} {:>6} {:>8}  {:>6}  {:>10}  {:>10}",
-        "AGENT", "CALLS", "SHARE", "AVG -%", "SAVED", "BYPASS"
-    );
-    println!("{}", "\u{2500}".repeat(60));
-    for (agent, stats) in &rows {
-        let share = if total_cmds > 0 {
-            100.0 * stats.count as f64 / total_cmds as f64
-        } else {
-            0.0
-        };
-        let bypass_cell = format_bypass_cell(stats.bypass_count, stats.count);
-        println!(
-            "  {:<14} {:>6} {:>7.1}%  {:>5.0}%  {:>10}  {:>10}",
-            agent,
-            stats.count,
-            share,
-            stats.avg_reduction_pct(),
-            format_bytes_human(stats.saved() / 4),
-            bypass_cell,
-        );
-    }
-    println!();
-    println!("Labels come from TRS_AGENT, set by the agent's hook or plugin. (untagged) is");
-    println!("everything else: rules-only agents (Devin Desktop, Zed, Antigravity), commands");
-    println!("typed by hand, scripts, and other tools' test runs. Narrow it with --days N.");
-    if any_bypass {
-        println!();
-        println!("BYPASS counts commands the agent prefixed with TRS_SKIP=1, trs stepped");
-        println!("aside and didn't compress. High rates suggest the agent is reaching for");
-        println!("the escape hatch on routine commands; consider refreshing prompts.");
-    }
-    println!();
-    println!("More: https://github.com/dPeluChe/trs/blob/main/docs/features/stats.md");
-}
-
-/// Render the BYPASS column for one row. Zero is shown as plain "0"
-/// (no parens) so the eye skips over it; non-zero shows the count and
-/// rate, which is what the user is actually looking for.
-fn format_bypass_cell(bypass_count: usize, total_count: usize) -> String {
-    if bypass_count == 0 {
-        "0".to_string()
-    } else if total_count == 0 {
-        format!("{}", bypass_count)
-    } else {
-        let pct = 100.0 * bypass_count as f64 / total_count as f64;
-        format!("{} ({:.1}%)", bypass_count, pct)
-    }
 }
 
 /// Print the full summary view with efficiency meter and top commands.
@@ -256,16 +229,7 @@ pub(crate) fn print_summary(entries: &[HistoryEntry], top_limit: usize, window_d
     }
 
     // Top commands by tokens saved
-    let mut agg: HashMap<String, CommandAgg> = HashMap::new();
-    for entry in entries {
-        let e = agg.entry(entry.cmd.clone()).or_default();
-        e.count += 1;
-        e.in_bytes += entry.in_bytes;
-        e.out_bytes += entry.out_bytes;
-    }
-
-    let mut sorted: Vec<(String, CommandAgg)> = agg.into_iter().collect();
-    sorted.sort_by_key(|b| std::cmp::Reverse(b.1.saved()));
+    let mut sorted = aggregate(entries, |e| Some(e.cmd.clone()));
     sorted.truncate(top_limit);
 
     if !sorted.is_empty() {
@@ -458,30 +422,9 @@ pub(crate) fn print_json(
         json["history"] = serde_json::Value::Array(recent);
     }
 
-    // Aggregate top commands
-    let mut agg: HashMap<String, CommandAgg> = HashMap::new();
-    for entry in entries {
-        let e = agg.entry(entry.cmd.clone()).or_default();
-        e.count += 1;
-        e.in_bytes += entry.in_bytes;
-        e.out_bytes += entry.out_bytes;
-    }
-    let mut sorted: Vec<(String, CommandAgg)> = agg.into_iter().collect();
-    sorted.sort_by_key(|b| std::cmp::Reverse(b.1.saved()));
-    sorted.truncate(top_limit);
-
-    let top: Vec<serde_json::Value> = sorted
-        .iter()
-        .map(|(cmd, s)| {
-            serde_json::json!({
-                "cmd": cmd,
-                "count": s.count,
-                "saved_bytes": s.saved(),
-                "saved_tokens": s.saved() / 4,
-                "avg_reduction_pct": (s.avg_reduction_pct() * 10.0).round() / 10.0,
-            })
-        })
-        .collect();
+    let mut top = aggregate(entries, |e| Some(e.cmd.clone()));
+    top.truncate(top_limit);
+    let top: Vec<serde_json::Value> = top.iter().map(|(cmd, a)| a.json("cmd", cmd)).collect();
     json["top_commands"] = serde_json::Value::Array(top);
 
     println!(

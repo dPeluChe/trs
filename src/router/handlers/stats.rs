@@ -151,7 +151,14 @@ pub fn handle_stats(input: &StatsInput) {
     if input.json {
         let history_limit = input.limit.unwrap_or(DEFAULT_HISTORY_LIMIT);
         let top_limit = input.limit.unwrap_or(DEFAULT_TOP_LIMIT);
-        print_json(&entries, input.history, history_limit, top_limit);
+        if input.by_agent {
+            print_rows_json(&entries, "by_agent", "agent", &agent_rows(&entries));
+        } else if input.by_command {
+            let rows = command_rows(&entries, input.limit.unwrap_or(usize::MAX));
+            print_rows_json(&entries, "by_command", "command", &rows);
+        } else {
+            print_json(&entries, input.history, history_limit, top_limit);
+        }
         return;
     }
 
@@ -263,6 +270,7 @@ pub(crate) fn normalize_cmd(cmd: &str) -> String {
     }
 }
 
+use super::stats_agents::{agent_rows, print_by_agent};
 use super::stats_render::{
-    print_by_agent, print_by_command, print_history, print_json, print_summary,
+    command_rows, print_by_command, print_history, print_json, print_rows_json, print_summary,
 };
