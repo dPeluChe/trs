@@ -1,10 +1,10 @@
-//! Stats rendering — the human (`print_by_command/agent/summary/history`) and
-//! JSON (`print_json`) views for `trs stats`. The dispatcher, aggregation, and
-//! time/normalize helpers live in `stats.rs`.
+//! Stats rendering — the human (`print_by_command/summary/history`) and JSON
+//! (`print_json`, `print_rows_json`) views for `trs stats`. The per-agent view
+//! is in `stats_agents.rs`; the dispatcher and time helpers in `stats.rs`.
 
 use super::stats::{format_date, format_timestamp, local_offset, normalize_cmd, today_date_label};
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 use crate::tracker::{format_bytes_human, HistoryEntry};
 use time::OffsetDateTime;
@@ -12,8 +12,8 @@ use time::OffsetDateTime;
 #[derive(Debug, Default)]
 pub(crate) struct CommandAgg {
     pub(crate) count: usize,
-    pub(crate) in_bytes: usize,
-    pub(crate) out_bytes: usize,
+    in_bytes: usize,
+    out_bytes: usize,
     /// Subset of `count` recorded as a bypass observation
     /// (`TRS_SKIP=1` prefix). Surfaces as a column in the
     /// `--by-agent` view so the user can tell which agents reach for
@@ -23,6 +23,29 @@ pub(crate) struct CommandAgg {
 }
 
 impl CommandAgg {
+    fn add(&mut self, entry: &HistoryEntry) {
+        self.count += 1;
+        self.in_bytes += entry.in_bytes;
+        self.out_bytes += entry.out_bytes;
+        if entry.bypass.unwrap_or(false) {
+            self.bypass_count += 1;
+        }
+    }
+
+    /// One JSON row; the caller adds the row's key under its own name.
+    fn json(&self, key_name: &str, key: &str) -> serde_json::Value {
+        serde_json::json!({
+            key_name: key,
+            "count": self.count,
+            "input_bytes": self.in_bytes,
+            "output_bytes": self.out_bytes,
+            "saved_bytes": self.saved(),
+            "saved_tokens": self.saved() / 4,
+            "avg_reduction_pct": (self.avg_reduction_pct() * 10.0).round() / 10.0,
+            "bypass_count": self.bypass_count,
+        })
+    }
+
     pub(crate) fn saved(&self) -> usize {
         self.in_bytes.saturating_sub(self.out_bytes)
     }
@@ -36,25 +59,55 @@ impl CommandAgg {
     }
 }
 
-/// Aggregate by normalised command family and print sorted by tokens saved.
-pub(crate) fn print_by_command(entries: &[HistoryEntry], limit: usize) {
-    use std::collections::BTreeMap;
-
+/// Rows keyed by `key`, most bytes saved first; a `None` key skips the entry.
+pub(crate) fn aggregate(
+    entries: &[HistoryEntry],
+    key: impl Fn(&HistoryEntry) -> Option<String>,
+) -> Vec<(String, CommandAgg)> {
     let mut agg: BTreeMap<String, CommandAgg> = BTreeMap::new();
     for entry in entries {
-        let key = normalize_cmd(&entry.cmd);
-        if key.is_empty() {
-            continue;
+        if let Some(k) = key(entry) {
+            agg.entry(k).or_default().add(entry);
         }
-        let e = agg.entry(key).or_default();
-        e.count += 1;
-        e.in_bytes += entry.in_bytes;
-        e.out_bytes += entry.out_bytes;
     }
-
     let mut rows: Vec<(String, CommandAgg)> = agg.into_iter().collect();
     rows.sort_by_key(|(_, a)| std::cmp::Reverse(a.saved()));
+    rows
+}
+
+pub(crate) fn command_rows(entries: &[HistoryEntry], limit: usize) -> Vec<(String, CommandAgg)> {
+    let mut rows = aggregate(entries, |e| {
+        Some(normalize_cmd(&e.cmd)).filter(|k| !k.is_empty())
+    });
     rows.truncate(limit);
+    rows
+}
+
+/// `--by-agent` / `--by-command` with `--json`: the period plus that view's rows.
+pub(crate) fn print_rows_json(
+    entries: &[HistoryEntry],
+    view: &str,
+    key_name: &str,
+    rows: &[(String, CommandAgg)],
+) {
+    let first_ts = entries.iter().map(|e| e.ts).min().unwrap_or(0);
+    let last_ts = entries.iter().map(|e| e.ts).max().unwrap_or(0);
+    let list: Vec<serde_json::Value> = rows.iter().map(|(k, a)| a.json(key_name, k)).collect();
+    let json = serde_json::json!({
+        "total_commands": entries.len(),
+        "period_start": format_date(first_ts),
+        "period_end": format_date(last_ts),
+        view: list,
+    });
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&json).unwrap_or_default()
+    );
+}
+
+/// Aggregate by normalised command family and print sorted by tokens saved.
+pub(crate) fn print_by_command(entries: &[HistoryEntry], limit: usize) {
+    let rows = command_rows(entries, limit);
 
     println!("trs Token Savings: by command");
     println!("{}", "=".repeat(50));
@@ -176,16 +229,7 @@ pub(crate) fn print_summary(entries: &[HistoryEntry], top_limit: usize, window_d
     }
 
     // Top commands by tokens saved
-    let mut agg: HashMap<String, CommandAgg> = HashMap::new();
-    for entry in entries {
-        let e = agg.entry(entry.cmd.clone()).or_default();
-        e.count += 1;
-        e.in_bytes += entry.in_bytes;
-        e.out_bytes += entry.out_bytes;
-    }
-
-    let mut sorted: Vec<(String, CommandAgg)> = agg.into_iter().collect();
-    sorted.sort_by_key(|b| std::cmp::Reverse(b.1.saved()));
+    let mut sorted = aggregate(entries, |e| Some(e.cmd.clone()));
     sorted.truncate(top_limit);
 
     if !sorted.is_empty() {
@@ -319,7 +363,6 @@ pub(crate) fn print_json(
     include_history: bool,
     history_limit: usize,
     top_limit: usize,
-    by_agent: bool,
 ) {
     let total_in: usize = entries.iter().map(|e| e.in_bytes).sum();
     let total_out: usize = entries.iter().map(|e| e.out_bytes).sum();
@@ -379,34 +422,10 @@ pub(crate) fn print_json(
         json["history"] = serde_json::Value::Array(recent);
     }
 
-    // Aggregate top commands
-    let mut agg: HashMap<String, CommandAgg> = HashMap::new();
-    for entry in entries {
-        let e = agg.entry(entry.cmd.clone()).or_default();
-        e.count += 1;
-        e.in_bytes += entry.in_bytes;
-        e.out_bytes += entry.out_bytes;
-    }
-    let mut sorted: Vec<(String, CommandAgg)> = agg.into_iter().collect();
-    sorted.sort_by_key(|b| std::cmp::Reverse(b.1.saved()));
-    sorted.truncate(top_limit);
-
-    let top: Vec<serde_json::Value> = sorted
-        .iter()
-        .map(|(cmd, s)| {
-            serde_json::json!({
-                "cmd": cmd,
-                "count": s.count,
-                "saved_bytes": s.saved(),
-                "saved_tokens": s.saved() / 4,
-                "avg_reduction_pct": (s.avg_reduction_pct() * 10.0).round() / 10.0,
-            })
-        })
-        .collect();
+    let mut top = aggregate(entries, |e| Some(e.cmd.clone()));
+    top.truncate(top_limit);
+    let top: Vec<serde_json::Value> = top.iter().map(|(cmd, a)| a.json("cmd", cmd)).collect();
     json["top_commands"] = serde_json::Value::Array(top);
-    if by_agent {
-        json["by_agent"] = super::stats_agents::agents_json(entries);
-    }
 
     println!(
         "{}",

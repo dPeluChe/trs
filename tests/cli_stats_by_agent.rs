@@ -65,6 +65,7 @@ fn json_carries_the_per_agent_rows() {
     }
     assert_eq!(rows[0]["saved_bytes"], 300);
     assert_eq!(doc["total_commands"], 3);
+    assert!(doc.get("top_commands").is_none(), "{out}");
 
     let week = by_agent(&["--json", "--days", "7"]);
     let doc: serde_json::Value = serde_json::from_str(&week).unwrap();

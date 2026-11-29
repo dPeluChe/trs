@@ -1,43 +1,13 @@
 //! `trs stats --by-agent`: the per-agent table and its `--json` form.
 
-use super::stats_render::CommandAgg;
+use super::stats_render::{aggregate, CommandAgg};
 use crate::tracker::{format_bytes_human, HistoryEntry};
-use std::collections::BTreeMap;
 
 /// Most tokens saved first; untagged runs are one "(untagged)" row.
-fn agent_rows(entries: &[HistoryEntry]) -> Vec<(String, CommandAgg)> {
-    let mut agg: BTreeMap<String, CommandAgg> = BTreeMap::new();
-    for entry in entries {
-        let key = entry.agent.as_deref().unwrap_or("(untagged)").to_string();
-        let e = agg.entry(key).or_default();
-        e.count += 1;
-        e.in_bytes += entry.in_bytes;
-        e.out_bytes += entry.out_bytes;
-        if entry.bypass.unwrap_or(false) {
-            e.bypass_count += 1;
-        }
-    }
-    let mut rows: Vec<(String, CommandAgg)> = agg.into_iter().collect();
-    rows.sort_by_key(|(_, a)| std::cmp::Reverse(a.saved()));
-    rows
-}
-
-pub(crate) fn agents_json(entries: &[HistoryEntry]) -> serde_json::Value {
-    agent_rows(entries)
-        .iter()
-        .map(|(agent, s)| {
-            serde_json::json!({
-                "agent": agent,
-                "count": s.count,
-                "input_bytes": s.in_bytes,
-                "output_bytes": s.out_bytes,
-                "saved_bytes": s.saved(),
-                "saved_tokens": s.saved() / 4,
-                "avg_reduction_pct": (s.avg_reduction_pct() * 10.0).round() / 10.0,
-                "bypass_count": s.bypass_count,
-            })
-        })
-        .collect()
+pub(crate) fn agent_rows(entries: &[HistoryEntry]) -> Vec<(String, CommandAgg)> {
+    aggregate(entries, |e| {
+        Some(e.agent.as_deref().unwrap_or("(untagged)").to_string())
+    })
 }
 
 /// Per-agent breakdown. Aggregates count / tokens saved / avg
@@ -46,7 +16,7 @@ pub(crate) fn agents_json(entries: &[HistoryEntry]) -> serde_json::Value {
 /// "(untagged)" since no programmatic signal is available there.
 pub(crate) fn print_by_agent(entries: &[HistoryEntry]) {
     let rows = agent_rows(entries);
-    let total_cmds: usize = rows.iter().map(|(_, a)| a.count).sum();
+    let total_cmds = entries.len();
     let any_bypass = rows.iter().any(|(_, a)| a.bypass_count > 0);
 
     println!("trs Token Savings: by agent");
@@ -91,7 +61,7 @@ pub(crate) fn print_by_agent(entries: &[HistoryEntry]) {
 /// Render the BYPASS column for one row. Zero is shown as plain "0"
 /// (no parens) so the eye skips over it; non-zero shows the count and
 /// rate, which is what the user is actually looking for.
-pub(crate) fn format_bypass_cell(bypass_count: usize, total_count: usize) -> String {
+fn format_bypass_cell(bypass_count: usize, total_count: usize) -> String {
     if bypass_count == 0 {
         "0".to_string()
     } else if total_count == 0 {
@@ -99,5 +69,33 @@ pub(crate) fn format_bypass_cell(bypass_count: usize, total_count: usize) -> Str
     } else {
         let pct = 100.0 * bypass_count as f64 / total_count as f64;
         format!("{} ({:.1}%)", bypass_count, pct)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn format_bypass_cell_zero_is_plain() {
+        // Eye-skip rendering for the common case.
+        assert_eq!(format_bypass_cell(0, 100), "0");
+        assert_eq!(format_bypass_cell(0, 0), "0");
+    }
+
+    #[test]
+    fn format_bypass_cell_includes_rate_when_nonzero() {
+        // Non-zero shows count and rate so the user can tell at a
+        // glance whether bypass is rare or chronic.
+        assert_eq!(format_bypass_cell(3, 142), "3 (2.1%)");
+        assert_eq!(format_bypass_cell(50, 100), "50 (50.0%)");
+    }
+
+    #[test]
+    fn format_bypass_cell_zero_total_omits_rate() {
+        // Defensive: avoid div-by-zero when total is 0 but bypass > 0
+        // (shouldn't happen in practice — bypass entries also count
+        // as commands — but the guard keeps the function total).
+        assert_eq!(format_bypass_cell(2, 0), "2");
     }
 }
