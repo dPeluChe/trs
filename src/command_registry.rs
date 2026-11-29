@@ -5,7 +5,8 @@
 //! hand — and the code comments admitted as much ("keep loosely in sync with
 //! classifier.rs"):
 //!
-//! - `rewrite_decide.rs`  → `is_verbatim_invocation` (leave these bytes alone?)
+//! - `rewrite_decide.rs`  → `is_verbatim_invocation` (leave these bytes alone?;
+//!   now in `command_verbatim.rs`, re-exported here)
 //! - `classifier.rs`      → `keep_ratio()`         (how much output survives compression?)
 //! - `classifier_exec.rs` → `combine_stderr` match (does primary output go to stderr?)
 //! - `stats_coverage.rs`  → `is_known_binary()`    (does trs compress this beyond ANSI?)

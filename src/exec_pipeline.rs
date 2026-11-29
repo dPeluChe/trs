@@ -2,8 +2,6 @@
 //! prints. `classifier_exec::execute_and_parse` spawns the command and walks
 //! them; every stage ends in `Pipeline::done`, which logs and adds the footer.
 
-use crate::classifier::full_cmd;
-use crate::classifier_exec::{generic_compress, track};
 use crate::commands::ParseCommands;
 use crate::exec_verdict::{emit_failure_footer, failure_is_visible, notice, JsonRun};
 use crate::router::{CommandContext, Router};
@@ -17,33 +15,80 @@ use std::borrow::Cow;
 const RECOVERABLE_MIN_BYTES: usize = 16 * 1024;
 
 pub(crate) struct Pipeline<'a> {
-    pub(crate) cmd: &'a str,
-    pub(crate) args: &'a [String],
-    pub(crate) ctx: &'a CommandContext,
-    pub(crate) status: &'a std::process::ExitStatus,
-    pub(crate) stdout: &'a str,
-    pub(crate) stderr: &'a str,
-    pub(crate) code: i32,
-    pub(crate) in_bytes: usize,
-    pub(crate) start: std::time::Instant,
-    /// An explicit machine format (`--json`, `--csv`, ...) is an answer the
-    /// caller asked for, however short the output or the parser's result is.
-    pub(crate) wants_format: bool,
+    args: &'a [String],
+    ctx: &'a CommandContext,
+    /// The run's facts; also the `--json` envelope when that format is asked.
+    run: JsonRun<'a>,
 }
 
 impl<'a> Pipeline<'a> {
+    pub(crate) fn new(
+        cmd: &str,
+        args: &'a [String],
+        ctx: &'a CommandContext,
+        stdout: &'a str,
+        stderr: &'a str,
+        status: &'a std::process::ExitStatus,
+        start: std::time::Instant,
+    ) -> Self {
+        let run = JsonRun {
+            fcmd: crate::classifier::full_cmd(cmd, args),
+            stdout,
+            stderr,
+            unread_stderr: "",
+            code: crate::process::exit_code_of(status),
+            in_bytes: stdout.len() + stderr.len(),
+            start,
+            status,
+        };
+        Self { args, ctx, run }
+    }
+
+    pub(crate) fn code(&self) -> i32 {
+        self.run.code
+    }
+
+    /// An explicit machine format (`--json`, `--csv`, ...) is an answer the
+    /// caller asked for, however short the output or the parser's result is.
+    pub(crate) fn wants_format(&self) -> bool {
+        use crate::OutputFormat::*;
+        matches!(self.ctx.format, Json | Csv | Tsv | Agent)
+    }
+
+    /// Under `--json`, print the envelope and exit; otherwise nothing.
+    fn finish(&self, text: &str, cut: bool) {
+        if matches!(self.ctx.format, crate::OutputFormat::Json) {
+            self.run.finish(text, cut);
+        }
+    }
+
     /// Every exit: log the run, then the failure footer if it failed.
     pub(crate) fn done(&self, out_bytes: usize) {
-        let fcmd = full_cmd(self.cmd, self.args);
-        track(&fcmd, self.in_bytes, out_bytes, self.start, self.status);
-        if !self.status.success() {
-            emit_failure_footer(self.ctx.format, self.code, &fcmd, self.stdout, self.stderr);
+        let r = &self.run;
+        track(&r.fcmd, r.in_bytes, out_bytes, r.start, r.status);
+        if !r.status.success() {
+            emit_failure_footer(self.ctx.format, r.code, &r.fcmd, r.stdout, r.stderr);
         }
+    }
+
+    /// Prints `text` unchanged and ends the run.
+    pub(crate) fn as_is(&self, text: &str) {
+        self.finish(text, false);
+        self.done(self.print_as_is(text));
+    }
+
+    /// Git push/pull/fetch report on stderr; both streams compact inline.
+    pub(crate) fn git_transfer(&self, subcmd: &str) -> ! {
+        let combined = format!("{}{}", self.run.stdout, self.run.stderr);
+        self.as_is(&crate::classifier_transfer::compact_git_transfer(
+            &combined, subcmd,
+        ));
+        std::process::exit(self.run.code);
     }
 
     /// Output with no table of its own, as a one-column table under `--csv`
     /// and `--tsv`, so a table format always prints a table. Returns bytes.
-    pub(crate) fn print_as_is(&self, text: &str) -> usize {
+    fn print_as_is(&self, text: &str) -> usize {
         let printed: Cow<'_, str> = if self.ctx.format.is_table() {
             crate::router::handlers::common::line_table(self.ctx.format, text).into()
         } else {
@@ -56,26 +101,25 @@ impl<'a> Pipeline<'a> {
     /// What the parser reads. Build tools and linters write their errors to
     /// stderr, so those streams are merged (policy in the command registry);
     /// for the rest stderr passes through aside, or into the JSON envelope.
-    pub(crate) fn parser_input(&self, name: &str, json: &mut Option<JsonRun<'a>>) -> Cow<'a, str> {
+    pub(crate) fn parser_input(&mut self, name: &str) -> Cow<'a, str> {
+        let (stdout, stderr) = (self.run.stdout, self.run.stderr);
         let (owner, owner_sub) = crate::classifier_args::stderr_owner(name, self.args);
-        if crate::command_registry::combine_stderr(&owner, &owner_sub) && !self.stderr.is_empty() {
-            return format!("{}{}", self.stdout, self.stderr).into();
+        if crate::command_registry::combine_stderr(&owner, &owner_sub) && !stderr.is_empty() {
+            return format!("{stdout}{stderr}").into();
         }
-        match json {
-            Some(run) => run.unread_stderr = self.stderr,
-            None => eprint!("{}", self.stderr),
+        match self.ctx.format {
+            crate::OutputFormat::Json => self.run.unread_stderr = stderr,
+            _ => eprint!("{stderr}"),
         }
-        self.stdout.into()
+        stdout.into()
     }
 
     /// No parser, or one estimated to save under 10%: whitespace and ANSI only.
-    pub(crate) fn generic(&self, input: &str, json: Option<&JsonRun>) -> usize {
+    pub(crate) fn generic(&self, input: &str) -> usize {
         let compressed = generic_compress(input);
-        if let Some(run) = json {
-            run.finish(&compressed, crate::parse_out::take_dropped());
-        }
+        self.finish(&compressed, crate::parse_out::take_dropped());
         print!("{}", compressed);
-        let pointer = if crate::parse_out::take_dropped() && self.status.success() {
+        let pointer = if crate::parse_out::take_dropped() && self.run.status.success() {
             self.print_raw_path()
         } else {
             0
@@ -85,17 +129,12 @@ impl<'a> Pipeline<'a> {
 
     /// Tier 1 the parser, tier 2 the raw when the parse is no better, tier 3
     /// a head/tail cut when the parser failed.
-    pub(crate) fn parsed(
-        &self,
-        parser: ParseCommands,
-        input: &str,
-        json: Option<&JsonRun>,
-    ) -> usize {
+    pub(crate) fn parsed(&self, parser: ParseCommands, input: &str) -> usize {
         match self.run_parser(parser, input) {
-            Some(parsed) => self.pick(input, &parsed, json),
+            Some(parsed) => self.pick(input, &parsed),
             // A table holds every row, so a failed parse is not cut either.
             None if self.ctx.format.is_table() => self.print_as_is(input),
-            None => self.passthrough(input, json),
+            None => self.passthrough(input),
         }
     }
 
@@ -119,7 +158,7 @@ impl<'a> Pipeline<'a> {
         ok.then_some(parsed)
     }
 
-    fn pick(&self, input: &str, parsed: &str, json: Option<&JsonRun>) -> usize {
+    fn pick(&self, input: &str, parsed: &str) -> usize {
         // A summary that dropped most of a large output must say where the
         // rest is, or the only way back is re-running the command.
         let dropped = crate::parse_out::take_dropped();
@@ -128,61 +167,53 @@ impl<'a> Pipeline<'a> {
         // Nothing is never a summary of something: a parser that misread
         // its input and printed nothing would otherwise "win" on size.
         let parsed_nothing = parsed.trim().is_empty() && !input.trim().is_empty();
-        if let Some(run) = json {
-            run.finish(if parsed_nothing { input } else { parsed }, cut);
-        }
+        self.finish(if parsed_nothing { input } else { parsed }, cut);
         // Truth guard: parsers infer success from text, so an unrecognized
         // error format can read clean for a non-zero exit. Then the raw is
         // printed so the real error survives. A table claims nothing.
+        let ok = self.run.status.success();
         let summary_hides_failure =
-            !self.ctx.format.is_table() && !self.status.success() && !failure_is_visible(parsed);
+            !self.ctx.format.is_table() && !ok && !failure_is_visible(parsed);
         // Never-worse guard: ties go to raw too, the parse saved nothing.
-        let smaller = self.wants_format || parsed.len() < input.len();
+        let smaller = self.wants_format() || parsed.len() < input.len();
         if !smaller || summary_hides_failure || parsed_nothing {
             return self.print_as_is(input);
         }
         print!("{}", parsed);
         // Failures already get this from the footer.
-        let pointer = if self.status.success() && cut {
-            self.print_raw_path()
-        } else {
-            0
-        };
+        let pointer = if ok && cut { self.print_raw_path() } else { 0 };
         parsed.len() + pointer
     }
 
-    fn passthrough(&self, input: &str, json: Option<&JsonRun>) -> usize {
+    fn passthrough(&self, input: &str) -> usize {
         let max = crate::config::config().limits.passthrough_max_chars;
-        let cut = crate::passthrough_cut::cut(input, max);
-        if let Some(run) = json {
-            match &cut {
-                Some(c) => run.finish(c, true),
-                None => run.finish(input, false),
-            }
-        }
-        let text = match cut {
-            Some(mut c) => {
-                let saved =
-                    save_tee_output(&full_cmd(self.cmd, self.args), self.stdout, self.stderr)
-                        .map(|path| format!(", full output: {path}"))
-                        .unwrap_or_default();
-                c.push_str(&format!(
-                    "\n[trs:passthrough cut to {} of {} chars{}]",
-                    max,
-                    input.len(),
-                    saved
-                ));
-                c
-            }
-            None => input.to_string(),
+        let Some(mut cut) = crate::passthrough_cut::cut(input, max) else {
+            self.finish(input, false);
+            print!("{}", input);
+            return input.len();
         };
-        print!("{}", text);
-        text.len()
+        self.finish(&cut, true);
+        let saved = self
+            .save_raw()
+            .map(|path| format!(", full output: {path}"))
+            .unwrap_or_default();
+        cut.push_str(&format!(
+            "\n[trs:passthrough cut to {} of {} chars{}]",
+            max,
+            input.len(),
+            saved
+        ));
+        print!("{}", cut);
+        cut.len()
+    }
+
+    fn save_raw(&self) -> Option<String> {
+        save_tee_output(&self.run.fcmd, self.run.stdout, self.run.stderr)
     }
 
     /// Save the raw output and print where. Returns bytes added.
     fn print_raw_path(&self) -> usize {
-        match save_tee_output(&full_cmd(self.cmd, self.args), self.stdout, self.stderr) {
+        match self.save_raw() {
             Some(path) => {
                 let line = format!("[trs] full output: {}\n", path);
                 notice(self.ctx.format, &line);
@@ -191,4 +222,105 @@ impl<'a> Pipeline<'a> {
             None => 0,
         }
     }
+}
+
+pub(crate) fn track(
+    cmd: &str,
+    in_bytes: usize,
+    out_bytes: usize,
+    start: std::time::Instant,
+    status: &std::process::ExitStatus,
+) {
+    let ms = start.elapsed().as_millis() as u64;
+    crate::tracker::log_run(cmd, in_bytes, out_bytes, ms, status.success());
+}
+
+/// Generic compression for commands without a dedicated parser.
+/// Collapses consecutive whitespace in tabular output, strips ANSI codes,
+/// removes carriage returns (progress bars), and collapses blank lines.
+pub(crate) fn generic_compress(input: &str) -> String {
+    use crate::router::handlers::common::strip_ansi_codes;
+
+    // Whitespace collapsing and folds would change the text inside the values.
+    if crate::safe_folds::is_json(input) {
+        return input.to_string();
+    }
+
+    let cleaned = strip_ansi_codes(input);
+    let mut result = String::with_capacity(cleaned.len());
+    let mut prev_blank = false;
+
+    for line in cleaned.lines() {
+        // Skip carriage-return progress lines
+        if line.contains('\r') {
+            if let Some(last) = line.rsplit('\r').next() {
+                let trimmed = last.trim();
+                if !trimmed.is_empty() {
+                    result.push_str(trimmed);
+                    result.push('\n');
+                }
+            }
+            prev_blank = false;
+            continue;
+        }
+
+        let trimmed = line.trim_end();
+
+        // Collapse consecutive blank lines
+        if trimmed.is_empty() {
+            if !prev_blank {
+                result.push('\n');
+            }
+            prev_blank = true;
+            continue;
+        }
+        prev_blank = false;
+
+        // Collapse runs of 2+ spaces to single space (tabular padding)
+        let compressed = collapse_whitespace(trimmed);
+        result.push_str(&compressed);
+        result.push('\n');
+    }
+
+    // Trim trailing whitespace
+    while result.ends_with('\n') && result.len() > 1 && result[..result.len() - 1].ends_with('\n') {
+        result.pop();
+    }
+
+    // Repeats fold to `line (xN)`, checked by undoing it; dense lines keep a
+    // head and tail and flag the output so the raw is saved.
+    let (result, dense_cut) = crate::safe_folds::elide_dense(&result);
+    let (result, times_cut) = crate::safe_folds::fold_timestamped(&result);
+    let cut = dense_cut || times_cut;
+    let result = crate::safe_folds::fold_repeats(&result);
+
+    // Ratio threshold: if compression savings are below the configured minimum,
+    // return the original input instead (compression not worth the fidelity loss).
+    let min_pct = crate::config::config().limits.min_compression_pct;
+    let threshold = input.len() * (100 - min_pct) / 100;
+    if result.len() > threshold {
+        return input.to_string();
+    }
+    if cut {
+        crate::parse_out::mark_dropped();
+    }
+    result
+}
+
+/// Collapse runs of 2+ whitespace chars to a single space.
+fn collapse_whitespace(s: &str) -> String {
+    let mut result = String::with_capacity(s.len());
+    let mut in_spaces = false;
+    for ch in s.chars() {
+        if ch == ' ' || ch == '\t' {
+            if !in_spaces {
+                result.push(' ');
+                in_spaces = true;
+            }
+        } else {
+            result.push(ch);
+            in_spaces = false;
+        }
+    }
+    result
 }

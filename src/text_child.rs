@@ -100,7 +100,7 @@ pub(crate) fn finish(cmd: &str, out: &Output) -> ! {
     let cut = crate::passthrough_cut::cut(&stdout, max);
     let raw = || {
         cut.as_ref()
-            .and_then(|_| crate::classifier_exec::save_tee_output(cmd, &stdout, &stderr))
+            .and_then(|_| crate::tee_output::save_tee_output(cmd, &stdout, &stderr))
     };
     let text = cut.as_deref().unwrap_or(&stdout);
     let document = crate::exec_verdict::json_document(text, code, raw);

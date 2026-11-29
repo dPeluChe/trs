@@ -11,7 +11,7 @@
 /// compression when invoked directly. Same reasoning that already keeps
 /// `cat`/`head`/`echo` out of the hook's rewrite list.
 ///
-/// Referenced by the `REGISTRY` row above, so the list lives in one place.
+/// Referenced by the `REGISTRY` row in command_registry.rs, so the list lives in one place.
 pub(crate) const VERBATIM_COMMANDS: &[&str] = &[
     "awk", "base64", "basenc", "cat", "column", "comm", "cut", "expand", "fold", "head", "hexdump",
     "iconv", "join", "jq", "nl", "od", "paste", "printf", "rev", "sed", "sort", "strings", "tac",
