@@ -133,11 +133,13 @@ impl ParseHandler {
             return String::from("diff: empty\n");
         }
 
-        let rendered: Vec<Vec<Vec<String>>> = diff
+        let mut rendered: Vec<Vec<Vec<String>>> = diff
             .files
             .iter()
             .map(|f| f.hunks.iter().map(Self::format_hunk_compressed).collect())
             .collect();
+        let paths: Vec<&str> = diff.files.iter().map(|f| f.path.as_str()).collect();
+        super::git_diff_moved::collapse_moved(&paths, &mut rendered);
         let sizes: Vec<usize> = rendered
             .iter()
             .map(|hunks| hunks.iter().map(|h| hunk_bytes(h)).sum())
