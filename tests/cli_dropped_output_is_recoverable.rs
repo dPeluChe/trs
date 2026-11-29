@@ -97,3 +97,31 @@ fn a_capped_list_points_to_the_rest_even_when_small() {
     let saved = std::fs::read_to_string(path.trim()).unwrap();
     assert!(saved.contains("feat/topic-59"), "{saved}");
 }
+
+/// No parser, so generic compression cuts the dense line; the default text
+/// format must still name the raw, not only `--json`.
+#[test]
+fn a_dense_line_cut_without_a_parser_points_to_the_raw() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    git(p, &["init", "-q"]);
+    let minified = "function Q(n){return n.match(Nr)||[]}var X,nn=\"4.18.1\",tn=200;".repeat(60);
+    std::fs::write(p.join("m.js"), format!("{minified}\n")).unwrap();
+    git(p, &["add", "."]);
+    git(p, &["commit", "-qm", "base"]);
+    let home = tempfile::tempdir().unwrap();
+    let out = Command::cargo_bin("trs")
+        .unwrap()
+        .args(["git", "cat-file", "-p", "HEAD:m.js"])
+        .current_dir(p)
+        .env("HOME", home.path())
+        .env_remove("TRS_HOME")
+        .output()
+        .unwrap();
+    let out = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        out.contains("[minified"),
+        "not cut, test proves nothing:\n{out}"
+    );
+    assert!(out.contains("[trs] full output: "), "{out}");
+}

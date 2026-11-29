@@ -96,7 +96,7 @@ impl JsonRun<'_> {
     /// The unread stderr at the size of a passthrough, and whether it lost text.
     fn trimmed_stderr(&self) -> (String, bool) {
         let max = crate::config::config().limits.passthrough_max_chars;
-        let clean = crate::classifier_exec::generic_compress(self.unread_stderr);
+        let clean = crate::exec_pipeline::generic_compress(self.unread_stderr);
         let dropped = crate::parse_out::take_dropped();
         match crate::passthrough_cut::cut(&clean, max) {
             Some(cut) => (cut, true),
@@ -109,14 +109,12 @@ impl JsonRun<'_> {
         let wants_raw = self.code != 0 || cut || unread_cut;
         let raw = || {
             wants_raw
-                .then(|| {
-                    crate::classifier_exec::save_tee_output(&self.fcmd, self.stdout, self.stderr)
-                })
+                .then(|| crate::tee_output::save_tee_output(&self.fcmd, self.stdout, self.stderr))
                 .flatten()
         };
         let json = with_stderr(json_document(text, self.code, raw), &unread);
         println!("{json}");
-        crate::classifier_exec::track(
+        crate::exec_pipeline::track(
             &self.fcmd,
             self.in_bytes,
             json.len(),
@@ -193,7 +191,7 @@ pub(crate) fn emit_failure_footer(
     stdout: &str,
     stderr: &str,
 ) -> ! {
-    let raw = crate::classifier_exec::save_tee_output(fcmd, stdout, stderr);
+    let raw = crate::tee_output::save_tee_output(fcmd, stdout, stderr);
     notice(format, &exit_line(code, raw.as_deref()));
     std::process::exit(code);
 }
