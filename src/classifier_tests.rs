@@ -171,6 +171,9 @@ fn timeout_and_bash_c_take_the_stderr_policy_of_what_they_run() {
     let script = vec!["-c".to_string(), "cargo build".to_string()];
     let (owner, sub) = crate::classifier_args::stderr_owner("bash", &script);
     assert_eq!((owner.as_str(), sub.as_str()), ("cargo", "build"));
+    let compound = vec!["-c".to_string(), "cargo build && cargo test".to_string()];
+    let (owner, _) = crate::classifier_args::stderr_owner("bash", &compound);
+    assert_eq!(owner, "bash");
     let (owner, sub) = crate::classifier_args::stderr_owner("timeout", &argv("--help"));
     assert_eq!((owner.as_str(), sub.as_str()), ("timeout", "--help"));
 }
