@@ -14,17 +14,21 @@ Binary: `trs` | Language: Rust | Status: **Active development**
 - [-] **Publish to crates.io**: not building it. The installer, npm and release binaries cover every platform, and another channel is more to maintain.
 - [ ] Shell completions (bash, zsh, fish)
 - [x] Copilot hook, see Phase 3 "VSCode ecosystem"
-- [ ] `trs self-update` command, re-download latest binary from GitHub Releases
+- [x] `trs self-update` command, re-download latest binary from GitHub Releases
+  **Done:** Shipped as `trs upgrade` (v0.5.8).
 
 ---
 
 ## Phase 2: New Parsers
 
-- [ ] kubectl (pods, services, deployments, logs). See the Doc-audit section
+- [-] kubectl (pods, services, deployments, logs). See the Doc-audit section
       for why it is not written yet: no cluster to capture real output from.
-- [ ] AWS CLI (s3 ls, ec2 describe-instances, cloudwatch)
+  **Not doing:** Not building it: same rule as the Phase 2.5 line on Flutter/Terraform/kubectl/dotnet (1 real run in history).
+- [x] AWS CLI (s3 ls, ec2 describe-instances, cloudwatch)
+  **Done:** Shipped in #131 (`parse/aws.rs`).
 - [ ] next build / prisma generate
-- [ ] playwright test (E2E summaries)
+- [-] playwright test (E2E summaries)
+  **Not doing:** Not building it: 2 real runs in history.
 - [x] Maven (`mvn`, `./mvnw`): real fixtures from Maven 3.9, a multi-module reactor and Spring Boot tests
 - [x] Gradle (`gradle`, `./gradlew`): failed-test messages read from the JUnit XML report
 - [x] `gh run view`: done (v0.5.13): extracts title, conclusion, job counts, annotations, URL
@@ -35,17 +39,27 @@ Binary: `trs` | Language: Rust | Status: **Active development**
 - [ ] Check the Cursor output-saver plugin inside a running Cursor (installed by `trs output-saver`): after Developer: Reload Window, Customize → Rules should list `trs-output-saver` as Always, and an agent asked to name its rules should mention trs. Built from Cursor's docs and a staff reply, not yet seen live
 
 - [x] `trs git status --json` after an external command printed compact text on short outputs: the size guard and the never-worse guard now step aside for an explicit --json/--csv/--tsv/--agent
-- [ ] Add a flag-ownership entry in `child_owns_format_flag` (classifier_args.rs) whenever a parser-backed tool turns out to define `--json`/`--raw`/`--stats`/`--csv` itself
+- [-] Add a flag-ownership entry in `child_owns_format_flag` (classifier_args.rs) whenever a parser-backed tool turns out to define `--json`/`--raw`/`--stats`/`--csv` itself
+  **Not doing:** A standing rule, not a task: keep it in mind when adding a parser.
 
 - [x] Route by basename and real subcommand in `execute_and_parse`: `/usr/bin/git push`, `git -C dir push` and `/bin/sh -c` now take the same paths as the bare forms
 - [x] `trs <cmd> | head` panicked with "Broken pipe" and exited 101; it now exits 141 silently like any tool whose reader left
 
-- [ ] Log timestamp normalization (first = t0, rest = relative delta)
-- [ ] `git diff` full (not just --stat), reformat unified diff headers
-- [ ] **`find` with long paths**: audit shows ~48% reduction where the first path arg eats the display width. Parser could basename-collapse logged paths the way `stats --history` now does.
-- [ ] **`cargo fmt --check` diff output**: only 32% compression on failures. The unified diff block has a lot of repeat whitespace we could collapse.
+- [-] Log timestamp normalization (first = t0, rest = relative delta)
+  **Not doing:** Conflicts with the lossless rule in Phase 2.11: timestamps are never turned into relative time.
+- [x] `git diff` full (not just --stat), reformat unified diff headers
+  **Done:** Hunk parser shipped (#224, #231, #295).
+- [x] **`find` with long paths**: audit shows ~48% reduction where the first path arg eats the display width. Parser could basename-collapse logged paths the way `stats --history` now does.
+  **Done:** Grouped by directory with basenames (#132).
+- [x] **`cargo fmt --check` diff output**: only 32% compression on failures. The unified diff block has a lot of repeat whitespace we could collapse.
+  **Done:** Diff blocks folded to "N files (k diffs)" (#78).
 - [x] **`xcodebuild`**: the 13.9% came from April-July runs, when trs logged exactly half the bytes of every build. Since 2026-09, 22 of the 26 real runs in the history cut 90% or more (the rest are `-version` and other tiny runs), and a real IdeaBooks simulator build on 2026-11-22 went from 159,642 bytes to 55 (`build: ok`, `** BUILD SUCCEEDED **`), with no error or warning dropped. The one `warning:` line in it is appintentsmetadataprocessor's "Metadata extraction skipped", which Xcode does not count either. No code change.
-- [ ] **`awk` / `sed`**, 0-3% compression. Decision: these print arbitrary user data; compressing would risk corrupting what the agent asked for. Leave as passthrough; `TRS_SKIP=1` is the escape hatch.
+- [-] **`uv run`**: no gap, checked 2026-11-28. `uv run pytest` already saves
+  87-99%, `uv run ruff` is routed to the lint parser and its real runs are tiny,
+  and `uv run python -c` (7% of `uv run` calls) prints arbitrary script output,
+  so it stays passthrough.
+- [-] **`awk` / `sed`**, 0-3% compression. Decision: these print arbitrary user data; compressing would risk corrupting what the agent asked for. Leave as passthrough; `TRS_SKIP=1` is the escape hatch.
+  **Not doing:** Decision recorded: passthrough.
 
 ---
 
@@ -60,10 +74,11 @@ Binary: `trs` | Language: Rust | Status: **Active development**
 - [-] **New parsers for Flutter, Terraform, kubectl, dotnet**: not building them: the author does not run these tools, so nothing here can be measured or verified. Reopen with a real user.
 - [x] **Diff indent**: compact diffs no longer indent change lines or the omitted-lines marker. Measured on three real merged diffs: 3.5% to 4.1% fewer bytes, nothing dropped.
 - [ ] **stderr policy through `timeout` and `bash -c`**: `timeout 300 cargo build` does not merge stderr; `stderr_owner` covers runners only.
-- [ ] **`grep` on one file with `key:value` lines**: still grouped as files. Needs a decision from argv.
+- [ ] **`grep` on one file with `key:value` lines**: only on `trs parse grep` fed from a pipe (`grep v kv.txt | trs parse grep` reports `total: 3 files`). `trs grep` knows the file from argv and prints it right (re-checked 2026-11-28).
 - [ ] **`--json` on unread test output**: test runners keep the empty parsed shape on purpose; decide whether that contract changes.
 - [ ] **Docs auditor extensions**: recommend section-level split points; detect CLAUDE.md content duplicating README.md; SQL detection in language-less fences.
-- [ ] **SQLite metrics** (consider): replace JSONL tracker with SQLite WAL for trending queries.
+- [-] **SQLite metrics** (consider): replace JSONL tracker with SQLite WAL for trending queries.
+  **Not doing:** Duplicate of the Phase 4 SQLite item.
 
 ---
 
@@ -231,14 +246,16 @@ source before filing.
   with the classifier's own argv grammar (`classifier_args`), including one
   layer of outer quotes. Still open: `env`, `nice`, `bash -c`/`sh -c`, `xargs`, `find -exec` hide
   the inner program the same way.
-- [ ] **Token estimator bytes/4**: a similar tool measured billed tokens at
+- [-] **Token estimator bytes/4**: a similar tool measured billed tokens at
   1.7–4.1× the bytes/4 estimate (median 0.50 of billed) on 655 real
   requests. Strengthens the "est." label plan.
+  **Not doing:** Duplicate: the "est." label shipped (Phase 2.9 P2); real counts and per-class ratios are the two Phase 2.11 items.
 - [ ] **Hermes plugin**: a report elsewhere says Hermes `pre_tool_call` ignores
   in-place `args` mutation. Verify trs's mutation surface live before
   claiming support (integration already pending validation).
-- [ ] **Homebrew tap** stays low priority: tap upkeep has a real cost
+- [-] **Homebrew tap** stays low priority: tap upkeep has a real cost
   (`conflicts_with`, untrusted-tap formula).
+  **Not doing:** Duplicate of the Phase 1 Homebrew item.
 
 ### Evaluated: current behavior correct, filed for the record
 
@@ -288,11 +305,14 @@ Found 2026-10-21 while auditing `trs stats --by-agent`: Exegol's `digest.ts` cal
 `trs digest`, which does not exist (it ran the system `digest` and failed), and its
 tests wrote 3,276 runs into the real `~/.trs` history in a month.
 
-- [ ] Exegol: call `trs ingest --print --budget 32k <path>` instead of `trs digest`; run its tests with a temp `TRS_HOME`. (Text sent to its dev.)
-- [ ] Exegol: show savings per agent from `trs stats --by-agent --json --days N`, and a `trs doctor` / `trs init --all --global` action.
+- [x] Exegol: call `trs ingest --print --budget 32k <path>` instead of `trs digest`; run its tests with a temp `TRS_HOME`. (Text sent to its dev.)
+  **Done:** Done on the trs side: `trs ingest --print --budget 32k` prints the digest. The rest is Exegol work.
+- [x] Exegol: show savings per agent from `trs stats --by-agent --json --days N`, and a `trs doctor` / `trs init --all --global` action.
+  **Done:** Fixed the trs side in #305: `trs stats --by-agent --json` now carries a `by_agent` array. The doctor/init action is Exegol work.
 - [ ] Publish the staged Exegol line (commented out in `docs/index.html`, `README.md`, `README.es.md`) once the two items above ship; drop its last sentence if the savings view is not out yet.
 - [ ] Agents Exegol launches that trs has no hook for: Aider, Goose, Amp, Kiro, Crush (the other 8 of its 14 CLIs are covered).
-- [ ] `trs stats`: a failed command with empty output counts as 100% saved; leave failed runs out of the percentages.
+- [x] `trs stats`: a failed command with empty output counts as 100% saved; leave failed runs out of the percentages.
+  **Done:** Done in #209: `counts_toward_totals` leaves failed runs out (same as the Phase 2.9 P1 item). `--history` still shows the raw `saved_pct`.
 
 ## Phase 3: Agent integration follow-ups
 
@@ -302,17 +322,21 @@ See [`docs/development/agent-integrations.md`](../development/agent-integrations
 - [x] **Split `router/handlers/common.rs`**: shipped in v0.5.10. Extracted ANSI/emoji/control-char utilities to `router/handlers/ansi.rs` (168 LOC). `common.rs` down to 466 LOC.
 - [ ] **First-byte dispatch for SKIP_PREFIXES** (`src/rewrite.rs`). Current linear scan of ~20 `starts_with` checks. A first-char dispatch table would shave more than the `has_shell_op` byte-scan did on the non-operator path. Hot path, measurable.
 - [ ] **Watch `router/handlers/parse/extra_download.rs`** (463 LOC). Mixes two concepts: HTTP protocol tracer (`curl -v` / `curl -I`) and body-content compressor. Not a hard violation yet, but a clean split would be `extra_download.rs` (protocol) + `http_body.rs` (body / JSON / base64). Revisit if file crosses 500 LOC.
-- [ ] **Proactive `.zshenv` check in install.sh**. If `~/.local/bin` is in the user's interactive PATH but NOT in `~/.zshenv`, IDE subshells will still fail. JSON hook commands now embed the absolute `trs` path at init time (Phase 2.10), which covers the hook path; this item remains for manual `trs` use and plugin agents.
+- [x] **Proactive `.zshenv` check in install.sh**. If `~/.local/bin` is in the user's interactive PATH but NOT in `~/.zshenv`, IDE subshells will still fail. JSON hook commands now embed the absolute `trs` path at init time (Phase 2.10), which covers the hook path; this item remains for manual `trs` use and plugin agents.
+  **Done:** Shipped (#50, #64): `zshenv_has_path` in `docs/install.sh`.
 - [ ] **OpenCode TUI DrizzleError root cause**. Installing our plugin crashed OpenCode's TUI on startup once with a SQLite WAL init error. Couldn't reproduce. If users report it, the plugin file is the likely cause.
-- [ ] **`HookEvent::Unknown` variant**. Today unknown `hook_event_name` values default to Claude format. Silent misroute if a 4th client ships its own envelope.
+- [x] **`HookEvent::Unknown` variant**. Today unknown `hook_event_name` values default to Claude format. Silent misroute if a 4th client ships its own envelope.
+  **Done:** Shipped (#77): an unknown event fails open.
 - [x] **Wrap the whole command instead of editing its text: evaluated 2026-09-25, not worth it.** Measured on 49,286 real Bash results (45.8 MB, excluding the benchmark session). Multi-line scripts are 41% of bytes and pipelines 37%, but 89% of the script bytes change shell state (`cd`, `export`, heredocs), so wrapping would break cwd/env persistence. On what could be wrapped, the transforms safe for any output shape save 3.4% (scripts) and 1.7% (pipelines): about 0.5% of all bytes. Agents already filter their own pipes (`| tail`, `| grep`). Revisit only if a measured case shows `cmd | tail -N` cutting failures that a trs parser would have kept.
 - [ ] **Research: plain-text hook protocols**. Some clients may pipe the command directly (no JSON envelope). `run_rewrite` handles this via fallback, but no real client uses it yet.
 
 - [ ] **Resolve every suggested command against clap, not just the install hint**. 37 places across 13 files print a runnable `trs ...` for the user to type (`doctor_checks.rs` has 9, `upgrade.rs` 8, `init_show.rs` 4). #158 shipped a `trs report` that answered "Command not found", so a printed command is a promise that can be broken silently. v0.8.2 pins 2 of the 37, and only the subcommand path: the suggestions elsewhere carry flags (`--all --global --force`, `--budget`, `--coverage --json`) that the walk would not catch. `doctor::Check::hint` already funnels 9 of them through one field, which is the seam a shared resolver should use. Sized as its own cycle because fixing whatever it finds is the real work.
 - [ ] **No end-to-end test for the install tails**. `trs init <tool>` shipped without the hint in v0.8.2 and only a manual run caught it; the paths are `--all`, single-tool, `--dry-run`, unknown-tool, and upgrade-child. Pinning them means a test that installs into a temp `$HOME`, and no test in the repo overrides `$HOME` today. windows-latest is a blocking job, so this needs to be written cross-platform on purpose rather than bolted on.
 
-- [ ] **Decide: truncate long `git log` bodies?** trs keeps every commit body whole: 17-22% cut with 100% of anchors kept. Similar tools cut 77-98% by keeping each body's first lines plus `[+N lines omitted]`, and they keep 12-47% of anchors. Measured on this repo, where commit bodies are unusually long. The tradeoff is a product call, not a bug.
-- [ ] **grep: group only when a file has 2+ matches, and strip match indentation.** Measured on 6 real searches: 5-10% fewer tokens with no match dropped. One case (`unwrap()`, 13.9K tokens) got worse, because trs already does something extra there. Look into why before changing it.
+- [x] **Decide: truncate long `git log` bodies?** trs keeps every commit body whole: 17-22% cut with 100% of anchors kept. Similar tools cut 77-98% by keeping each body's first lines plus `[+N lines omitted]`, and they keep 12-47% of anchors. Measured on this repo, where commit bodies are unusually long. The tradeoff is a product call, not a bug.
+  **Done:** Decided and shipped (#167): `condense_body` keeps the opening lines plus `[+N lines: git show <hash>]`.
+- [x] **grep: group only when a file has 2+ matches, and strip match indentation.** Measured on 6 real searches: 5-10% fewer tokens with no match dropped. One case (`unwrap()`, 13.9K tokens) got worse, because trs already does something extra there. Look into why before changing it.
+  **Done:** Shipped (#167). Re-measured 2026-11-28: dropping the `matches:` header (it repeats the `total:` line) saves about 1% and breaks 12 tests that pin it; not worth it. Grouping by directory is the Phase 2.11 "Repeated paths" item.
 - [x] **Small `git diff` drops context lines.** Measured, not changed: keeping 1 context line per change costs 7.6 points of savings (23.7% to 16.1%) and raises anchors kept by 1.3 points (58.7% to 60.0%); the anchors lost are mostly the `index abc..def` hashes and the duplicated `diff --git a/ b/` paths that the file summary replaces on purpose. See docs/development/benchmarks/README.md.
 - [x] **docker ps drops container IDs.** Measured, not changed: a 12-character ID costs 6-8 tokens per row (79 to 95 tokens for two containers, +20%), container names are unique and work in every docker command, and `--json` keeps the ID. Revisit if an agent is seen needing to match an ID from another output.
 
@@ -344,7 +368,8 @@ See [`docs/development/agent-integrations.md`](../development/agent-integrations
   run_in_terminal); `trs init vscode` + TRS_AGENT=vscode attribution landed.
 - [ ] **Continue.dev**: has a plugin API (`config.ts`, `slashCommands`, `contextProviders`). Worth a focused research pass like we did for Kilo/OpenCode/Droid.
 - [ ] **Cody (Sourcegraph)**: VSCode extension with context-fetcher and custom commands. Check whether commands can prefix shell execution.
-- [ ] **Research pass**: decide whether VSCode-base agents warrant `trs init vscode-copilot` / `trs init continue` entries or a single `trs init vscode`.
+- [x] **Research pass**: decide whether VSCode-base agents warrant `trs init vscode-copilot` / `trs init continue` entries or a single `trs init vscode`.
+  **Done:** Decided: one `trs init vscode`, with `vscode-copilot` as an alias (`src/ai_tool.rs`).
 
 ### Next agents: researched 2026-06-11, turnkey, gated on live validation
 
@@ -368,8 +393,8 @@ See [`docs/development/agent-integrations.md`](../development/agent-integrations
   manifest listing `pre_tool_call`), registered via `register(ctx)` →
   `ctx.register_hook("pre_tool_call", fn)`; mutate `args` when
   `tool_name == "terminal"`, fail open otherwise. May require a `config.yaml`
-  merge (rtk's integration does, reference: their
-  `hooks/hermes/rtk-rewrite/__init__.py`, cloned under _repos_2_learn).
+  merge (a similar tool's Hermes integration does; reference cloned under
+  _repos_2_learn).
   Validate live before shipping.
 - [x] **Zed (Agent Panel)**: rules-only via AGENTS.md (native agent has no
   tool hooks, zed#52688); ACP external agents covered transitively. ACP
@@ -392,13 +417,13 @@ See [`docs/development/agent-integrations.md`](../development/agent-integrations
 
 - [x] **Claude Code `agent_summary` background cost (gist, 2026-11-03)**: evaluated, **not for trs**. Claims (author's own, from OpenTelemetry, unverified) that Claude Code sends each background agent's transcript to a model every ~30 s for a 3-5 word status, about 16% of spend. Not shell output, so trs cannot reduce it, and the fix patches the client runtime (a Bun `--preload` that disables timers), which may conflict with the service terms and breaks silently on updates. Takeaway for the docs only: part of an agent's bill sits outside what trs touches, so keep the savings claims scoped to shell output. The video that pointed to it was not analysed.
 
-### Competitor intel: headroom (chopratejas)
+### Ideas from a context-compression library
 
 Context-compression layer (Python+Rust): compresses tool outputs / logs / files / RAG before the LLM, 60-95% fewer tokens. Broader scope than trs (we do terminal-command output via hooks; they do all content via library/proxy/MCP). Ideas worth a look, not adoption:
 
-- [ ] **KV-cache effect of `TRS_AGENT=` prefix**: headroom ships a "CacheAligner" that stabilizes prefixes for provider KV-cache hits. Verify our attribution prefix doesn't bust prefix-caching; if it does, move attribution off the command prefix.
+- [ ] **KV-cache effect of `TRS_AGENT=` prefix**: a similar tool stabilizes prefixes for provider KV-cache hits. Verify our attribution prefix doesn't bust prefix-caching; if it does, move attribution off the command prefix.
 - [ ] **Reversible compression (CCR)**: store original locally, let the agent retrieve on demand. Interesting but conflicts with trs's one-shot simplicity; evaluate only if users ask for lossless recall.
-- [ ] **Proxy / MCP distribution**: headroom offers a drop-in proxy and an MCP server. Confirms others ship MCP; feeds the deferred trs-MCP value question.
+- [-] **Proxy / MCP distribution**: similar tools ship a drop-in proxy and an MCP server. Duplicate of the "trs MCP server" item below; feeds the deferred trs-MCP value question.
 
 ### Dynamic prompt injection (deferred)
 
@@ -420,7 +445,7 @@ Context-compression layer (Python+Rust): compresses tool outputs / logs / files 
 ## Documentation drift (carry-over from v0.5.9)
 
 - [ ] **Designate a source of truth for the agents matrix.** Today the same table lives in `README.md`, `README.es.md`, `docs/index.html`, and `docs/support/agents.md`. Proposed fix: HTML comments pointing at `docs/support/agents.md` as canonical; checklist in `CONTRIBUTING.md`; optional CI diff check.
-- [ ] Same drift risk applies to: supported-commands table, built-in tools list, and "8 of 9 agents supported" claim.
+- [ ] Same drift risk applies to: supported-commands table and built-in tools list. (The "8 of 9 agents" claim is gone.)
 - [ ] Decide whether `docs/development/codebase-digest.md` should stay committed or move to a CI-generated release artifact.
 
 ### Writing convention: no em dashes
@@ -429,7 +454,7 @@ Rule added to the injected output-saver block in #143, then applied to the
 tool itself. The convention now lives in `CONTRIBUTING.md` § Writing. What
 shipped (#143, #144, #145) is in [`completed/2608.md`](./completed/2608.md).
 
-- [ ] **Internal Rust comments** (~449) and test assertion messages. Being
+- [ ] **Internal Rust comments** (425 left on 2026-11-28) and test assertion messages. Being
   cleaned as we touch the files rather than in one sweep, agreed 2026-08-26.
 - [ ] **Regenerate `docs/development/codebase-digest.md`** after the next
   release. It is `trs ingest` output, so it picks the cleanup up on its own;
@@ -449,10 +474,11 @@ Resolved in the follow-up (#149):
 
 Still open:
 
-- [ ] Parser for `kubectl`. Deliberately not written blind: there is no
+- [-] Parser for `kubectl` (not building it, see Phase 2.5). Deliberately not written blind: there is no
   cluster reachable here, so every shape would have been guessed. `kubectl
   get` is tabular and should fold like the others once real output exists.
-- [ ] **1 file over the 500-line limit** in `CONTRIBUTING.md`, all
+- [ ] **2 files over the 500-line limit** on 2026-11-28: `commands.rs` 692 and
+  `command_registry.rs` 518. Earlier note, in `CONTRIBUTING.md`, all
 : `commands.rs` at 646. It is one `enum Commands`
   of 610 lines and a Rust enum cannot span files, so splitting it for real
   means changing the CLI's subcommand structure, which is public surface.
@@ -511,11 +537,12 @@ Both found while upgrading to v0.8.0 on a real machine.
 Audited the emitted artifact, not the templates, after noticing that a prompt
 fragment is only as good as the context it lands in.
 
-- [ ] **A legacy block without sentinels still needs a human.** Its end cannot
+- [x] **A legacy block without sentinels still needs a human.** Its end cannot
   be located reliably and a bad cut eats the user's own instructions, so
   install names the heading to look for and stops there. It used to point at
   `trs audit-docs`, which scans a project root and cannot see
   `~/.codex/AGENTS.md` at all. A `trs doctor` check is the right home.
+  **Done:** Done (#157): `trs doctor` reports a pre-sentinel block.
 - [ ] **`install_rules` still has the non-refreshing early return.** Its two
   templates carry no sentinels, so there is nothing to refresh until they get
   some. Correcting my earlier note: I claimed those targets are "files trs
@@ -541,9 +568,10 @@ user's own rules, which is why it was the one that broke.
 
 ### Other drift found while sweeping (2026-08-26)
 
-- [ ] `docs/features/stats.md` § Summary shows a `trs savings:` block in a
+- [x] `docs/features/stats.md` § Summary shows a `trs savings:` block in a
   shape the binary no longer prints. The real header is `trs Token Savings`
   followed by `Period:` / `Total commands:` rows.
+  **Done:** Fixed: the section shows `trs Token Savings` (#201).
 - [ ] `memory/` is tracked in the repo (4 files, including `MEMORY.md`). It
   reads like agent working notes, it names a competing tool by name, and it
   duplicates state that lives outside the repo. Decide whether it belongs
@@ -584,15 +612,15 @@ classifier / rewrite_decide / classifier_exec / stats_coverage.
   header (bytes/tokens), the compact output, and the lines dropped/collapsed;
   `--json` too. Follow-up idea: feed the dropped-line analysis into a quality
   harness (shares benchmark's raw-vs-compact capture).
-- [ ] **Fix environmental doctor tests**: `check_config_dir` /
+- [x] **Fix environmental doctor tests**: `check_config_dir` /
   `check_history_writable` depend on a writable real `$HOME` (via
   `tracker::home_dir()`); a test must not depend on the real home. Inject a temp
   HOME / path so the suite is hermetic.
+  **Done:** Done (#180): `trs_dir` honors `TRS_HOME`; `.cargo/config.toml` sets it for tests.
 - [ ] **File-size cleanup pass** `added: 2026-06-02`, keep reusable files under
   ~500 LOC. DONE in v0.6.12: `init.rs` 711 → 303 (AiTool registry moved to
-  `src/ai_tool.rs`). STILL OVER (pre-existing, each needs its own focused split):
-  `audit_docs.rs` (1316), `output_saver.rs` (966), `stats.rs` (703), `tracker.rs`
-  (673), `commands.rs` (601), `classifier.rs` (596), `main.rs` (555). Plus the
+  `src/ai_tool.rs`). Re-checked 2026-11-28: every file listed then is under 500
+  now; still over are `commands.rs` (692) and `command_registry.rs` (518). Plus the
   `ExecutionPipeline` extraction below. Note: the v0.6.x doc-comments were
   reviewed and kept, they explain WHY (gotchas/decisions), not paraphrase.
 
@@ -606,12 +634,13 @@ describing a bug we then rediscovered the hard way three months later.
 
 - [x] **Re-enable Codex PreToolUse hook.** Live: `trs doctor` reports
       `trs rewrite hook active (codex-cli 0.147.0)`.
-- [ ] ~~superseded~~ The repo
+- [x] ~~superseded~~ The repo
   asserts Codex doesn't support `updatedInput`
   (`src/init_templates.rs`, `src/init.rs`, `docs/features/init.md`), but current
   official Codex docs say `PreToolUse` *does* accept `updatedInput.command` with
   `permissionDecision: "allow"` (https://developers.openai.com/codex/hooks).
   Today Codex relies on rules/manual-prefix, not a real hook.
+  **Done:** The hook shipped; the gate is in `src/codex.rs`.
 - [x] **Keep AGENTS.md as fallback + output-saver only.** That is the current
       shape: the hook rewrites, AGENTS.md carries rules plus the output-saver
       block.
@@ -625,9 +654,10 @@ describing a bug we then rediscovered the hard way three months later.
   while the codex prose writes it with backticks, so a second copy got
   appended, 2189 bytes on every session. Worth remembering that the backlog
   knew and the section title said "stale", so nobody read it.
-- [ ] **ChatGPT**: no direct `trs` install path for the ChatGPT desktop app (no
+- [x] **ChatGPT**: no direct `trs` install path for the ChatGPT desktop app (no
   shell-hook contract). Don't promise "ChatGPT" support except via Codex / Codex
   CLI. Audit any docs that imply otherwise.
+  **Done:** Audited 2026-11-28: no ChatGPT install claim left in the README, docs or src.
 
 ---
 
@@ -648,13 +678,14 @@ Not every competitor competes at the same layer.
 
 `trs ingest` is already well-differentiated (`--changed`, `--since-last`,
 `--fresh`, `--deps`, `--symbols`, budget-aware packing, HEAD-keyed local cache).
-Improvements vs Repomix:
+Improvements to make:
 
 - [ ] **`trs ingest --grep <pattern>`** over saved digests.
 - [ ] **Secret scanning before including files** in a digest.
 - [ ] **`--audit-loss` mode**: compare full vs signatures (full-vs-compact for
   ingest; mirrors the `trs diff` idea at repo scale).
-- [ ] **Docs**: make clear `trs ingest` is *incremental*, not just a repo packer.
+- [x] **Docs**: make clear `trs ingest` is *incremental*, not just a repo packer.
+  **Done:** README and `docs/features/ingest.md` say it.
 
 ---
 
@@ -702,7 +733,8 @@ already build**, no new deps.
 ## Phase 4: Analytics & Configuration
 
 - [ ] `trs stats --graph`: ASCII bar chart (30-day view)
-- [ ] Version check notification (no auto-update)
+- [-] Version check notification (no auto-update)
+  **Not doing:** Covered by `trs upgrade --check` and the hint in `--version`; no passive notice, by design.
 - [ ] Consider migrating tracker from JSONL to SQLite (WAL mode, 90-day retention)
 - [ ] Command mutation (inject `--porcelain` for more parseable output)
 - [ ] Streaming mode for all parsers (not just tail)
@@ -711,9 +743,12 @@ already build**, no new deps.
 
 ## Phase 5: Plugin System (future evaluation)
 
-- [ ] TOML filter pipeline
-- [ ] Eject system (copy built-in filter to local for customization)
-- [ ] Embedded stdlib of filters (compiled into the binary)
+- [-] TOML filter pipeline
+  **Not doing:** Contradicts the Phase 2.9 "Do not copy" line on user TOML filters.
+- [-] Eject system (copy built-in filter to local for customization)
+  **Not doing:** Depends on the TOML filter pipeline, not being built.
+- [-] Embedded stdlib of filters (compiled into the binary)
+  **Not doing:** The built-in parsers already fill this role.
 - [ ] SemanticDedup (shingle-based cross-block deduplication)
 
 ---
