@@ -477,13 +477,10 @@ Still open:
 - [-] Parser for `kubectl` (not building it, see Phase 2.5). Deliberately not written blind: there is no
   cluster reachable here, so every shape would have been guessed. `kubectl
   get` is tabular and should fold like the others once real output exists.
-- [ ] **1 file over the 500-line limit**: `command_registry.rs` (527).
-  `commands.rs` went 692 to 469 in #309: four variants wrap `#[derive(Args)]`
-  structs in `commands_args.rs`, CLI unchanged. Earlier note, in `CONTRIBUTING.md`, all
-: `commands.rs` at 646. It is one `enum Commands`
-  of 610 lines and a Rust enum cannot span files, so splitting it for real
-  means changing the CLI's subcommand structure, which is public surface.
-  Not worth doing to satisfy a line count. The other ten were split in #150.
+- [x] **No file over the 500-line limit** (#309, #311). `commands.rs` 692 to
+  469: four variants wrap `#[derive(Args)]` structs in `commands_args.rs`,
+  CLI unchanged. `command_registry.rs` 527 to 369: the verbatim rules moved
+  to `command_verbatim.rs`, re-exported.
 
 ### From the pre-release quality pass (2026-08-28)
 
@@ -591,11 +588,10 @@ classifier / rewrite_decide / classifier_exec / stats_coverage.
   source of truth for per-command facts (aliases, rewrite/known flags,
   keep_ratio, stderr policy). keep_ratio / combine_stderr / is_rewrite_command /
   is_known_binary all read from it. Behavior-preserving, golden-tested.
-- [ ] **Extract `ExecutionPipeline`** from `classifier_exec.rs`, pull
-  `run_command`, `combine_streams`, `parse_output`, `fallback`, `track`, `tee`
-  out of the 184-line `execute_and_parse` (5 returns each duplicating
-  track+tee+exit). Pure refactor, lowers blast radius. Next natural step now
-  that the registry lands.
+- [x] **Extract `ExecutionPipeline`** (#311). `execute_and_parse` only
+  spawns and dispatches; the stages (stderr merge, generic, parse, pick,
+  passthrough) are `Pipeline` methods in `exec_pipeline.rs`, and every exit
+  ends in `Pipeline::done` (track + footer). `classifier_exec.rs` 431 to 73.
 - [x] **Quality harness v1**: `tests/quality_harness.rs`: runs fixtures
   through their parsers (15 cases) and asserts signal preservation (error
   codes, failing-file basenames, failure marker) + reports per-case
@@ -811,7 +807,7 @@ already build**, no new deps.
 - `gh pr view`: new GhPrView parser: title, state, author, url, labels, 3-line body preview (~45% reduction)
 - `tsc` linter parser: `file(line,col): error TS6133: message` format, grouped by file (~80% reduction); dispatched via `npx tsc`, `pnpm dlx tsc`
 - `git push/pull/fetch`: `remote:` progress lines stripped on success (~85% vs previous 34–41%)
-- 10% ratio gate in `classifier_exec`, skips parser if `keep_ratio > 0.90`, falls through to generic compression
+- 10% ratio gate in `classifier_exec` (now dispatched to `exec_pipeline`), skips parser if `keep_ratio > 0.90`, falls through to generic compression
 - Split `common.rs` (671 LOC) → `ansi.rs` (168 LOC) + `common.rs` (466 LOC); all callers unchanged via re-export
 - Dropped unused crates: `grep-matcher`, `grep-regex`, `grep-searcher`
 - `inject_file_path` free function refactored → `ParseCommands::with_file()` method; `classifier.rs` from 519 → 471 LOC
