@@ -78,12 +78,19 @@ pub(crate) fn rewrite_is_sound(original: &str, rewritten: &str) -> bool {
             j += 1;
             continue;
         }
-        let at_head = i == 0 || is_operator(new[i - 1]);
+        let seg_start = new[..i]
+            .iter()
+            .rposition(|w| is_operator(w))
+            .map_or(0, |k| k + 1);
         let next = new.get(i + 1).copied().unwrap_or("");
         let inserted = if is_agent_tag(w) {
-            at_head
+            seg_start == i
         } else {
+            // Only env words and wrappers may precede trs: `git trs status` is not a wrap.
+            let head = new[seg_start..i].join(" ");
             w == trs
+                && crate::rewrite_permissions::strip_wrappers(format!("{head} x").trim_start())
+                    == "x"
                 && !next.is_empty()
                 && !is_operator(next)
                 && !next.starts_with(['>', '<', ')', '#', '&', '|', ';'])

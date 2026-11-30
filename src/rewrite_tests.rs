@@ -316,6 +316,18 @@ fn tagging_leaves_operators_and_trs_inside_quotes_alone() {
         tag_with_agent_for("trs git commit -m \"a && b trs c\"", "claude", false),
         "TRS_AGENT=claude trs git commit -m \"a && b trs c\""
     );
+    // A quoted ` && trs ` once got its own tag inside the commit message.
+    let cmd = "cargo test && git commit -m \"a && trs notes\"";
+    let tagged = tag_with_agent_for(
+        &crate::rewrite_decide::maybe_rewrite(cmd).unwrap(),
+        "x",
+        false,
+    );
+    assert_eq!(
+        tagged,
+        "TRS_AGENT=x trs cargo test && TRS_AGENT=x trs git commit -m \"a && trs notes\""
+    );
+    assert!(crate::rewrite_guard::rewrite_is_sound(cmd, &tagged));
     assert_eq!(
         tag_with_agent_for("cd x && trs git status", "claude", false),
         "cd x && TRS_AGENT=claude trs git status"

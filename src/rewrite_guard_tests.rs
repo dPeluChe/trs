@@ -69,12 +69,17 @@ fn an_unsound_rewrite_is_rejected() {
         // An agent tag is only valid at the head of a segment.
         ("ls a", "trs ls TRS_AGENT=claude a"),
         ("timeout 5 rm -rf x", "trs timeout 5 rm -rf x"),
+        // trs mid-command turns a word into the program.
+        ("git status", "git trs status"),
+        ("cargo test -- x", "cargo test -- trs x"),
     ];
     for (orig, rewritten) in bad {
         assert!(!rewrite_is_sound(orig, rewritten), "{orig} -> {rewritten}");
     }
     assert!(rewrite_is_sound("S=1 && ls $S", "S=1 && trs ls $S"));
     assert!(rewrite_is_sound("FOO=1 cargo t", "FOO=1 trs cargo t"));
+    assert!(rewrite_is_sound("time cargo t", "time trs cargo t"));
+    assert!(rewrite_is_sound("uv run pytest", "uv run trs pytest"));
     assert!(rewrite_is_sound(
         "cd x && git status",
         "cd x && TRS_AGENT=claude trs git status"
