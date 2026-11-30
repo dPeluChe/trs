@@ -234,6 +234,9 @@ fn build_hook_response(
         gate
     };
     let rewritten = tag_with_agent(&rewritten, label);
+    if !crate::rewrite_guard::accepted(cmd, &rewritten) {
+        return None;
+    }
 
     let response = match event {
         // Handled above; kept here so the match stays exhaustive if the
@@ -347,25 +350,23 @@ fn tag_with_agent(cmd: &str, agent: &str) -> String {
 
 /// Pure core of `tag_with_agent` — `is_windows` passed explicitly so both
 /// branches are testable on any platform.
-fn tag_with_agent_for(cmd: &str, agent: &str, is_windows: bool) -> String {
+pub(crate) fn tag_with_agent_for(cmd: &str, agent: &str, is_windows: bool) -> String {
     if is_windows {
         return cmd.to_string();
     }
     // Chains: an env prefix on the FIRST segment never reaches the later
-    // ones (`VAR=x cd a && trs b` runs trs without VAR — observed as
-    // untagged history entries), so tag every segment that invokes trs.
-    // The " && " delimiter matches what maybe_rewrite joins with.
-    // Transparent wrappers (time/nohup/…) propagate env, so front-of-
-    // segment stays right for `time trs …`. A literal " trs " inside e.g.
-    // an echo argument would gain a harmless env prefix.
-    cmd.split(" && ")
+    // ones, so tag every segment that invokes trs. Quote-aware: a ` && ` or
+    // ` trs ` inside a commit message is text, not a segment.
+    let trs = crate::rewrite_decide::trs_bin();
+    if !crate::rewrite_guard::words(cmd).contains(&trs.as_str()) {
+        return cmd.to_string();
+    }
+    crate::rewrite_decide::split_and_chain(cmd)
+        .into_iter()
         .map(|seg| {
-            let t = seg.trim_start();
-            let invokes_trs = t.starts_with("trs ")
-                || t.contains(" trs ")
-                || t.starts_with(&format!("{} ", crate::rewrite_decide::trs_bin()));
-            if invokes_trs && !t.starts_with("TRS_AGENT=") {
-                format!("TRS_AGENT={} {}", agent, t)
+            let invokes_trs = crate::rewrite_guard::words(seg).contains(&trs.as_str());
+            if invokes_trs && !seg.starts_with("TRS_AGENT=") {
+                format!("TRS_AGENT={} {}", agent, seg)
             } else {
                 seg.to_string()
             }

@@ -5,6 +5,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.10.6] - 2026-11-30
+
+### Bug Fixes
+
+- **rewrite:** No rewrite can change what a command does (incident 2026-11-29) (#317)
+
+## [0.10.5] - 2026-11-29
+
+### Bug Fixes
+
+- **stats:** --by-agent and --by-command --json print their own rows (#305)
+- **rewrite:** Only a real -c marks a shell's command string (#307)
+- **exec:** Timeout and bash -c take the stderr policy of what they run (#308)
+- **rewrite:** A variable set at the head of a chain stays a shell variable (#315)
+
+### Refactor
+
+- **cli:** Move four subcommands' args out of commands.rs (#309)
+- **exec:** Extract the execution pipeline; split verbatim rules out of the registry (#311)
+
+### Documentation
+
+- **roadmap:** Close items the code already shipped, drop the ones not doing (#306)
+- Sync roadmap and stats JSON with #305-#309 (#310)
+
 ## [0.10.4] - 2026-11-29
 
 ### Features
@@ -22,12 +47,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
-- Issue sweep of similar tools and Phase 2.10 task list
+- Competitor GitHub issue sweep and Phase 2.10 task list
 - Images and token-oriented formats as references; Phase 2.11 roadmap (#294)
 - Xcodebuild measured; benchmarks on main after v0.10.3 (#297)
 - **seo:** List the 16 doc pages in the sitemap, drop the GitHub hreflang (#300)
 - Credit trs authorship to Antonio Martínez (#302)
-- **seo:** Serve a real favicon.ico (#301)
+- **seo:** ITERIS as author, visible dpeluche.dev link, real favicon.ico (#301)
 - Link ITERIS at its www canonical (#303)
 
 ### Dependencies

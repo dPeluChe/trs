@@ -78,6 +78,7 @@ mod rerun_rate;
 mod rewrite;
 mod rewrite_decide;
 mod rewrite_gate;
+mod rewrite_guard;
 mod rewrite_perm_codex;
 mod rewrite_perm_cursor;
 mod rewrite_perm_devin;
