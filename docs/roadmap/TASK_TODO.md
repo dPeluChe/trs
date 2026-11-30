@@ -484,10 +484,11 @@ Still open:
 - [-] Parser for `kubectl` (not building it, see Phase 2.5). Deliberately not written blind: there is no
   cluster reachable here, so every shape would have been guessed. `kubectl
   get` is tabular and should fold like the others once real output exists.
-- [x] **No file over the 500-line limit** (#309, #311). `commands.rs` 692 to
-  469: four variants wrap `#[derive(Args)]` structs in `commands_args.rs`,
-  CLI unchanged. `command_registry.rs` 527 to 369: the verbatim rules moved
-  to `command_verbatim.rs`, re-exported.
+- [ ] **1 file over the 500-line limit**: `command_registry_tests.rs` (508).
+  The source files are under it since #309 and #311: `commands.rs` 692 to
+  469 (four variants wrap `#[derive(Args)]` structs in `commands_args.rs`,
+  CLI unchanged), `command_registry.rs` 527 to 370 (the verbatim rules moved
+  to `command_verbatim.rs`, re-exported).
 
 ### From the pre-release quality pass (2026-08-28)
 
