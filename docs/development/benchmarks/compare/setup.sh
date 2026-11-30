@@ -9,7 +9,9 @@ C=${TRS_BENCH_DIR:-$HOME/.cache/trs-bench}
 mkdir -p "$C"
 echo "clones: $R"; echo "cache:  $C"
 
-command -v rtk >/dev/null || echo "rtk not on PATH: brew install rtk (skipped otherwise)"
+echo "== rtk (Homebrew's lags behind the clone)"
+CARGO_TARGET_DIR="$C/rtk-target" cargo build -q --release \
+  --manifest-path "$R/rtk-ai/rtk/Cargo.toml"
 
 echo "== squeez"
 CARGO_TARGET_DIR="$C/squeez-target" cargo build -q --release \

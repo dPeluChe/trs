@@ -28,9 +28,11 @@ CLONES = os.environ.get("TRS_BENCH_REPOS") or os.path.join(
     "github.com")
 TRS = os.path.join(REPO, "target/release/trs")
 SQ = os.path.join(CACHE, "squeez-target/release/squeez")
+RTK = os.path.join(CACHE, "rtk-target/release/rtk")
 TS = os.path.join(CLONES, "ppgranger/token-saver")
 TO = os.path.join(CLONES, "alexgreensh/token-optimizer/skills/token-optimizer/scripts/bash_hook.py")
 BASE = dict(os.environ, GIT_PAGER="cat", PAGER="cat", PATH=os.path.dirname(TRS) + ":" + os.environ["PATH"])
+RTK_ENV = dict(BASE, PATH=os.path.dirname(RTK) + ":" + BASE["PATH"])
 TO_ENV = {k: v for k, v in BASE.items() if k not in ("CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA", "CODEX_HOME")}
 TO_ENV.update(CLAUDE_CONFIG_DIR=os.path.join(CACHE, "to-home"), TOKEN_OPTIMIZER_RUNTIME="claude",
               TOKEN_OPTIMIZER_SNAPSHOT_DIR=os.path.join(CACHE, "to-home/snapshots"))
@@ -55,7 +57,7 @@ def ts_python():
 # tool -> (hook argv, hook stdin, how to read the hook's answer, env for the run)
 HOOKS = {
     "trs": lambda c: ([TRS, "rewrite"], payload(c), updated, BASE),
-    "rtk": lambda c: (["rtk", "rewrite", c], None, lambda o: o.strip() or None, BASE),
+    "rtk": lambda c: ([RTK, "rewrite", c], None, lambda o: o.strip() or None, RTK_ENV),
     "token-saver": lambda c: ([ts_python(), os.path.join(TS, "scripts/hook_pretool.py")], payload(c), updated, BASE),
     "squeez": lambda c: ([SQ, "should-wrap", c], None, None, BASE),
     "token-optimizer": lambda c: (["python3", TO], payload(c, session_id="bench"), updated, TO_ENV),
