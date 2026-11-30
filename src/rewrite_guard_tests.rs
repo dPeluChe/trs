@@ -21,11 +21,29 @@ fn destructive_commands_are_never_wrapped_whatever_their_prefix() {
         "mkfs.ext4 /dev/x",
         "S=/tmp/x && rm -rf $S/*",
         "cd /tmp && rm -rf x",
+        "timeout 5 rm -rf build",
+        "env rm -rf build",
+        "nix develop -c rm -rf build",
+        "xargs rm < list",
+        "git clean -fdx",
+        "git reset --hard HEAD~1",
+        "rsync -a --delete a/ b/",
     ] {
         assert_eq!(maybe_rewrite(cmd), None, "{cmd}");
     }
-    assert!(!never_wrap("find . -name x"));
-    assert!(!never_wrap("cargo test"));
+}
+
+#[test]
+fn read_only_relatives_of_destructive_commands_are_still_wrapped() {
+    for cmd in [
+        "find . -name x",
+        "find . -name '*.rs' -exec grep -l foo {} +",
+        "git reset HEAD file",
+        "rsync -an a/ b/",
+        "cargo test",
+    ] {
+        assert!(!never_wrap(cmd), "{cmd}");
+    }
 }
 
 #[test]
@@ -46,12 +64,21 @@ fn an_unsound_rewrite_is_rejected() {
         ("git status", "trs"),
         ("ls a", "trs ls > a"),
         ("ls", "trs ls b"),
+        // Spacing inside quotes is content.
+        ("git commit -m \"a  b\"", "trs git commit -m \"a b\""),
+        // An agent tag is only valid at the head of a segment.
+        ("ls a", "trs ls TRS_AGENT=claude a"),
+        ("timeout 5 rm -rf x", "trs timeout 5 rm -rf x"),
     ];
     for (orig, rewritten) in bad {
         assert!(!rewrite_is_sound(orig, rewritten), "{orig} -> {rewritten}");
     }
     assert!(rewrite_is_sound("S=1 && ls $S", "S=1 && trs ls $S"));
     assert!(rewrite_is_sound("FOO=1 cargo t", "FOO=1 trs cargo t"));
+    assert!(rewrite_is_sound(
+        "cd x && git status",
+        "cd x && TRS_AGENT=claude trs git status"
+    ));
 }
 
 /// Every chain shape around every kind of command: the unchecked decision

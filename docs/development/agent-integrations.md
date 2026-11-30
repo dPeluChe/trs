@@ -553,13 +553,21 @@ never loudly:
 | `;` sequences | Independent commands, same problem as newlines. |
 | assignment heading a `&&` chain | `S=x && rm -rf $S/*` became `S=x trs && ...`: `S` went to trs's environment, `$S` expanded empty and the shell ran `rm -rf /*` (2026-11-29, fixed in 0.10.5). |
 
-Two locks back the shape gate (`src/rewrite_guard.rs`). Destructive programs
-(`rm`, `mv`, `cp`, `chmod`, `kill`, `sudo`, `find -delete`, ...) are never
-wrapped: they print nothing worth compressing. And every rewrite must be the
-original with only `trs` inserted before a command; any other difference drops
-the rewrite and the command runs as written. `rewrite_guard_tests.rs` runs
-each rewrite next to its original under `sh -u` and compares output, status
-and the files left behind.
+Two locks back the shape gate (`src/rewrite_guard.rs`):
+
+- **The safety lock:** every rewrite, including the final one with
+  `TRS_AGENT=` tags, must be the original with only `trs` inserted before a
+  command and tags at the head of a segment. Words are compared quote-aware, so
+  a change inside quotes counts. Any other difference drops the rewrite and the
+  command runs as written.
+- **A policy list:** destructive programs (`rm`, `mv`, `cp`, `chmod`, `kill`,
+  `sudo`, `find -delete`, `git clean`, `git reset --hard`, `rsync --delete`,
+  ...) are not wrapped, also behind `timeout`, `env` or `nix develop -c`. They
+  print next to nothing, so wrapping saves nothing; the list cannot be
+  complete, and the safety lock does not depend on it.
+
+`rewrite_guard_tests.rs` runs each rewrite next to its original under `sh -u`
+and compares output, status and the files left behind.
 
 Two mechanisms decide whether a command is touched, and both are visible in
 behaviour: this shape gate, and the exempt-prefix list (`echo`, `cd`, …) which

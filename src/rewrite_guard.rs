@@ -5,60 +5,106 @@
 use crate::text_util::cmd_basename;
 
 /// Programs that delete, move or overwrite things, or run as another user.
-/// They print next to nothing, so wrapping them saves nothing and any rewrite
-/// bug lands on a destructive command.
+/// They print next to nothing, so wrapping them saves nothing; keeping them
+/// out means no rewrite bug can ever land on them.
 const NEVER_WRAP: &[&str] = &[
     "rm", "rmdir", "unlink", "shred", "srm", "mv", "cp", "ln", "dd", "install", "truncate",
     "chmod", "chown", "chgrp", "chflags", "xattr", "kill", "killall", "pkill", "diskutil", "newfs",
     "sudo", "doas", "su",
 ];
 
-/// True when `cmd` (env prefix and wrappers already stripped) must run as is.
+/// True when `cmd` must run as written: its real program, past any env prefix
+/// or wrapper (`time`, `timeout 5`, `nix develop -c`), is on the list above.
 pub(crate) fn never_wrap(cmd: &str) -> bool {
-    let mut words = cmd.split_whitespace();
-    let program = cmd_basename(words.next().unwrap_or(""));
-    if NEVER_WRAP.contains(&program) || program.starts_with("mkfs") {
-        return true;
+    let cmd = crate::rewrite_permissions::strip_wrappers(cmd.trim());
+    let words: Vec<&str> = cmd.split_whitespace().collect();
+    let Some((&first, args)) = words.split_first() else {
+        return false;
+    };
+    let program = cmd_basename(first);
+    match program {
+        // Bare `env` prints the environment; with arguments it runs a command.
+        "env" | "nice" | "xargs" => !args.is_empty(),
+        "git" => matches!(args, ["clean", ..] | ["reset", "--hard", ..]),
+        "rsync" => args.iter().any(|a| a.starts_with("--delete")),
+        // `find -delete`, or `-exec rm {} +`: deletes as it lists.
+        "find" => args.iter().enumerate().any(|(i, a)| {
+            *a == "-delete"
+                || matches!(*a, "-exec" | "-execdir" | "-ok" | "-okdir")
+                    && args.get(i + 1).is_some_and(|p| never_wrap(p))
+        }),
+        _ => NEVER_WRAP.contains(&program) || program.starts_with("mkfs"),
     }
-    // `find -delete` / `-exec rm` deletes as it lists.
-    program == "find"
-        && words.any(|w| matches!(w, "-delete" | "-exec" | "-execdir" | "-ok" | "-okdir"))
 }
 
-const OPERATORS: &[&str] = &["&&", "||", ";", "|", "&", "|&"];
+/// Words split on whitespace outside quotes, so `"a  b"` stays one word with
+/// its spacing and a change inside quotes cannot hide.
+pub(crate) fn words(cmd: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0;
+    let cuts = crate::rewrite_decide::unquoted_indices(cmd)
+        .filter(|&i| cmd.as_bytes()[i].is_ascii_whitespace());
+    for cut in cuts.chain([cmd.len()]) {
+        if cut > start {
+            out.push(&cmd[start..cut]);
+        }
+        start = cut + 1;
+    }
+    out
+}
 
-/// True when `rewritten` is `original` with only `trs` words inserted, each
-/// one in front of a command it may wrap. Any other difference rejects it.
+fn is_operator(w: &str) -> bool {
+    matches!(w, "&&" | "||" | ";" | "|" | "&" | "|&")
+}
+
+fn is_agent_tag(w: &str) -> bool {
+    w.strip_prefix("TRS_AGENT=").is_some_and(|l| {
+        !l.is_empty()
+            && l.chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    })
+}
+
+/// True when `rewritten` is `original` plus only `trs` before a command and
+/// `TRS_AGENT=<agent>` at the head of a segment. Any other difference (the
+/// incident's `S=x trs && ...`, a changed word, a wrapped `rm`) rejects it.
 pub(crate) fn rewrite_is_sound(original: &str, rewritten: &str) -> bool {
     let trs = crate::rewrite_decide::trs_bin();
-    let orig: Vec<&str> = original.split_whitespace().collect();
-    let new: Vec<&str> = rewritten.split_whitespace().collect();
+    let orig = words(original);
+    let new = words(rewritten);
     let mut j = 0;
-    for (i, &word) in new.iter().enumerate() {
-        if orig.get(j) == Some(&word) {
+    for (i, &w) in new.iter().enumerate() {
+        if orig.get(j) == Some(&w) {
             j += 1;
             continue;
         }
-        if word != trs {
-            return false;
-        }
-        // `S=x trs && ...`: trs with no command after it.
-        let Some(&next) = new.get(i + 1) else {
-            return false;
+        let at_head = i == 0 || is_operator(new[i - 1]);
+        let next = new.get(i + 1).copied().unwrap_or("");
+        let inserted = if is_agent_tag(w) {
+            at_head
+        } else {
+            w == trs
+                && !next.is_empty()
+                && !is_operator(next)
+                && !next.starts_with(['>', '<', ')', '#', '&', '|', ';'])
         };
-        if OPERATORS.contains(&next) || next.starts_with(['>', '<', ')', '#']) {
-            return false;
-        }
-        let rest: Vec<&str> = new[i + 1..]
-            .iter()
-            .take_while(|w| !OPERATORS.contains(w))
-            .copied()
-            .collect();
-        if never_wrap(&rest.join(" ")) {
+        if !inserted {
             return false;
         }
     }
-    j == orig.len()
+    j == orig.len() && !wraps_a_never_wrap(rewritten, &trs)
+}
+
+fn wraps_a_never_wrap(rewritten: &str, trs: &str) -> bool {
+    crate::rewrite_permissions::split_segments(rewritten)
+        .into_iter()
+        .any(|seg| {
+            let ws = words(seg);
+            ws.iter().position(|w| *w == trs).is_some_and(|p| {
+                let after = ws[p].as_ptr() as usize - seg.as_ptr() as usize + ws[p].len();
+                never_wrap(&seg[after..])
+            })
+        })
 }
 
 #[cfg(test)]

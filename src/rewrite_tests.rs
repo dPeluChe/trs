@@ -311,6 +311,18 @@ fn tag_with_agent_skips_posix_prefix_on_windows() {
 }
 
 #[test]
+fn tagging_leaves_operators_and_trs_inside_quotes_alone() {
+    assert_eq!(
+        tag_with_agent_for("trs git commit -m \"a && b trs c\"", "claude", false),
+        "TRS_AGENT=claude trs git commit -m \"a && b trs c\""
+    );
+    assert_eq!(
+        tag_with_agent_for("cd x && trs git status", "claude", false),
+        "cd x && TRS_AGENT=claude trs git status"
+    );
+}
+
+#[test]
 fn copilot_cli_is_told_apart_from_vscode_by_its_env_marker() {
     // One ~/.copilot/hooks/trs.json serves both, so both say `--caller vscode`.
     assert_eq!(label_for_host("vscode", Some("1")), "copilot-cli");
