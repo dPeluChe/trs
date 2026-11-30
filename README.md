@@ -160,6 +160,17 @@ git status | trs parse git-status  # pipe syntax too
 
 Plus **chain-aware rewrite** (`cd X && cargo test`), **env-prefix preservation** (`RUSTFLAGS=x cargo build`), and **pipe syntax** (`cmd | trs parse …`).
 
+### What the hook never changes
+
+The hook only inserts `trs` in front of a command; it never edits the command itself. Every rewrite is checked: if it would change anything beyond that, it is dropped and the command runs exactly as written. Some commands always run untouched:
+
+- shell builtins that set state (`cd`, `export`, `read`, `declare`, `eval`, …)
+- destructive commands (`rm`, `mv`, `chmod`, `sudo`, `git reset --hard`, `find -delete`, …)
+- interactive programs (`vim`, `less`, `top`, `ssh`, a bare `python3`)
+- programs named like a trs subcommand (`diff`, `tail`, …)
+
+This came from a real incident: a rewrite bug in 0.10.4 turned a cleanup into `rm -rf /*`. [What happened and what prevents it →](docs/development/incidents/2026-11-29-rewrite-rm-rf.md)
+
 [Full command reference with subcommands and examples →](docs/support/commands.md)
 
 ## Built-in trs tools

@@ -2,13 +2,9 @@
 //! command should be wrapped with `trs` and produces the rewritten string.
 //! Wire-format envelopes (Claude / Gemini / Cursor) live in `rewrite.rs`.
 
-/// Commands that should NEVER be rewritten (internal, cd, pipes, etc.)
-// `ssh `: 537 wraps in 30 days of real use saved 1.9%. The remote command is
-// opaque to trs, and wrapping holds a long session's output until it exits.
-const SKIP_PREFIXES: &[&str] = &[
-    "trs ", "cd ", "echo ", "cat ", "head ", "tail -f", "export ", "source ", ". ", "set ",
-    "unset ", "alias ", "which ", "type ", "true", "false", "exit", "return", "ssh ",
-];
+/// Commands not worth wrapping. Builtins, interactive programs (`ssh`) and
+/// trs's own subcommand names are refused earlier, by `rewrite_guard::never_wrap`.
+const SKIP_PREFIXES: &[&str] = &["cat ", "head "];
 
 /// Always-on wrappers stripped before routing and re-prepended on the
 /// rewrite. Two groups:
@@ -38,8 +34,14 @@ const TRANSPARENT_PREFIX_BUILTINS: &[&str] = &[
 ];
 
 /// Decide if a command should be rewritten through trs. Returns
-/// `Some(rewritten)` or `None` (leave unchanged).
+/// `Some(rewritten)` or `None` (leave unchanged). A rewrite that changes more
+/// than where `trs` goes is dropped: the command then runs as written.
 pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
+    let rewritten = decide(cmd)?;
+    crate::rewrite_guard::accepted(cmd, &rewritten).then_some(rewritten)
+}
+
+pub(crate) fn decide(cmd: &str) -> Option<String> {
     let trimmed = cmd.trim();
 
     if trimmed.is_empty() {
@@ -55,7 +57,7 @@ pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
     if !trimmed.contains('\n') {
         if let Some(at) = comment_start(trimmed) {
             let (head, comment) = trimmed.split_at(at);
-            return maybe_rewrite(head).map(|r| format!("{} {}", r.trim_end(), comment));
+            return decide(head).map(|r| format!("{} {}", r.trim_end(), comment));
         }
     }
 
@@ -86,23 +88,6 @@ pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
         return None;
     }
 
-    // Env-var prefix stays attached to the wrapped command so the shell
-    // applies it to the real program, not to trs.
-    if let Some((env_prefix, body)) = split_env_prefix(trimmed) {
-        return maybe_rewrite(body).map(|r| format!("{} {}", env_prefix, r));
-    }
-
-    // Transparent wrapper: `time cargo test` → `time trs cargo test`.
-    // Strip → recurse → re-prepend keeps the wrapping semantics intact.
-    if let Some((wrapper, body)) = strip_transparent_prefix(trimmed) {
-        // `uv run --with x y` and `time -p y`: an option belongs to the wrapper.
-        match (body.starts_with('-'), wrapper.ends_with(" run")) {
-            (false, _) => return maybe_rewrite(body).map(|r| format!("{} {}", wrapper, r)),
-            (true, false) => return None,
-            (true, true) => {}
-        }
-    }
-
     // Hot path: most commands are plain "git X" with no shell ops. One
     // byte scan rejects them before the more expensive contains() checks.
     let has_shell_op = trimmed
@@ -119,7 +104,7 @@ pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
         let mut any_changed = false;
         let mut rewritten: Vec<String> = Vec::with_capacity(segments.len());
         for seg in &segments {
-            match maybe_rewrite(seg) {
+            match decide(seg) {
                 Some(r) => {
                     any_changed = true;
                     rewritten.push(r);
@@ -130,6 +115,27 @@ pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
         if any_changed {
             return Some(rewritten.join(" && "));
         }
+        return None;
+    }
+
+    // Env-var prefix stays attached to the wrapped command so the shell
+    // applies it to the real program, not to trs.
+    if let Some((env_prefix, body)) = split_env_prefix(trimmed) {
+        return decide(body).map(|r| format!("{} {}", env_prefix, r));
+    }
+
+    // Transparent wrapper: `time cargo test` → `time trs cargo test`.
+    // Strip → recurse → re-prepend keeps the wrapping semantics intact.
+    if let Some((wrapper, body)) = strip_transparent_prefix(trimmed) {
+        // `uv run --with x y` and `time -p y`: an option belongs to the wrapper.
+        match (body.starts_with('-'), wrapper.ends_with(" run")) {
+            (false, _) => return decide(body).map(|r| format!("{} {}", wrapper, r)),
+            (true, false) => return None,
+            (true, true) => {}
+        }
+    }
+
+    if crate::rewrite_guard::never_wrap(trimmed) {
         return None;
     }
 
@@ -220,10 +226,13 @@ pub(super) fn split_env_prefix(cmd: &str) -> Option<(String, &str)> {
         collected.push(token);
         rest = &trimmed[space_at..];
     }
-    if collected.is_empty() {
+    let body = rest.trim_start();
+    // `S=x && rm -rf $S/*`: an assignment with no command after it is a shell
+    // variable, not an env prefix; taking it as one emptied `$S` (rm -rf /*).
+    if collected.is_empty() || body.is_empty() || body.starts_with(['&', '|', ';', '>', '<', ')']) {
         None
     } else {
-        Some((collected.join(" "), rest.trim_start()))
+        Some((collected.join(" "), body))
     }
 }
 
@@ -345,7 +354,7 @@ fn comment_start(cmd: &str) -> Option<usize> {
 }
 
 /// Split on ` && ` only where it is a real operator (outside quotes).
-fn split_and_chain(cmd: &str) -> Vec<&str> {
+pub(crate) fn split_and_chain(cmd: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut rest = cmd;
     loop {
@@ -451,3 +460,7 @@ mod tests;
 #[cfg(test)]
 #[path = "rewrite_decide_capture_tests.rs"]
 mod capture_tests;
+
+#[cfg(test)]
+#[path = "rewrite_decide_assignment_tests.rs"]
+mod assignment_tests;
