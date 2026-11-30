@@ -235,8 +235,8 @@ Read by eye before trusting a cell:
 - **Speed.** squeez and trs have the fastest hooks (5.8 and 6.3 ms to decide).
   Over raw, trs adds 15.9 ms against rtk's 9.8 (5.1 and 7.8 on 2026-11-29).
   The widest gaps are `pytest`, `gh` and `cargo`, which swing by tens of ms
-  between runs, so this column orders nothing. The Python hooks cost ~35-57 ms
-  to decide.
+  between runs, so this column orders nothing. token-saver's Python hook
+  costs 57 ms to decide.
 - **Pipelines.** rtk still rewrites the first command of one pipeline:
   `git status | head -3` gives its summary instead of git's first lines. trs
   had this bug until #162. token-saver misses one this run.
