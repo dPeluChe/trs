@@ -1,4 +1,4 @@
-use super::{never_wrap, rewrite_is_sound};
+use super::{accepted, never_wrap, rewrite_is_sound};
 use crate::rewrite_decide::{decide, maybe_rewrite};
 
 #[test]
@@ -35,10 +35,7 @@ fn destructive_commands_are_never_wrapped_whatever_their_prefix() {
     // Windows `timeout` only waits; elsewhere it runs the command after it.
     if !cfg!(windows) {
         assert_eq!(maybe_rewrite("timeout 5 rm -rf build"), None);
-        assert!(!super::accepted(
-            "timeout 5 rm -rf x",
-            "trs timeout 5 rm -rf x"
-        ));
+        assert!(!accepted("timeout 5 rm -rf x", "trs timeout 5 rm -rf x"));
     }
 }
 
@@ -81,7 +78,28 @@ fn shell_builtins_that_set_state_are_never_wrapped() {
             "{cmd} -> {out}"
         );
     }
-    assert!(!never_wrap("printf '%s' x"));
+}
+
+/// `trs diff a b` runs trs's own `diff` (which executes `a`), not diff(1):
+/// a program named like a trs subcommand must run as written.
+#[test]
+fn programs_named_like_a_trs_subcommand_are_never_wrapped() {
+    for cmd in [
+        "diff a b",
+        "diff -u a b",
+        "tail -n 5 log",
+        "help cd",
+        "git status && diff a b",
+    ] {
+        let out = maybe_rewrite(cmd).unwrap_or_default();
+        assert!(
+            !out.contains("trs diff") && !out.contains("trs tail"),
+            "{cmd} -> {out}"
+        );
+        assert!(!out.contains("trs help"), "{cmd} -> {out}");
+    }
+    assert!(!accepted("diff a b", "trs diff a b"));
+    assert!(!accepted("ls -l", "trs -l"));
 }
 
 #[test]
@@ -91,6 +109,7 @@ fn read_only_relatives_of_destructive_commands_are_still_wrapped() {
         "find . -name '*.rs' -exec grep -l foo {} +",
         "git reset HEAD file",
         "rsync -an a/ b/",
+        "printf '%s' x",
         "cargo test",
     ] {
         assert!(!never_wrap(cmd), "{cmd}");
@@ -133,7 +152,7 @@ fn an_unsound_rewrite_is_rejected() {
         ("exec 2>/dev/null && ls", "exec trs 2>/dev/null && trs ls"),
     ];
     for (orig, rewritten) in bad {
-        assert!(!super::accepted(orig, rewritten), "{orig} -> {rewritten}");
+        assert!(!accepted(orig, rewritten), "{orig} -> {rewritten}");
     }
     assert!(rewrite_is_sound("S=1 && ls $S", "S=1 && trs ls $S"));
     assert!(rewrite_is_sound("FOO=1 cargo t", "FOO=1 trs cargo t"));
@@ -191,7 +210,7 @@ fn every_generated_chain_rewrites_soundly() {
                     assert!(rewrite_is_sound(&cmd, &r), "{cmd} -> {r}");
                     // What the agent really runs: the rewrite plus agent tags.
                     let tagged = crate::rewrite::tag_with_agent_for(&r, "claude", false);
-                    assert!(super::accepted(&cmd, &tagged), "{cmd} -> {tagged}");
+                    assert!(accepted(&cmd, &tagged), "{cmd} -> {tagged}");
                 }
             }
         }
@@ -202,9 +221,9 @@ fn every_generated_chain_rewrites_soundly() {
     );
 }
 
-/// Runs each command, its rewrite and the agent-tagged rewrite under `sh` (and
-/// zsh when present) with a `trs` that only
-/// executes its arguments: output, exit status and files left must match.
+/// Runs each command, its rewrite and the agent-tagged rewrite under `sh`
+/// (and zsh when present) with a `trs` that only executes its arguments:
+/// output, exit status and files left must match.
 #[cfg(unix)]
 #[test]
 fn a_rewritten_command_does_exactly_what_the_original_does() {
@@ -245,7 +264,12 @@ fn a_rewritten_command_does_exactly_what_the_original_does() {
         reset(&work);
         // -u: an unset variable aborts instead of expanding to nothing.
         let mut command = match shell {
-            "zsh" => Command::new("zsh"),
+            "zsh" => {
+                // -f: no user startup files, so the result does not depend on them.
+                let mut z = Command::new("zsh");
+                z.arg("-f");
+                z
+            }
             _ => Command::new("sh"),
         };
         let out = command
@@ -277,6 +301,7 @@ fn a_rewritten_command_does_exactly_what_the_original_does() {
         "S=$T && git -C $S status --porcelain 2>&1 && ls $S",
         "S=$T && printf '%s\\n' \"a && trs b\" && ls $S",
         "exec 2>/dev/null && ls $T",
+        "S=$T && diff $S/a $S/sub/c && ls $S",
     ];
     // zsh is what Claude Code runs here; CI images may only have sh.
     let has_zsh = Command::new("zsh").arg("-c").arg("true").output().is_ok();

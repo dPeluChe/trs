@@ -553,31 +553,35 @@ never loudly:
 | `;` sequences | Independent commands, same problem as newlines. |
 | assignment heading a `&&` chain | `S=x && rm -rf $S/*` became `S=x trs && ...`: `S` went to trs's environment, `$S` expanded empty and the shell ran `rm -rf /*` (2026-11-29, fixed in 0.10.5). |
 
-Two locks back the shape gate (`src/rewrite_guard.rs`):
+Behind the shape gate, `src/rewrite_guard.rs` holds three rules:
 
-- **The safety lock:** every rewrite, including the final one with
-  `TRS_AGENT=` tags, must be the original with only `trs` inserted before a
-  command and tags at the head of a segment. Words are compared quote-aware, so
-  a change inside quotes counts. Any other difference drops the rewrite and the
-  command runs as written.
-- **A policy list:** destructive programs (`rm`, `mv`, `cp`, `chmod`, `kill`,
+- **Never wrap what `trs X` cannot run like the shell runs `X`.** Builtins
+  that set shell state (`read`, `declare`, `export`, `cd`, `eval`,
+  `: ${S:=x}`, `printf -v`, `umask`, `pushd`, bare `exec`, `!`, `[[`, ...):
+  `trs` runs X as a child process, so `read S` would set `S` in trs and leave
+  it empty in the shell, the same failure as the incident. `echo`, `type` and
+  `which`: a child cannot see aliases or functions. Programs named like a trs
+  subcommand (`diff`, `tail`, `read`, `init`, ...): `trs diff a b` is trs's own
+  `diff`, which runs `a`. And a bare redirect (`exec 2>/dev/null`).
+- **Never wrap destructive programs** (`rm`, `mv`, `cp`, `chmod`, `kill`,
   `sudo`, `find -delete`, `git clean`, `git reset --hard`, `rsync --delete`,
-  ...) are not wrapped, also behind `timeout`, `env` or `nix develop -c`. They
-  print next to nothing, so wrapping saves nothing; the list cannot be
-  complete, and the safety lock does not depend on it.
-- **Shell builtins that set state** (`read`, `declare`, `typeset`, `local`,
-  `eval`, `: ${S:=x}`, `printf -v`, `umask`, `pushd`, `!`, `[[`, ...) are
-  never wrapped: `trs X` runs X as a child process, so `read S` would set `S`
-  in trs and leave it empty in the shell, the same failure as the incident.
+  ...), also behind `timeout`, `env` or `nix develop -c`. They print next to
+  nothing, so wrapping saves nothing, and no rewrite bug can land on them.
+  This list cannot be complete; it is a second line, not the lock.
+- **The lock:** every rewrite, including the final one with `TRS_AGENT=`
+  tags, must be the original with only `trs` inserted at the head of a
+  segment (after env words or a known wrapper) and tags at the head. Words are
+  compared quote-aware, so a change inside quotes counts. The lock also
+  refuses anything the two lists above refuse. Any other difference drops the
+  rewrite and the command runs as written.
 
 `rewrite_guard_tests.rs` runs each rewrite, and the agent-tagged command the
-agent really gets, next to its original under `sh -u` (and zsh when present)
-and compares output, status and the files left behind.
+agent really gets, next to its original under `sh -u` (and `zsh -f` when
+present) and compares output, status and the files left behind.
 
-Two mechanisms decide whether a command is touched, and both are visible in
-behaviour: this shape gate, and the exempt-prefix list (`echo`, `cd`, …) which
-skips the command entirely. A shape that looks exempt may simply be unparseable.
-Check both before concluding.
+Besides those rules and the shape gate, a short prefix list (`cat`, `head`,
+`ssh`) skips commands not worth wrapping. A shape that looks exempt may simply
+be unparseable: check the gate, the rules and the prefixes before concluding.
 
 Escape hatch for anything the gate lets through: `TRS_SKIP=1 <cmd>`. It does
 **not** work in front of shell keywords or `(`/`{`, an env prefix there is

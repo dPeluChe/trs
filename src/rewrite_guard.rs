@@ -15,13 +15,18 @@ const NEVER_WRAP: &[&str] = &[
 
 /// Shell builtins and keywords: `trs X` runs X as a child process, so a builtin
 /// that sets state (`read S`, `declare S=x`, `: ${S:=x}`) would leave `$S`
-/// unset in the shell, the same failure as the 2026-11-29 incident.
+/// unset in the shell, the same failure as the 2026-11-29 incident. `echo`,
+/// `type` and `which` differ too: a child cannot see aliases or functions.
 const SHELL_ONLY: &[&str] = &[
-    "!",
     "[[",
-    "{",
-    "(",
     ":",
+    "true",
+    "false",
+    "echo",
+    "type",
+    "which",
+    "whence",
+    "where",
     "cd",
     "export",
     "set",
@@ -115,6 +120,7 @@ pub(crate) fn never_wrap(cmd: &str) -> bool {
         }),
         _ => {
             is_redirect(first)
+                || crate::main_args::is_trs_subcommand(first)
                 || NEVER_WRAP.contains(&program)
                 || SHELL_ONLY.contains(&first)
                 || first.starts_with(['(', '{', '!'])
@@ -208,9 +214,10 @@ pub(crate) fn rewrite_is_sound(original: &str, rewritten: &str) -> bool {
                     == "x"
                 && !next.is_empty()
                 && !crate::rewrite_decide::looks_like_env_assignment(next)
-                && !is_operator(next)
                 && !is_redirect(next)
-                && !next.starts_with(['>', '<', ')', '#', '&', '|', ';'])
+                && !next.starts_with([')', '#', '&', '|', ';', '-'])
+                // `trs diff a b` is trs's own `diff`, which runs `a`.
+                && !crate::main_args::is_trs_subcommand(next)
         };
         if !inserted {
             return false;
@@ -224,10 +231,9 @@ fn wraps_a_never_wrap(rewritten: &str, trs: &str) -> bool {
         .into_iter()
         .any(|seg| {
             let ws = words(seg);
-            ws.iter().position(|w| *w == trs).is_some_and(|p| {
-                let after = ws[p].as_ptr() as usize - seg.as_ptr() as usize + ws[p].len();
-                never_wrap(&seg[after..])
-            })
+            ws.iter()
+                .position(|w| *w == trs)
+                .is_some_and(|p| never_wrap(&ws[p + 1..].join(" ")))
         })
 }
 
