@@ -102,6 +102,26 @@ fn programs_named_like_a_trs_subcommand_are_never_wrapped() {
     assert!(!accepted("ls -l", "trs -l"));
 }
 
+/// Under trs the output is a pipe: an editor or pager breaks, a REPL waits
+/// for input the agent cannot see.
+#[test]
+fn interactive_programs_are_never_wrapped() {
+    for cmd in [
+        "vim f",
+        "less log",
+        "top",
+        "watch ls",
+        "python3",
+        "psql",
+        "FOO=1 nano f",
+    ] {
+        assert_eq!(maybe_rewrite(cmd), None, "{cmd}");
+    }
+    for cmd in ["python3 script.py", "psql -c 'select 1'", "node build.js"] {
+        assert!(!never_wrap(cmd), "{cmd}");
+    }
+}
+
 #[test]
 fn read_only_relatives_of_destructive_commands_are_still_wrapped() {
     for cmd in [

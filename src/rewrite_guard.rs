@@ -92,6 +92,35 @@ const SHELL_ONLY: &[&str] = &[
     "zstyle",
 ];
 
+/// Programs that need a terminal: under trs their output is a pipe, so an
+/// editor or pager breaks and a REPL waits for input the agent cannot see.
+// `ssh`: 537 wraps in 30 days saved 1.9%, and wrapping held a long session's output.
+const INTERACTIVE: &[&str] = &[
+    "vi", "vim", "nvim", "nano", "emacs", "less", "more", "most", "man", "top", "htop", "btop",
+    "watch", "tmux", "screen", "ssh", "mosh", "telnet", "ftp", "sftp",
+];
+
+/// Interpreters and clients that open a REPL when given no arguments.
+const REPL_WHEN_BARE: &[&str] = &[
+    "python",
+    "python3",
+    "node",
+    "deno",
+    "bun",
+    "irb",
+    "ruby",
+    "bc",
+    "psql",
+    "mysql",
+    "sqlite3",
+    "redis-cli",
+    "mongosh",
+    "lua",
+    "R",
+    "ghci",
+    "iex",
+];
+
 /// True when `cmd` must run as written: its real program, past any env prefix
 /// or wrapper (`time`, `timeout 5`, `nix develop -c`), is on the list above.
 pub(crate) fn never_wrap(cmd: &str) -> bool {
@@ -120,6 +149,8 @@ pub(crate) fn never_wrap(cmd: &str) -> bool {
         }),
         _ => {
             is_redirect(first)
+                || INTERACTIVE.contains(&program)
+                || args.is_empty() && REPL_WHEN_BARE.contains(&program)
                 || crate::main_args::is_trs_subcommand(first)
                 || NEVER_WRAP.contains(&program)
                 || SHELL_ONLY.contains(&first)

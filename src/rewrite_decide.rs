@@ -2,11 +2,9 @@
 //! command should be wrapped with `trs` and produces the rewritten string.
 //! Wire-format envelopes (Claude / Gemini / Cursor) live in `rewrite.rs`.
 
-/// Commands not worth wrapping. Builtins and trs's own subcommand names are
-/// refused earlier, by `rewrite_guard::never_wrap`.
-// `ssh `: 537 wraps in 30 days of real use saved 1.9%. The remote command is
-// opaque to trs, and wrapping holds a long session's output until it exits.
-const SKIP_PREFIXES: &[&str] = &["cat ", "head ", "ssh "];
+/// Commands not worth wrapping. Builtins, interactive programs (`ssh`) and
+/// trs's own subcommand names are refused earlier, by `rewrite_guard::never_wrap`.
+const SKIP_PREFIXES: &[&str] = &["cat ", "head "];
 
 /// Always-on wrappers stripped before routing and re-prepended on the
 /// rewrite. Two groups:

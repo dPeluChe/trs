@@ -562,7 +562,9 @@ Behind the shape gate, `src/rewrite_guard.rs` holds three rules:
   it empty in the shell, the same failure as the incident. `echo`, `type` and
   `which`: a child cannot see aliases or functions. Programs named like a trs
   subcommand (`diff`, `tail`, `read`, `init`, ...): `trs diff a b` is trs's own
-  `diff`, which runs `a`. And a bare redirect (`exec 2>/dev/null`).
+  `diff`, which runs `a`. A bare redirect (`exec 2>/dev/null`). And programs
+  that need a terminal (`vim`, `less`, `top`, `ssh`, a bare `python3` or
+  `psql`): under trs their output is a pipe.
 - **Never wrap destructive programs** (`rm`, `mv`, `cp`, `chmod`, `kill`,
   `sudo`, `find -delete`, `git clean`, `git reset --hard`, `rsync --delete`,
   ...), also behind `timeout`, `env` or `nix develop -c`. They print next to
@@ -579,8 +581,8 @@ Behind the shape gate, `src/rewrite_guard.rs` holds three rules:
 agent really gets, next to its original under `sh -u` (and `zsh -f` when
 present) and compares output, status and the files left behind.
 
-Besides those rules and the shape gate, a short prefix list (`cat`, `head`,
-`ssh`) skips commands not worth wrapping. A shape that looks exempt may simply
+Besides those rules and the shape gate, a short prefix list (`cat`, `head`)
+skips commands not worth wrapping. A shape that looks exempt may simply
 be unparseable: check the gate, the rules and the prefixes before concluding.
 
 Escape hatch for anything the gate lets through: `TRS_SKIP=1 <cmd>`. It does
