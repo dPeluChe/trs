@@ -24,6 +24,7 @@ pub(crate) mod git_branch;
 pub(crate) mod git_commit;
 pub(crate) mod git_diff;
 pub(crate) mod git_diff_format;
+pub(crate) mod git_diff_moved;
 pub(crate) mod git_log;
 pub(crate) mod git_pull;
 pub(crate) mod git_status;
