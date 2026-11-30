@@ -69,10 +69,17 @@ fn shell_builtins_that_set_state_are_never_wrapped() {
         ". x.sh && ls",
         "alias ll=ls && ls",
         "unalias ll && ls",
+        "exec 2>/dev/null && ls",
+        "exec 3>&1 && ls",
+        "exec && ls",
     ] {
-        let out = maybe_rewrite(cmd).unwrap_or_default();
+        // The builtin's segment must come back exactly as written.
         let first = cmd.split(" && ").next().unwrap();
-        assert!(!out.contains(&format!("trs {first}")), "{cmd} -> {out}");
+        let out = maybe_rewrite(cmd).unwrap_or_else(|| cmd.to_string());
+        assert!(
+            out.starts_with(&format!("{first} && ")) || out == first,
+            "{cmd} -> {out}"
+        );
     }
     assert!(!never_wrap("printf '%s' x"));
 }
@@ -123,6 +130,7 @@ fn an_unsound_rewrite_is_rejected() {
         ("export S=/p && ls $S", "trs export S=/p && trs ls $S"),
         ("cd build && make", "trs cd build && trs make"),
         ("unalias ll && ls", "trs unalias ll && trs ls"),
+        ("exec 2>/dev/null && ls", "exec trs 2>/dev/null && trs ls"),
     ];
     for (orig, rewritten) in bad {
         assert!(!super::accepted(orig, rewritten), "{orig} -> {rewritten}");
@@ -268,6 +276,7 @@ fn a_rewritten_command_does_exactly_what_the_original_does() {
         "eval S=$T && ls $S",
         "S=$T && git -C $S status --porcelain 2>&1 && ls $S",
         "S=$T && printf '%s\\n' \"a && trs b\" && ls $S",
+        "exec 2>/dev/null && ls $T",
     ];
     // zsh is what Claude Code runs here; CI images may only have sh.
     let has_zsh = Command::new("zsh").arg("-c").arg("true").output().is_ok();

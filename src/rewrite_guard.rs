@@ -32,6 +32,7 @@ const SHELL_ONLY: &[&str] = &[
     "return",
     "alias",
     "unalias",
+    "exec",
     "declare",
     "typeset",
     "local",
@@ -113,7 +114,8 @@ pub(crate) fn never_wrap(cmd: &str) -> bool {
                     && args.get(i + 1).is_some_and(|p| never_wrap(p))
         }),
         _ => {
-            NEVER_WRAP.contains(&program)
+            is_redirect(first)
+                || NEVER_WRAP.contains(&program)
                 || SHELL_ONLY.contains(&first)
                 || first.starts_with(['(', '{', '!'])
                 || program.starts_with("mkfs")
@@ -150,6 +152,13 @@ pub(crate) fn words(cmd: &str) -> Vec<&str> {
         start = cut + 1;
     }
     out
+}
+
+/// `>f`, `2>/dev/null`, `3>&1`, `&>f`, `<in`: a word that redirects, not a
+/// program. `exec 2>/dev/null` wrapped as `exec trs 2>/dev/null` ended the shell.
+fn is_redirect(w: &str) -> bool {
+    let w = w.trim_start_matches(|c: char| c.is_ascii_digit());
+    w.starts_with(['>', '<']) || w.starts_with("&>")
 }
 
 fn is_operator(w: &str) -> bool {
@@ -200,6 +209,7 @@ pub(crate) fn rewrite_is_sound(original: &str, rewritten: &str) -> bool {
                 && !next.is_empty()
                 && !crate::rewrite_decide::looks_like_env_assignment(next)
                 && !is_operator(next)
+                && !is_redirect(next)
                 && !next.starts_with(['>', '<', ')', '#', '&', '|', ';'])
         };
         if !inserted {
