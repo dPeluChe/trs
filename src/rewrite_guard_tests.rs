@@ -61,6 +61,14 @@ fn shell_builtins_that_set_state_are_never_wrapped() {
         "! cargo test",
         "[[ -f x ]]",
         "trap 'x' EXIT",
+        "export S=/p && rm -rf $S/*",
+        "cd build && make install",
+        "set -e && cargo test",
+        "unset S && ls",
+        "source x.sh && ls",
+        ". x.sh && ls",
+        "alias ll=ls && ls",
+        "unalias ll && ls",
     ] {
         let out = maybe_rewrite(cmd).unwrap_or_default();
         let first = cmd.split(" && ").next().unwrap();
@@ -111,6 +119,10 @@ fn an_unsound_rewrite_is_rejected() {
         ("FOO=1 cargo t", "trs FOO=1 cargo t"),
         // Mentioning pipefail is no pass: only the exact wrap is exempt.
         ("cargo t # pipefail", "cargo trs t # pipefail"),
+        // decide skips these by prefix; the guard must refuse them on its own.
+        ("export S=/p && ls $S", "trs export S=/p && trs ls $S"),
+        ("cd build && make", "trs cd build && trs make"),
+        ("unalias ll && ls", "trs unalias ll && trs ls"),
     ];
     for (orig, rewritten) in bad {
         assert!(!super::accepted(orig, rewritten), "{orig} -> {rewritten}");
