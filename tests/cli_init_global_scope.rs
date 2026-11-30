@@ -68,6 +68,9 @@ fn the_summary_counts_what_each_row_says() {
     let h = home.path();
     std::fs::create_dir_all(h.join(".gemini")).unwrap();
     std::fs::create_dir_all(h.join(".pi")).unwrap();
+    // Devin's target depends on whether Devin.app exists; pin it so the
+    // host's /Applications does not decide the count.
+    std::fs::create_dir_all(h.join("Applications/Devin.app")).unwrap();
     trs(h, &["init", "--all", "--global"]);
     let text = trs(h, &["init", "--all", "--global", "--force"]);
     let rows = text

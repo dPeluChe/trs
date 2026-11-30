@@ -123,7 +123,7 @@ fn test_npm_run_not_transparent_prefix() {
 
 #[test]
 fn test_transparent_prefix_skips_when_inner_skipped() {
-    // `time cd /tmp` — inner is in SKIP_PREFIXES, whole expr returns None.
+    // `time cd /tmp`: `cd` is a builtin (never_wrap), so the whole expr is None.
     assert_eq!(maybe_rewrite("time cd /tmp"), None);
 }
 
@@ -167,9 +167,9 @@ fn test_env_prefix_before_unknown_command_still_rewrites() {
 
 #[test]
 fn test_flag_looks_like_assignment_not_matched() {
-    // --crate-name=foo is NOT an env-var assignment.
-    let out = maybe_rewrite("--crate-name=foo cargo build").unwrap();
-    assert!(!out.starts_with("--crate-name=foo trs"));
+    // --crate-name=foo is NOT an env-var assignment, and `trs --crate-name=foo`
+    // would read it as a trs flag: the command runs as written.
+    assert_eq!(maybe_rewrite("--crate-name=foo cargo build"), None);
 }
 
 #[test]
