@@ -28,6 +28,8 @@ fn destructive_commands_are_never_wrapped_whatever_their_prefix() {
         "git clean -fdx",
         "git reset --hard HEAD~1",
         "rsync -a --delete a/ b/",
+        "git -C repo clean -fdx",
+        "git reset -q --hard",
     ] {
         assert_eq!(maybe_rewrite(cmd), None, "{cmd}");
     }
@@ -72,9 +74,13 @@ fn an_unsound_rewrite_is_rejected() {
         // trs mid-command turns a word into the program.
         ("git status", "git trs status"),
         ("cargo test -- x", "cargo test -- trs x"),
+        // trs would run the assignment as its program.
+        ("FOO=1 cargo t", "trs FOO=1 cargo t"),
+        // Mentioning pipefail is no pass: only the exact wrap is exempt.
+        ("cargo t # pipefail", "cargo trs t # pipefail"),
     ];
     for (orig, rewritten) in bad {
-        assert!(!rewrite_is_sound(orig, rewritten), "{orig} -> {rewritten}");
+        assert!(!super::accepted(orig, rewritten), "{orig} -> {rewritten}");
     }
     assert!(rewrite_is_sound("S=1 && ls $S", "S=1 && trs ls $S"));
     assert!(rewrite_is_sound("FOO=1 cargo t", "FOO=1 trs cargo t"));

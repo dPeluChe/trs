@@ -25,7 +25,11 @@ pub(crate) fn never_wrap(cmd: &str) -> bool {
     match program {
         // Bare `env` prints the environment; with arguments it runs a command.
         "env" | "nice" | "xargs" => !args.is_empty(),
-        "git" => matches!(args, ["clean", ..] | ["reset", "--hard", ..]),
+        "git" => match git_subcommand(args) {
+            Some("clean") => true,
+            Some("reset") => args.contains(&"--hard"),
+            _ => false,
+        },
         "rsync" => args.iter().any(|a| a.starts_with("--delete")),
         // `find -delete`, or `-exec rm {} +`: deletes as it lists.
         "find" => args.iter().enumerate().any(|(i, a)| {
@@ -35,6 +39,21 @@ pub(crate) fn never_wrap(cmd: &str) -> bool {
         }),
         _ => NEVER_WRAP.contains(&program) || program.starts_with("mkfs"),
     }
+}
+
+/// `git -C dir -c k=v clean`: the first word that is not a global option.
+fn git_subcommand<'a>(args: &[&'a str]) -> Option<&'a str> {
+    let mut it = args.iter();
+    while let Some(&a) = it.next() {
+        match a {
+            "-C" | "-c" | "--git-dir" | "--work-tree" | "--namespace" => {
+                it.next();
+            }
+            _ if a.starts_with('-') => {}
+            _ => return Some(a),
+        }
+    }
+    None
 }
 
 /// Words split on whitespace outside quotes, so `"a  b"` stays one word with
@@ -68,6 +87,13 @@ fn is_agent_tag(w: &str) -> bool {
 /// True when `rewritten` is `original` plus only `trs` before a command and
 /// `TRS_AGENT=<agent>` at the head of a segment. Any other difference (the
 /// incident's `S=x trs && ...`, a changed word, a wrapped `rm`) rejects it.
+/// The hook's last word on a rewrite: sound, or exactly the opt-in pipefail
+/// wrap of `original` (it adds a guard, never trs).
+pub(crate) fn accepted(original: &str, rewritten: &str) -> bool {
+    rewrite_is_sound(original, rewritten)
+        || crate::rewrite_pipe_status::wrap(original.trim()).as_deref() == Some(rewritten)
+}
+
 pub(crate) fn rewrite_is_sound(original: &str, rewritten: &str) -> bool {
     let trs = crate::rewrite_decide::trs_bin();
     let orig = words(original);
@@ -92,6 +118,7 @@ pub(crate) fn rewrite_is_sound(original: &str, rewritten: &str) -> bool {
                 && crate::rewrite_permissions::strip_wrappers(format!("{head} x").trim_start())
                     == "x"
                 && !next.is_empty()
+                && !crate::rewrite_decide::looks_like_env_assignment(next)
                 && !is_operator(next)
                 && !next.starts_with(['>', '<', ')', '#', '&', '|', ';'])
         };

@@ -42,10 +42,7 @@ const TRANSPARENT_PREFIX_BUILTINS: &[&str] = &[
 /// than where `trs` goes is dropped: the command then runs as written.
 pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
     let rewritten = decide(cmd)?;
-    // The opt-in pipefail wrap adds a guard, never trs: accepted only verbatim.
-    let pipe_wrap = rewritten.contains("pipefail")
-        && crate::rewrite_pipe_status::wrap(cmd.trim()).as_deref() == Some(rewritten.as_str());
-    (pipe_wrap || crate::rewrite_guard::rewrite_is_sound(cmd, &rewritten)).then_some(rewritten)
+    crate::rewrite_guard::accepted(cmd, &rewritten).then_some(rewritten)
 }
 
 pub(crate) fn decide(cmd: &str) -> Option<String> {

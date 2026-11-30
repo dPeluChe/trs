@@ -234,7 +234,7 @@ fn build_hook_response(
         gate
     };
     let rewritten = tag_with_agent(&rewritten, label);
-    if !rewritten.contains("pipefail") && !crate::rewrite_guard::rewrite_is_sound(cmd, &rewritten) {
+    if !crate::rewrite_guard::accepted(cmd, &rewritten) {
         return None;
     }
 
