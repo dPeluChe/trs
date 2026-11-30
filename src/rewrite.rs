@@ -350,7 +350,7 @@ fn tag_with_agent(cmd: &str, agent: &str) -> String {
 
 /// Pure core of `tag_with_agent` — `is_windows` passed explicitly so both
 /// branches are testable on any platform.
-fn tag_with_agent_for(cmd: &str, agent: &str, is_windows: bool) -> String {
+pub(crate) fn tag_with_agent_for(cmd: &str, agent: &str, is_windows: bool) -> String {
     if is_windows {
         return cmd.to_string();
     }
@@ -358,6 +358,9 @@ fn tag_with_agent_for(cmd: &str, agent: &str, is_windows: bool) -> String {
     // ones, so tag every segment that invokes trs. Quote-aware: a ` && ` or
     // ` trs ` inside a commit message is text, not a segment.
     let trs = crate::rewrite_decide::trs_bin();
+    if !crate::rewrite_guard::words(cmd).contains(&trs.as_str()) {
+        return cmd.to_string();
+    }
     crate::rewrite_decide::split_and_chain(cmd)
         .into_iter()
         .map(|seg| {

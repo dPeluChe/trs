@@ -565,8 +565,13 @@ Two locks back the shape gate (`src/rewrite_guard.rs`):
   ...) are not wrapped, also behind `timeout`, `env` or `nix develop -c`. They
   print next to nothing, so wrapping saves nothing; the list cannot be
   complete, and the safety lock does not depend on it.
+- **Shell builtins that set state** (`read`, `declare`, `typeset`, `local`,
+  `eval`, `: ${S:=x}`, `printf -v`, `umask`, `pushd`, `!`, `[[`, ...) are
+  never wrapped: `trs X` runs X as a child process, so `read S` would set `S`
+  in trs and leave it empty in the shell, the same failure as the incident.
 
-`rewrite_guard_tests.rs` runs each rewrite next to its original under `sh -u`
+`rewrite_guard_tests.rs` runs each rewrite, and the agent-tagged command the
+agent really gets, next to its original under `sh -u` (and zsh when present)
 and compares output, status and the files left behind.
 
 Two mechanisms decide whether a command is touched, and both are visible in

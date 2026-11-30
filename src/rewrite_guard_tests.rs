@@ -21,7 +21,6 @@ fn destructive_commands_are_never_wrapped_whatever_their_prefix() {
         "mkfs.ext4 /dev/x",
         "S=/tmp/x && rm -rf $S/*",
         "cd /tmp && rm -rf x",
-        "timeout 5 rm -rf build",
         "env rm -rf build",
         "nix develop -c rm -rf build",
         "xargs rm < list",
@@ -33,6 +32,41 @@ fn destructive_commands_are_never_wrapped_whatever_their_prefix() {
     ] {
         assert_eq!(maybe_rewrite(cmd), None, "{cmd}");
     }
+    // Windows `timeout` only waits; elsewhere it runs the command after it.
+    if !cfg!(windows) {
+        assert_eq!(maybe_rewrite("timeout 5 rm -rf build"), None);
+        assert!(!super::accepted(
+            "timeout 5 rm -rf x",
+            "trs timeout 5 rm -rf x"
+        ));
+    }
+}
+
+/// `trs X` runs X as a child: a builtin that sets shell state would set it in
+/// trs's process and leave the shell's `$S` empty, as in the incident.
+#[test]
+fn shell_builtins_that_set_state_are_never_wrapped() {
+    for cmd in [
+        "read S < f && rm -rf $S/x",
+        "declare S=/p && ls $S",
+        "typeset S=/p && ls $S",
+        "readonly S=/p && ls $S",
+        "local S=/p && ls $S",
+        "eval S=/p && ls $S",
+        ": ${S:=/p} && ls $S",
+        "let n=1",
+        "printf -v S /p && ls $S",
+        "umask 077",
+        "pushd /tmp",
+        "! cargo test",
+        "[[ -f x ]]",
+        "trap 'x' EXIT",
+    ] {
+        let out = maybe_rewrite(cmd).unwrap_or_default();
+        let first = cmd.split(" && ").next().unwrap();
+        assert!(!out.contains(&format!("trs {first}")), "{cmd} -> {out}");
+    }
+    assert!(!never_wrap("printf '%s' x"));
 }
 
 #[test]
@@ -70,7 +104,6 @@ fn an_unsound_rewrite_is_rejected() {
         ("git commit -m \"a  b\"", "trs git commit -m \"a b\""),
         // An agent tag is only valid at the head of a segment.
         ("ls a", "trs ls TRS_AGENT=claude a"),
-        ("timeout 5 rm -rf x", "trs timeout 5 rm -rf x"),
         // trs mid-command turns a word into the program.
         ("git status", "git trs status"),
         ("cargo test -- x", "cargo test -- trs x"),
@@ -106,6 +139,10 @@ fn every_generated_chain_rewrites_soundly() {
         "FOO=1 ",
         "time ",
         "command ",
+        "read S < f && ",
+        "declare S=/tmp/x && ",
+        "cargo test || ",
+        "git status && git commit -m \"a && trs b\" && ",
     ];
     let bodies = [
         "ls $S",
@@ -118,6 +155,10 @@ fn every_generated_chain_rewrites_soundly() {
         "find $S -delete",
         "sudo ls",
         "ls \"$S\" # note",
+        ": ${S:=/tmp/x}",
+        "! cargo test",
+        "git commit -m \"x && trs y\"",
+        "grep -r \"a && b\" .",
     ];
     let tails = ["", " && ls $S", " && rm -rf $S/x", " && S=2"];
     let mut rewritten = 0;
@@ -128,6 +169,9 @@ fn every_generated_chain_rewrites_soundly() {
                 if let Some(r) = decide(&cmd) {
                     rewritten += 1;
                     assert!(rewrite_is_sound(&cmd, &r), "{cmd} -> {r}");
+                    // What the agent really runs: the rewrite plus agent tags.
+                    let tagged = crate::rewrite::tag_with_agent_for(&r, "claude", false);
+                    assert!(super::accepted(&cmd, &tagged), "{cmd} -> {tagged}");
                 }
             }
         }
@@ -138,7 +182,8 @@ fn every_generated_chain_rewrites_soundly() {
     );
 }
 
-/// Runs each command and its rewrite under `sh` with a `trs` that only
+/// Runs each command, its rewrite and the agent-tagged rewrite under `sh` (and
+/// zsh when present) with a `trs` that only
 /// executes its arguments: output, exit status and files left must match.
 #[cfg(unix)]
 #[test]
@@ -176,10 +221,14 @@ fn a_rewritten_command_does_exactly_what_the_original_does() {
         out
     };
     let path = format!("{}:{}", shim.display(), std::env::var("PATH").unwrap());
-    let run = |cmd: &str| {
+    let run = |shell: &str, cmd: &str| {
         reset(&work);
         // -u: an unset variable aborts instead of expanding to nothing.
-        let out = Command::new("sh")
+        let mut command = match shell {
+            "zsh" => Command::new("zsh"),
+            _ => Command::new("sh"),
+        };
+        let out = command
             .args(["-u", "-c", cmd])
             .env("PATH", &path)
             .env("T", &work)
@@ -202,14 +251,27 @@ fn a_rewritten_command_does_exactly_what_the_original_does() {
         "ls $T # trailing note",
         "S=$T && mv $S/a $S/moved && ls $S",
         "S=$T && ls $S/missing",
+        "read S < $T/a && ls $T && printf '%s\\n' $S",
+        ": ${S:=$T} && ls $S",
+        "eval S=$T && ls $S",
+        "S=$T && git -C $S status --porcelain 2>&1 && ls $S",
+        "S=$T && printf '%s\\n' \"a && trs b\" && ls $S",
     ];
+    // zsh is what Claude Code runs here; CI images may only have sh.
+    let has_zsh = Command::new("zsh").arg("-c").arg("true").output().is_ok();
+    let shells: &[&str] = if has_zsh { &["sh", "zsh"] } else { &["sh"] };
     let mut rewritten = 0;
     for cmd in cases {
         let Some(r) = maybe_rewrite(cmd) else {
             continue;
         };
         rewritten += 1;
-        assert_eq!(run(cmd), run(&r), "{cmd} -> {r}");
+        let tagged = crate::rewrite::tag_with_agent_for(&r, "claude", false);
+        for &sh in shells {
+            let expected = run(sh, cmd);
+            assert_eq!(expected, run(sh, &r), "{sh}: {cmd} -> {r}");
+            assert_eq!(expected, run(sh, &tagged), "{sh}: {cmd} -> {tagged}");
+        }
     }
     assert!(rewritten >= 10, "only {rewritten} cases were rewritten");
 }

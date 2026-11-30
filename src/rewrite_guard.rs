@@ -13,6 +13,69 @@ const NEVER_WRAP: &[&str] = &[
     "sudo", "doas", "su",
 ];
 
+/// Shell builtins and keywords: `trs X` runs X as a child process, so a builtin
+/// that sets state (`read S`, `declare S=x`, `: ${S:=x}`) would leave `$S`
+/// unset in the shell, the same failure as the 2026-11-29 incident.
+const SHELL_ONLY: &[&str] = &[
+    "!",
+    "[[",
+    "{",
+    "(",
+    ":",
+    "declare",
+    "typeset",
+    "local",
+    "readonly",
+    "integer",
+    "float",
+    "let",
+    "eval",
+    "read",
+    "mapfile",
+    "readarray",
+    "vared",
+    "print",
+    "shopt",
+    "setopt",
+    "unsetopt",
+    "emulate",
+    "trap",
+    "umask",
+    "ulimit",
+    "pushd",
+    "popd",
+    "dirs",
+    "wait",
+    "jobs",
+    "fg",
+    "bg",
+    "disown",
+    "hash",
+    "rehash",
+    "unhash",
+    "getopts",
+    "zparseopts",
+    "shift",
+    "break",
+    "continue",
+    "times",
+    "fc",
+    "history",
+    "logout",
+    "suspend",
+    "caller",
+    "compgen",
+    "complete",
+    "compopt",
+    "bind",
+    "bindkey",
+    "coproc",
+    "enable",
+    "autoload",
+    "zmodload",
+    "zstyle",
+];
+
 /// True when `cmd` must run as written: its real program, past any env prefix
 /// or wrapper (`time`, `timeout 5`, `nix develop -c`), is on the list above.
 pub(crate) fn never_wrap(cmd: &str) -> bool {
@@ -30,6 +93,8 @@ pub(crate) fn never_wrap(cmd: &str) -> bool {
             Some("reset") => args.contains(&"--hard"),
             _ => false,
         },
+        // `printf -v S ...` assigns S in the shell, like `read`.
+        "printf" => args.first() == Some(&"-v"),
         "rsync" => args.iter().any(|a| a.starts_with("--delete")),
         // `find -delete`, or `-exec rm {} +`: deletes as it lists.
         "find" => args.iter().enumerate().any(|(i, a)| {
@@ -37,7 +102,12 @@ pub(crate) fn never_wrap(cmd: &str) -> bool {
                 || matches!(*a, "-exec" | "-execdir" | "-ok" | "-okdir")
                     && args.get(i + 1).is_some_and(|p| never_wrap(p))
         }),
-        _ => NEVER_WRAP.contains(&program) || program.starts_with("mkfs"),
+        _ => {
+            NEVER_WRAP.contains(&program)
+                || SHELL_ONLY.contains(&first)
+                || first.starts_with(['(', '{', '!'])
+                || program.starts_with("mkfs")
+        }
     }
 }
 
@@ -84,9 +154,6 @@ fn is_agent_tag(w: &str) -> bool {
     })
 }
 
-/// True when `rewritten` is `original` plus only `trs` before a command and
-/// `TRS_AGENT=<agent>` at the head of a segment. Any other difference (the
-/// incident's `S=x trs && ...`, a changed word, a wrapped `rm`) rejects it.
 /// The hook's last word on a rewrite: sound, or exactly the opt-in pipefail
 /// wrap of `original` (it adds a guard, never trs).
 pub(crate) fn accepted(original: &str, rewritten: &str) -> bool {
@@ -94,6 +161,9 @@ pub(crate) fn accepted(original: &str, rewritten: &str) -> bool {
         || crate::rewrite_pipe_status::wrap(original.trim()).as_deref() == Some(rewritten)
 }
 
+/// True when `rewritten` is `original` plus only `trs` before a command and
+/// `TRS_AGENT=<agent>` at the head of a segment. Any other difference (the
+/// incident's `S=x trs && ...`, a changed word, a wrapped `rm`) rejects it.
 pub(crate) fn rewrite_is_sound(original: &str, rewritten: &str) -> bool {
     let trs = crate::rewrite_decide::trs_bin();
     let orig = words(original);
