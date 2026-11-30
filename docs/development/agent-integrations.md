@@ -553,7 +553,8 @@ never loudly:
 | `;` sequences | Independent commands, same problem as newlines. |
 | assignment heading a `&&` chain | `S=x && rm -rf $S/*` became `S=x trs && ...`: `S` went to trs's environment, `$S` expanded empty and the shell ran `rm -rf /*` (2026-11-29, fixed in 0.10.5). |
 
-Behind the shape gate, `src/rewrite_guard.rs` holds three rules:
+Behind the shape gate, `src/rewrite_guard.rs` holds three rules (why: the
+[2026-11-29 incident](incidents/2026-11-29-rewrite-rm-rf.md)):
 
 - **Never wrap what `trs X` cannot run like the shell runs `X`.** Builtins
   that set shell state (`read`, `declare`, `export`, `cd`, `eval`,

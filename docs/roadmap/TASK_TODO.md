@@ -314,6 +314,13 @@ tests wrote 3,276 runs into the real `~/.trs` history in a month.
 - [x] `trs stats`: a failed command with empty output counts as 100% saved; leave failed runs out of the percentages.
   **Done:** Done in #209: `counts_toward_totals` leaves failed runs out (same as the Phase 2.9 P1 item). `--history` still shows the raw `saved_pct`.
 
+## Rewrite safety follow-ups (incident 2026-11-29, #317)
+
+- [ ] Replay real agent commands (Claude transcripts, `~/.trs` history) through `trs rewrite`: list what the lock rejects and wrapped programs that are not on PATH (functions, aliases). `added: 2026-11-30`
+- [ ] Wrap programs named like a trs subcommand as `trs run X` (`diff`, `tail`) to get their compression back; the lock must accept that one form. `added: 2026-11-30`
+- [ ] Split never_wrap into soundness (shell runs it differently) and policy (not worth wrapping); only soundness belongs in the lock. `added: 2026-11-30`
+- [ ] Treat `env`, `nice`, `xargs` as exec wrappers so `nice cargo build` is wrapped again. `added: 2026-11-30`
+
 ## Phase 3: Agent integration follow-ups
 
 Context: v0.5.6 fixed all 9 supported agents end-to-end.
