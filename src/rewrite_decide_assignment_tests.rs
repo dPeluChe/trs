@@ -7,7 +7,7 @@ use super::{maybe_rewrite, split_env_prefix};
 fn an_assignment_heading_a_chain_stays_a_shell_variable() {
     assert_eq!(
         maybe_rewrite("S=/tmp/xx && du -sh $S && rm -rf $S/* && du -sh $S").as_deref(),
-        Some("S=/tmp/xx && trs du -sh $S && trs rm -rf $S/* && trs du -sh $S")
+        Some("S=/tmp/xx && trs du -sh $S && rm -rf $S/* && trs du -sh $S")
     );
     assert_eq!(
         maybe_rewrite("S=/tmp/xx && ls $S").as_deref(),

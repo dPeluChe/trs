@@ -38,8 +38,16 @@ const TRANSPARENT_PREFIX_BUILTINS: &[&str] = &[
 ];
 
 /// Decide if a command should be rewritten through trs. Returns
-/// `Some(rewritten)` or `None` (leave unchanged).
+/// `Some(rewritten)` or `None` (leave unchanged). A rewrite that changes more
+/// than where `trs` goes is dropped: the command then runs as written.
 pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
+    let rewritten = decide(cmd)?;
+    let sound =
+        captures_output(cmd.trim()) || crate::rewrite_guard::rewrite_is_sound(cmd, &rewritten);
+    sound.then_some(rewritten)
+}
+
+pub(crate) fn decide(cmd: &str) -> Option<String> {
     let trimmed = cmd.trim();
 
     if trimmed.is_empty() {
@@ -55,7 +63,7 @@ pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
     if !trimmed.contains('\n') {
         if let Some(at) = comment_start(trimmed) {
             let (head, comment) = trimmed.split_at(at);
-            return maybe_rewrite(head).map(|r| format!("{} {}", r.trim_end(), comment));
+            return decide(head).map(|r| format!("{} {}", r.trim_end(), comment));
         }
     }
 
@@ -102,7 +110,7 @@ pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
         let mut any_changed = false;
         let mut rewritten: Vec<String> = Vec::with_capacity(segments.len());
         for seg in &segments {
-            match maybe_rewrite(seg) {
+            match decide(seg) {
                 Some(r) => {
                     any_changed = true;
                     rewritten.push(r);
@@ -119,7 +127,7 @@ pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
     // Env-var prefix stays attached to the wrapped command so the shell
     // applies it to the real program, not to trs.
     if let Some((env_prefix, body)) = split_env_prefix(trimmed) {
-        return maybe_rewrite(body).map(|r| format!("{} {}", env_prefix, r));
+        return decide(body).map(|r| format!("{} {}", env_prefix, r));
     }
 
     // Transparent wrapper: `time cargo test` → `time trs cargo test`.
@@ -127,10 +135,14 @@ pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
     if let Some((wrapper, body)) = strip_transparent_prefix(trimmed) {
         // `uv run --with x y` and `time -p y`: an option belongs to the wrapper.
         match (body.starts_with('-'), wrapper.ends_with(" run")) {
-            (false, _) => return maybe_rewrite(body).map(|r| format!("{} {}", wrapper, r)),
+            (false, _) => return decide(body).map(|r| format!("{} {}", wrapper, r)),
             (true, false) => return None,
             (true, true) => {}
         }
+    }
+
+    if crate::rewrite_guard::never_wrap(trimmed) {
+        return None;
     }
 
     for skip in SKIP_PREFIXES {

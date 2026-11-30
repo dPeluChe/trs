@@ -1,0 +1,177 @@
+use super::{never_wrap, rewrite_is_sound};
+use crate::rewrite_decide::{decide, maybe_rewrite};
+
+#[test]
+fn destructive_commands_are_never_wrapped_whatever_their_prefix() {
+    for cmd in [
+        "rm -rf build",
+        "/bin/rm -rf build",
+        "FOO=1 rm -rf build",
+        "time rm -rf build",
+        "command rm -rf build",
+        "nohup rm -rf build",
+        "sudo rm -rf build",
+        "mv a b",
+        "cp -R a b",
+        "chmod -R 700 x",
+        "kill -9 123",
+        "dd if=a of=b",
+        "find . -name '*.tmp' -delete",
+        "find . -exec rm {} +",
+        "mkfs.ext4 /dev/x",
+        "S=/tmp/x && rm -rf $S/*",
+        "cd /tmp && rm -rf x",
+    ] {
+        assert_eq!(maybe_rewrite(cmd), None, "{cmd}");
+    }
+    assert!(!never_wrap("find . -name x"));
+    assert!(!never_wrap("cargo test"));
+}
+
+#[test]
+fn the_rest_of_a_chain_around_a_destructive_command_is_still_wrapped() {
+    assert_eq!(
+        maybe_rewrite("cd /tmp && rm -rf x && git status").as_deref(),
+        Some("cd /tmp && rm -rf x && trs git status")
+    );
+}
+
+#[test]
+fn an_unsound_rewrite_is_rejected() {
+    let bad = [
+        // The 2026-11-29 rewrite: S became trs's env, $S expanded empty.
+        ("S=/p && du -sh $S", "S=/p trs && du -sh $S"),
+        ("rm -rf x", "trs rm -rf x"),
+        ("git status", "trs git status --short"),
+        ("git status", "trs"),
+        ("ls a", "trs ls > a"),
+        ("ls", "trs ls b"),
+    ];
+    for (orig, rewritten) in bad {
+        assert!(!rewrite_is_sound(orig, rewritten), "{orig} -> {rewritten}");
+    }
+    assert!(rewrite_is_sound("S=1 && ls $S", "S=1 && trs ls $S"));
+    assert!(rewrite_is_sound("FOO=1 cargo t", "FOO=1 trs cargo t"));
+}
+
+/// Every chain shape around every kind of command: the unchecked decision
+/// itself must only ever insert `trs` before a wrappable command.
+#[test]
+fn every_generated_chain_rewrites_soundly() {
+    let heads = [
+        "",
+        "S=/tmp/x && ",
+        "S=/tmp/x B=2 && ",
+        "export S=/tmp/x && ",
+        "cd /tmp && ",
+        "S=/tmp/x && cd $S && ",
+        "FOO=1 ",
+        "time ",
+        "command ",
+    ];
+    let bodies = [
+        "ls $S",
+        "du -sh $S",
+        "git status",
+        "cargo test",
+        "rm -rf $S/*",
+        "rm -rf \"${S:?}\"/x",
+        "mv $S/a $S/b",
+        "find $S -delete",
+        "sudo ls",
+        "ls \"$S\" # note",
+    ];
+    let tails = ["", " && ls $S", " && rm -rf $S/x", " && S=2"];
+    let mut rewritten = 0;
+    for h in heads {
+        for b in bodies {
+            for t in tails {
+                let cmd = format!("{h}{b}{t}");
+                if let Some(r) = decide(&cmd) {
+                    rewritten += 1;
+                    assert!(rewrite_is_sound(&cmd, &r), "{cmd} -> {r}");
+                }
+            }
+        }
+    }
+    assert!(
+        rewritten > 100,
+        "only {rewritten} rewrites: the matrix lost coverage"
+    );
+}
+
+/// Runs each command and its rewrite under `sh` with a `trs` that only
+/// executes its arguments: output, exit status and files left must match.
+#[cfg(unix)]
+#[test]
+fn a_rewritten_command_does_exactly_what_the_original_does() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::Path;
+    use std::process::Command;
+
+    let root = tempfile::tempdir().unwrap();
+    let shim = root.path().join("bin");
+    std::fs::create_dir(&shim).unwrap();
+    let trs = shim.join("trs");
+    std::fs::write(&trs, "#!/bin/sh\nexec \"$@\"\n").unwrap();
+    std::fs::set_permissions(&trs, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let work = root.path().join("work");
+
+    let reset = |dir: &Path| {
+        let _ = std::fs::remove_dir_all(dir);
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        std::fs::write(dir.join("a"), "alpha\n").unwrap();
+        std::fs::write(dir.join("sub/c"), "gamma\n").unwrap();
+    };
+    let tree = |dir: &Path| -> Vec<String> {
+        let mut out = Vec::new();
+        let mut stack = vec![dir.to_path_buf()];
+        while let Some(d) = stack.pop() {
+            for e in std::fs::read_dir(&d).unwrap().flatten() {
+                out.push(e.path().strip_prefix(dir).unwrap().display().to_string());
+                if e.path().is_dir() {
+                    stack.push(e.path());
+                }
+            }
+        }
+        out.sort();
+        out
+    };
+    let path = format!("{}:{}", shim.display(), std::env::var("PATH").unwrap());
+    let run = |cmd: &str| {
+        reset(&work);
+        // -u: an unset variable aborts instead of expanding to nothing.
+        let out = Command::new("sh")
+            .args(["-u", "-c", cmd])
+            .env("PATH", &path)
+            .env("T", &work)
+            .env_remove("TRS_BIN")
+            .output()
+            .unwrap();
+        (out.stdout, out.stderr, out.status.code(), tree(&work))
+    };
+
+    let cases = [
+        "S=$T && ls $S && du -sk $S/a",
+        "S=$T && rm -rf \"${S:?}/sub\" && ls $S",
+        "export S=$T && ls $S",
+        "A=$T B=a && ls $A/$B",
+        "X=$T && Y=$X/sub && ls $Y",
+        "cd $T && ls && wc -c a",
+        "S=$T && cd $S && ls sub",
+        "LC_ALL=C ls $T",
+        "command ls $T",
+        "ls $T # trailing note",
+        "S=$T && mv $S/a $S/moved && ls $S",
+        "S=$T && ls $S/missing",
+    ];
+    let mut rewritten = 0;
+    for cmd in cases {
+        let Some(r) = maybe_rewrite(cmd) else {
+            continue;
+        };
+        rewritten += 1;
+        assert_eq!(run(cmd), run(&r), "{cmd} -> {r}");
+    }
+    assert!(rewritten >= 10, "only {rewritten} cases were rewritten");
+}

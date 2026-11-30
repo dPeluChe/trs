@@ -551,6 +551,15 @@ never loudly:
 | array literal (`arr=(…)`) | The env-prefix split walks by whitespace and landed inside the parens, inserting a phantom element: `[uno][trs][dos]`. No error, no exit code, corrupt data that downstream loops iterate over. |
 | compound keywords, `( )`, `{ }`, `f() {}` | `trs for f in …` makes the shell read `for` as a program and `do` as a syntax error: the command dies outright. |
 | `;` sequences | Independent commands, same problem as newlines. |
+| assignment heading a `&&` chain | `S=x && rm -rf $S/*` became `S=x trs && ...`: `S` went to trs's environment, `$S` expanded empty and the shell ran `rm -rf /*` (2026-11-29, fixed in 0.10.5). |
+
+Two locks back the shape gate (`src/rewrite_guard.rs`). Destructive programs
+(`rm`, `mv`, `cp`, `chmod`, `kill`, `sudo`, `find -delete`, ...) are never
+wrapped: they print nothing worth compressing. And every rewrite must be the
+original with only `trs` inserted before a command; any other difference drops
+the rewrite and the command runs as written. `rewrite_guard_tests.rs` runs
+each rewrite next to its original under `sh -u` and compares output, status
+and the files left behind.
 
 Two mechanisms decide whether a command is touched, and both are visible in
 behaviour: this shape gate, and the exempt-prefix list (`echo`, `cd`, …) which
