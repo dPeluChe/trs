@@ -17,60 +17,75 @@ struct Move {
     to_file: usize,
 }
 
-fn body(line: &str) -> &str {
-    line[1..].trim()
+/// Exact text after the sign: a reindent changes scope, it is not a move.
+/// Lines `elide_dense` shortened never match: equal ends prove nothing.
+fn body(line: &str, sign: char) -> Option<&str> {
+    line.strip_prefix(sign).filter(|b| !b.contains(" chars]…"))
 }
 
-/// `rendered[file][hunk]` holds the header, then the hunk's `+`/`-` lines.
+/// `rendered[file][hunk]` holds the header, then the hunk's `+`/`-` lines,
+/// already cut to the budget, so every marker names lines that are shown.
 pub(super) fn collapse_moved(paths: &[&str], rendered: &mut [Vec<Vec<String>>]) {
-    let moves = find_moves(rendered);
-    let mut by_hunk: HashMap<(usize, usize), Vec<&Move>> = HashMap::new();
-    for m in &moves {
-        by_hunk.entry((m.from.0, m.from.1)).or_default().push(m);
+    for m in find_moves(rendered).iter().rev() {
+        let (f, h, l) = m.from;
+        let dest = if m.to_file == f {
+            "within this file".to_string()
+        } else {
+            format!("to {}", paths[m.to_file])
+        };
+        let marker = format!("[trs: {} deleted lines moved {dest}]", m.len);
+        rendered[f][h].splice(l..l + m.len, [marker]);
     }
-    for ((f, h), mut list) in by_hunk {
-        list.sort_by_key(|m| std::cmp::Reverse(m.from.2));
-        for m in list {
-            let dest = match m.to_file == f {
-                true => "within this file".to_string(),
-                false => format!("to {}", paths[m.to_file]),
-            };
-            let marker = format!("[trs: {} deleted lines moved {dest}]", m.len);
-            rendered[f][h].splice(m.from.2..m.from.2 + m.len, [marker]);
-        }
-    }
+}
+
+fn lines_with_pos(rendered: &[Vec<Vec<String>>]) -> impl Iterator<Item = (Pos, &str)> {
+    rendered.iter().enumerate().flat_map(|(f, hunks)| {
+        hunks.iter().enumerate().flat_map(move |(h, lines)| {
+            lines
+                .iter()
+                .enumerate()
+                .skip(1)
+                .map(move |(l, s)| ((f, h, l), s.as_str()))
+        })
+    })
 }
 
 fn find_moves(rendered: &[Vec<Vec<String>>]) -> Vec<Move> {
+    let deleted: HashSet<&str> = lines_with_pos(rendered)
+        .filter_map(|(_, s)| body(s, '-'))
+        .filter(|b| !b.trim().is_empty())
+        .collect();
+    if deleted.is_empty() {
+        return Vec::new();
+    }
     let mut added: HashMap<&str, Vec<Pos>> = HashMap::new();
-    for (f, hunks) in rendered.iter().enumerate() {
-        for (h, lines) in hunks.iter().enumerate() {
-            for (l, line) in lines.iter().enumerate().skip(1) {
-                if line.starts_with('+') && !body(line).is_empty() {
-                    added.entry(body(line)).or_default().push((f, h, l));
-                }
-            }
+    for (pos, s) in lines_with_pos(rendered) {
+        if let Some(b) = body(s, '+').filter(|b| deleted.contains(b)) {
+            added.entry(b).or_default().push(pos);
         }
     }
-    let line_at = |(f, h, l): Pos| rendered[f][h].get(l).map(String::as_str);
     let mut taken: HashSet<Pos> = HashSet::new();
     let mut moves = Vec::new();
     for (f, hunks) in rendered.iter().enumerate() {
         for (h, lines) in hunks.iter().enumerate() {
             let mut l = 1;
             while l < lines.len() {
-                let best = match lines[l].strip_prefix('-') {
-                    Some(b) if !b.trim().is_empty() => added
-                        .get(b.trim())
-                        .into_iter()
-                        .flatten()
-                        .take(MAX_CANDIDATES)
-                        .map(|&to| (run(&line_at, (f, h, l), to, &taken), to))
-                        .max_by_key(|&(len, _)| len),
-                    _ => None,
-                };
-                let Some((len, to)) = best.filter(|&(len, _)| worth_a_marker(&lines[l..l + len]))
-                else {
+                let best = body(&lines[l], '-')
+                    .and_then(|b| added.get(b))
+                    .into_iter()
+                    .flatten()
+                    .filter(|to| !taken.contains(*to))
+                    .take(MAX_CANDIDATES)
+                    .map(|&(tf, th, tl)| {
+                        let free = |k| !taken.contains(&(tf, th, tl + k));
+                        (
+                            run(&lines[l..], &rendered[tf][th][tl..], free),
+                            (tf, th, tl),
+                        )
+                    })
+                    .max_by_key(|&(len, _)| len)
+                    .filter(|&(len, _)| worth_a_marker(&lines[l..l + len]));
+                let Some((len, to)) = best else {
                     l += 1;
                     continue;
                 };
@@ -87,42 +102,27 @@ fn find_moves(rendered: &[Vec<Vec<String>>]) -> Vec<Move> {
     moves
 }
 
-/// How many lines from `from` (deleted) match those from `to` (added).
-fn run<'a>(
-    line_at: &impl Fn(Pos) -> Option<&'a str>,
-    from: Pos,
-    to: Pos,
-    taken: &HashSet<Pos>,
-) -> usize {
-    let mut k = 0;
-    loop {
-        let (a, b) = ((from.0, from.1, from.2 + k), (to.0, to.1, to.2 + k));
-        match (line_at(a), line_at(b)) {
-            (Some(d), Some(p))
-                if d.starts_with('-')
-                    && p.starts_with('+')
-                    && !taken.contains(&b)
-                    && body(d) == body(p) =>
-            {
-                k += 1
-            }
-            _ => return k,
-        }
-    }
+/// How many leading deleted lines of `del` match the added lines of `add`.
+fn run(del: &[String], add: &[String], free: impl Fn(usize) -> bool) -> usize {
+    del.iter()
+        .zip(add)
+        .enumerate()
+        .take_while(|&(k, (d, p))| free(k) && body(d, '-').is_some_and(|b| body(p, '+') == Some(b)))
+        .count()
 }
 
 fn worth_a_marker(lines: &[String]) -> bool {
-    lines.len() >= MIN_LINES && lines.iter().map(|l| body(l).len()).sum::<usize>() >= MIN_CHARS
+    lines.len() >= MIN_LINES
+        && lines.iter().map(|l| l[1..].trim().len()).sum::<usize>() >= MIN_CHARS
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn hunk(lines: &[&str]) -> Vec<String> {
-        std::iter::once("@@ -1 +1 @@")
-            .chain(lines.iter().copied())
-            .map(String::from)
+    fn hunk(lines: Vec<String>) -> Vec<String> {
+        std::iter::once("@@ -1 +1 @@".to_string())
+            .chain(lines)
             .collect()
     }
 
@@ -139,17 +139,8 @@ mod tests {
 
     #[test]
     fn a_block_moved_across_files_prints_once() {
-        let mut del = signed('-', "    ");
-        del.insert(0, "-// kept".into());
-        let mut rendered = vec![
-            vec![hunk(&del.iter().map(String::as_str).collect::<Vec<_>>())],
-            vec![hunk(
-                &signed('+', "")
-                    .iter()
-                    .map(String::as_str)
-                    .collect::<Vec<_>>(),
-            )],
-        ];
+        let del = [vec!["-// kept".to_string()], signed('-', "")].concat();
+        let mut rendered = vec![vec![hunk(del)], vec![hunk(signed('+', ""))]];
         collapse_moved(&["src/old.rs", "src/new.rs"], &mut rendered);
         assert_eq!(
             rendered[0][0][1..],
@@ -159,31 +150,30 @@ mod tests {
     }
 
     #[test]
-    fn short_or_unmatched_runs_stay() {
-        let del: Vec<String> = signed('-', "")[..3].to_vec();
-        let add: Vec<String> = signed('+', "")[..3].to_vec();
-        let mut lines = del.clone();
-        lines.extend(add);
-        let mut rendered = vec![vec![hunk(
-            &lines.iter().map(String::as_str).collect::<Vec<_>>(),
-        )]];
-        let before = rendered.clone();
+    fn a_block_moved_inside_one_file_says_so() {
+        let mut rendered = vec![vec![hunk(signed('-', "")), hunk(signed('+', ""))]];
         collapse_moved(&["a.rs"], &mut rendered);
-        assert_eq!(rendered, before);
+        assert_eq!(
+            rendered[0][0][1..],
+            ["[trs: 4 deleted lines moved within this file]"]
+        );
     }
 
     #[test]
-    fn a_reindented_block_in_one_file_says_so() {
-        let mut lines = signed('-', "");
-        lines.extend(signed('+', "    "));
-        let mut rendered = vec![vec![hunk(
-            &lines.iter().map(String::as_str).collect::<Vec<_>>(),
-        )]];
-        collapse_moved(&["a.rs"], &mut rendered);
-        assert_eq!(
-            rendered[0][0][1],
-            "[trs: 4 deleted lines moved within this file]"
-        );
-        assert_eq!(rendered[0][0].len(), 1 + 1 + 4);
+    fn short_reindented_or_elided_runs_stay() {
+        let short = [signed('-', "")[..3].to_vec(), signed('+', "")[..3].to_vec()].concat();
+        let reindented = [signed('-', ""), signed('+', "    ")].concat();
+        let dense = |s: char| -> Vec<String> {
+            (0..4)
+                .map(|i| format!("{s}{}…[minified, 9000 chars]…{i}", "x".repeat(40)))
+                .collect()
+        };
+        let elided = [dense('-'), dense('+')].concat();
+        for lines in [short, reindented, elided] {
+            let mut rendered = vec![vec![hunk(lines)]];
+            let before = rendered.clone();
+            collapse_moved(&["a.rs"], &mut rendered);
+            assert_eq!(rendered, before);
+        }
     }
 }

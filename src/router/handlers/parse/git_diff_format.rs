@@ -138,13 +138,22 @@ impl ParseHandler {
             .iter()
             .map(|f| f.hunks.iter().map(Self::format_hunk_compressed).collect())
             .collect();
-        let paths: Vec<&str> = diff.files.iter().map(|f| f.path.as_str()).collect();
-        super::git_diff_moved::collapse_moved(&paths, &mut rendered);
         let sizes: Vec<usize> = rendered
             .iter()
             .map(|hunks| hunks.iter().map(|h| hunk_bytes(h)).sum())
             .collect();
         let budgets = file_budgets(&diff.files, &sizes, DIFF_BUDGET);
+        let mut omitted = vec![0; rendered.len()];
+        for ((hunks, &budget), omitted) in rendered.iter_mut().zip(&budgets).zip(&mut omitted) {
+            let lengths: Vec<usize> = hunks.iter().map(|h| hunk_bytes(h)).collect();
+            for (lines, share) in hunks.iter_mut().zip(shares(&lengths, budget)) {
+                let kept = crate::passthrough_cut::fit(lines.iter().map(String::as_str), share);
+                *omitted += lines.len() - kept;
+                lines.truncate(kept);
+            }
+        }
+        let paths: Vec<&str> = diff.files.iter().map(|f| f.path.as_str()).collect();
+        super::git_diff_moved::collapse_moved(&paths, &mut rendered);
 
         let mut output = format!(
             "{} files (+{} -{})\n",
@@ -153,22 +162,15 @@ impl ParseHandler {
             diff.total_deletions
         );
 
-        for ((file, hunks), &budget) in diff.files.iter().zip(&rendered).zip(&budgets) {
+        for ((file, hunks), &omitted) in diff.files.iter().zip(&rendered).zip(&omitted) {
             if let Some(n) = file.stat_total {
                 output.push_str(&format!("{} | {}\n", file.path, n));
                 continue;
             }
             output.push_str(&format!("\n{}\n", Self::file_label(file)));
-
-            let lengths: Vec<usize> = hunks.iter().map(|h| hunk_bytes(h)).collect();
-            let mut omitted = 0;
-            for (lines, share) in hunks.iter().zip(shares(&lengths, budget)) {
-                let kept = crate::passthrough_cut::fit(lines.iter().map(String::as_str), share);
-                for line in &lines[..kept] {
-                    output.push_str(line);
-                    output.push('\n');
-                }
-                omitted += lines.len() - kept;
+            for line in hunks.iter().flatten() {
+                output.push_str(line);
+                output.push('\n');
             }
             if omitted > 0 {
                 crate::parse_out::mark_dropped();
