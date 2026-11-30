@@ -79,35 +79,37 @@ relevant script and let the numbers speak. That's how we learn.
 
 ## Latest truth run
 
-2026-09-24, on this repo, tokens counted with `o200k_base`.
+2026-11-30, trs 0.10.6 with #313, on this repo, tokens counted with
+`o200k_base`.
 
-**Pipelines through the hook**: 1/9 matched raw on v0.8.1, 9/9 with #162.
-Before it, the hook compressed the producer of any pipeline, so `| grep`,
-`| wc -l` and `| jq` parsed trs's summary.
+**Pipelines through the hook**: 9/9 match raw (1/9 on v0.8.1, before #162:
+the hook compressed the producer of any pipeline, so `| grep`, `| wc -l` and
+`| jq` parsed trs's summary).
 
-**Anchors**:
+**Anchors** (`kept` is literal anchors, `facts` reads them for meaning,
+`buried` is anchors found only in the middle half of the raw output):
 
-| command | raw tok | trs tok | cut | anchors kept | same-size `tail` | flag |
-|---|---:|---:|---:|---:|---:|---|
-| `git log -10` | 9556 | 8010 | 16% | 100% | 93% | |
-| `git diff HEAD~1` | 3185 | 2474 | 22% | 59% | 74% | tail wins |
-| `git diff HEAD~5` | 24350 | 345 | 99% | 42% | 3% | RISK |
-| `git show HEAD --stat` | 784 | 69 | 91% | 67% | 22% | RISK |
-| `git status` | 110 | 36 | 67% | 100% | 50% | |
-| `ls -la src` | 2215 | 764 | 66% | 100% | 33% | |
-| `find src -name '*.rs'` | 1936 | 305 | 84% | 50% | 19% | |
-| `grep -rn 'fn main' src` | 1236 | 1133 | 8% | 100% | 80% | |
+| command | raw tok | trs tok | cut | anchors kept | facts | same-size `tail` | buried | flag |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `git log -10` | 4762 | 866 | 82% | 77% | 100% | 23% | 100% | |
+| `git log --oneline -30` | 657 | 657 | 0% | 100% | 100% | 100% | 100% | |
+| `git diff HEAD~1` | 18673 | 7760 | 58% | 52% | 88% | 38% | 88% | |
+| `git diff HEAD~5` | 45306 | 7724 | 83% | 47% | 89% | 39% | 97% | |
+| `git show HEAD --stat` | 429 | 304 | 29% | 92% | 92% | 50% | 100% | |
+| `git status` | 59 | 18 | 69% | 100% | 100% | 100% | 100% | |
+| `ls -la src` | 3162 | 1127 | 64% | 100% | 100% | 35% | 100% | |
+| `find src -name '*.rs'` | 2027 | 262 | 87% | 33% | 33% | 15% | 37% | BLIND |
+| `grep -rn 'fn main' src` | 809 | 672 | 17% | 100% | 100% | 68% | 100% | |
+| `grep -rn 'emit_compressed' src` | 228 | 232 | -2% | 100% | 100% | 87% | 100% | GREW |
+| `cargo clippy --all-targets` | 59 | 24 | 59% | 100% | 100% | 100% | 100% | |
 
-What the rows mean, read by eye:
+0 RISK rows (cut of 90% or more with under 70% of facts), 0 SILENT. What the
+flags mean, read by eye:
 
-- `git show --stat` drops the commit header (hash, author, date, message)
-  and marks a modified file with only insertions as `+`, which reads as a
-  new file.
-- `git diff` on a large range becomes a file list with line counts and no
-  hunks, and says nothing about how to get them.
-- `git diff` on a small range drops context lines, which is where most of the
-  lost anchors are. At a 22% cut, plain `tail` keeps more.
-- `find` hides entries behind `+58 more`.
+- `find` over a big tree lists per directory and hides entries behind
+  `+N more`: BLIND, the middle of the listing is mostly gone.
+- `grep` on a few matches grows by the file headers it groups them under.
+- Every row beats a plain `tail` cut to the same size, except where they tie.
 
 Anchor matching tolerates trs regrouping `grep` under file headers and `find`
 under directories, so "kept" is a ceiling: a low number is a real loss.
