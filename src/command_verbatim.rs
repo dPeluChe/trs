@@ -164,3 +164,7 @@ pub(crate) fn is_verbatim_invocation(cmd: &str, rest: &str) -> bool {
     }
     false
 }
+
+#[cfg(test)]
+#[path = "command_verbatim_tests.rs"]
+mod tests;
