@@ -734,12 +734,12 @@
         &#x2197;&nbsp; GitHub
       </a>
     </div>
-    <a class="hero-secondary-link" href="#digest">&#x25CF; Also built-in: trs ingest &mdash; LLM-ready project digest &rarr;</a>
+    <a class="hero-secondary-link" href="#digest">&#x25CF; Also built-in: trs ingest, an LLM-ready project digest &rarr;</a>
 
     <div class="hero-stats">
       <span class="hero-stat"><strong>7-10 MB</strong> single binary</span>
       <span class="hero-stat"><span class="accent">~4 ms</span> startup</span>
-      <span class="hero-stat"><strong>16</strong> AI agents</span>
+      <span class="hero-stat"><strong>18</strong> AI agents</span>
       <span class="hero-stat"><strong>30+</strong> parsers</span>
       <span class="hero-stat">zero Node overhead</span>
     </div>
@@ -752,7 +752,7 @@
     <h2>Install</h2>
     <p class="section-intro">
       Pick whatever fits your stack. All five methods ship the same native
-      binary &mdash; the install script is fastest.
+      binary. The install script is fastest.
     </p>
 
     <div class="install-group">
@@ -793,7 +793,7 @@
           <code>npm install -g @dpeluche/trs</code>
           <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
         </div>
-        <p class="install-note">Cross-platform. optionalDependencies installs only the matching platform binary. Shell launcher at runtime &mdash; no Node overhead.</p>
+        <p class="install-note">Cross-platform. optionalDependencies installs only the matching platform binary. Shell launcher at runtime, no Node overhead.</p>
       </div>
       <div class="install-pane" data-pane="binary">
         <div class="install-row">
@@ -930,20 +930,20 @@
     <p class="section-intro">Thirty-plus dedicated parsers. Anything else falls to generic compression (which saves little on its own, 2&ndash;16% measured) and still tracks in stats.</p>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 24px;">
-      <div class="feature"><div class="feature-title">VCS</div><div class="feature-desc"><code class="inline">git</code> &mdash; status, diff, log, branch, push, pull, fetch, show, stash.</div></div>
-      <div class="feature"><div class="feature-title">Rust</div><div class="feature-desc"><code class="inline">cargo</code> &mdash; build, check, test, clippy, fmt, install.</div></div>
-      <div class="feature"><div class="feature-title">JavaScript / TypeScript</div><div class="feature-desc"><code class="inline">npm</code>, <code class="inline">pnpm</code>, <code class="inline">yarn</code>, <code class="inline">bun</code>, <code class="inline">npx</code>, <code class="inline">pnpm dlx</code> &mdash; install, test, ls, audit, run.</div></div>
+      <div class="feature"><div class="feature-title">VCS</div><div class="feature-desc"><code class="inline">git</code>: status, diff, log, branch, push, pull, fetch, show, stash.</div></div>
+      <div class="feature"><div class="feature-title">Rust</div><div class="feature-desc"><code class="inline">cargo</code>: build, check, test, clippy, fmt, install.</div></div>
+      <div class="feature"><div class="feature-title">JavaScript / TypeScript</div><div class="feature-desc"><code class="inline">npm</code>, <code class="inline">pnpm</code>, <code class="inline">yarn</code>, <code class="inline">bun</code>, <code class="inline">npx</code>, <code class="inline">pnpm dlx</code>: install, test, ls, audit, run.</div></div>
       <div class="feature"><div class="feature-title">Python</div><div class="feature-desc"><code class="inline">pytest</code>, <code class="inline">pip</code>, <code class="inline">uv</code>, plus <code class="inline">python3 -m &lt;mod&gt;</code> routing for pytest / mypy / ruff / pylint / flake8.</div></div>
-      <div class="feature"><div class="feature-title">Go</div><div class="feature-desc"><code class="inline">go</code> &mdash; test, build, mod.</div></div>
-      <div class="feature"><div class="feature-title">Java</div><div class="feature-desc"><code class="inline">mvn</code>, <code class="inline">gradle</code> &mdash; failed tests with their message, compile errors once, modules and tasks counted.</div></div>
+      <div class="feature"><div class="feature-title">Go</div><div class="feature-desc"><code class="inline">go</code>: test, build, mod.</div></div>
+      <div class="feature"><div class="feature-title">Java</div><div class="feature-desc"><code class="inline">mvn</code>, <code class="inline">gradle</code>: failed tests with their message, compile errors once, modules and tasks counted.</div></div>
       <div class="feature"><div class="feature-title">Cloud &amp; databases</div><div class="feature-desc"><code class="inline">aws</code> (recursive <code class="inline">s3</code>, JSON bodies), <code class="inline">psql</code>, <code class="inline">mysql</code>, <code class="inline">sqlite3</code> result grids.</div></div>
-      <div class="feature"><div class="feature-title">Test runners</div><div class="feature-desc"><code class="inline">pytest</code>, <code class="inline">jest</code>, <code class="inline">vitest</code> &mdash; full parse of suite summary, failures, tracebacks.</div></div>
-      <div class="feature"><div class="feature-title">Linters</div><div class="feature-desc"><code class="inline">eslint</code>, <code class="inline">biome</code>, <code class="inline">ruff</code>, <code class="inline">pylint</code>, <code class="inline">golangci-lint</code>, <code class="inline">cargo clippy</code>, <code class="inline">tsc</code> &mdash; issues grouped by file + rule.</div></div>
+      <div class="feature"><div class="feature-title">Test runners</div><div class="feature-desc"><code class="inline">pytest</code>, <code class="inline">jest</code>, <code class="inline">vitest</code>: full parse of suite summary, failures, tracebacks.</div></div>
+      <div class="feature"><div class="feature-title">Linters</div><div class="feature-desc"><code class="inline">eslint</code>, <code class="inline">biome</code>, <code class="inline">ruff</code>, <code class="inline">pylint</code>, <code class="inline">golangci-lint</code>, <code class="inline">cargo clippy</code>, <code class="inline">tsc</code>: issues grouped by file + rule.</div></div>
       <div class="feature"><div class="feature-title">Files &amp; search</div><div class="feature-desc"><code class="inline">ls</code> (+ <code class="inline">eza</code>, <code class="inline">lsd</code>, <code class="inline">exa</code>), <code class="inline">find</code> (+ <code class="inline">fd</code>), <code class="inline">grep</code> (+ <code class="inline">rg</code>, <code class="inline">ag</code>, <code class="inline">ack</code>), <code class="inline">tree</code>, <code class="inline">tail</code>. Plus <code class="inline">cat</code>, <code class="inline">head</code>, <code class="inline">sed -n X,Yp</code> intercepted with comment stripping.</div></div>
       <div class="feature"><div class="feature-title">Containers &amp; GitHub</div><div class="feature-desc"><code class="inline">docker</code> (ps, logs, build) and <code class="inline">gh</code> (pr list, <strong>pr view</strong>, issue list, run list + <code class="inline">gh api</code>).</div></div>
       <div class="feature"><div class="feature-title">System &amp; network</div><div class="feature-desc"><code class="inline">ps</code>, <code class="inline">du</code>, <code class="inline">lsof</code>, <code class="inline">pgrep</code>, <code class="inline">ping</code>, <code class="inline">env</code>, <code class="inline">wc</code>, <code class="inline">brew</code>, <code class="inline">curl</code>, <code class="inline">wget</code>.</div></div>
       <div class="feature"><div class="feature-title">Chain-aware</div><div class="feature-desc"><code class="inline">cd X &amp;&amp; cargo test</code> wraps each rewritable segment. Pipes and semicolons pass through untouched.</div></div>
-      <div class="feature"><div class="feature-title">Env-prefix preservation</div><div class="feature-desc"><code class="inline">RUSTFLAGS=x cargo build</code> keeps the leading assignment &mdash; still reaches cargo after the rewrite.</div></div>
+      <div class="feature"><div class="feature-title">Env-prefix preservation</div><div class="feature-desc"><code class="inline">RUSTFLAGS=x cargo build</code> keeps the leading assignment, so it still reaches cargo after the rewrite.</div></div>
     </div>
     <p style="margin-top: 16px; color: var(--text-muted); font-size: 14px;">
       Full command reference with subcommands and examples:
@@ -956,7 +956,7 @@
 <section>
   <div class="container">
     <h2>Why we built trs</h2>
-    <p class="section-intro">Short origin note, for the curious &mdash; click to expand.</p>
+    <p class="section-intro">Short origin note, for the curious. Click to expand.</p>
 
     <details class="origin-block" style="cursor: pointer;">
       <summary style="font-weight: 600; padding: 8px 0; list-style: none;">Read the backstory &rarr;</summary>
@@ -966,7 +966,7 @@
         <code class="inline">git status</code>, <code class="inline">cargo test</code>,
         and <code class="inline">ls&nbsp;-la</code> into the agent's context,
         and the signal-to-noise ratio was painfully low. We started writing
-        small tools &mdash; first for ourselves, then for the team &mdash;
+        small tools, first for ourselves and then for the team,
         to reduce what the agent actually had to read.
       </p>
       <p>
@@ -975,7 +975,7 @@
         (Rust Token Killer). By then our tools had been evolving on
         their own, so we faced the honest choice: migrate to rtk and
         drop what we'd built, or continue and publish our own take.
-        We chose to continue &mdash; more options in this space means
+        We chose to continue: more options in this space means
         a better fit for more workflows. trs kept iterating and
         expanding as we learned more about where tokens actually burn.
       </p>
@@ -987,7 +987,7 @@
         CLAUDE.md / AGENTS.md for the bloat that loads on every session.
         <code class="inline">trs ingest</code> compresses whole projects
         into an LLM-ready context index. Still a single static binary,
-        zero runtime deps &mdash; the story just got bigger than hooks.
+        zero runtime deps. The story just got bigger than hooks.
       </p>
     </details>
   </div>
@@ -1146,7 +1146,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
 <!-- Project digest, dedicated -->
 <section id="digest">
   <div class="container">
-    <h2>Project digest <span style="color: var(--text-muted); font-weight: 400; font-size: 18px;">&mdash; <code class="inline">trs ingest</code></span></h2>
+    <h2>Project digest <span style="color: var(--text-muted); font-weight: 400; font-size: 18px;">&middot; <code class="inline">trs ingest</code></span></h2>
     <p class="section-intro">
       A separate superpower. Turns any codebase into an LLM-ready markdown
       digest: structure, key files, dependency graph, and compressed signatures.
@@ -1207,7 +1207,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
       <div class="digest-title">One command, digest in hand <span class="tag">ingest</span></div>
       <div class="digest-sub">
         Budget-aware, git-aware, with stale detection. Spark, agents, CI
-        pipelines &mdash; anyone can call it and get a cacheable artifact.
+        pipelines: anyone can call it and get a cacheable artifact.
       </div>
 
       <div class="digest-code"><span class="prompt">$</span> <span class="cmd">trs ingest --budget 128k</span>           <span class="comment"># fit to token budget</span>
@@ -1244,7 +1244,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
         </div>
         <div class="digest-feature">
           <div class="digest-feature-title">Live example</div>
-          <div class="digest-feature-desc">trs ingests itself at <a href="https://github.com/dPeluChe/trs/blob/main/docs/development/codebase-digest.md" style="color: var(--accent);">docs/development/codebase-digest.md</a> &mdash; ~42k tokens covering the whole repo.</div>
+          <div class="digest-feature-desc">trs ingests itself at <a href="https://github.com/dPeluChe/trs/blob/main/docs/development/codebase-digest.md" style="color: var(--accent);">docs/development/codebase-digest.md</a>: ~42k tokens covering the whole repo.</div>
         </div>
       </div>
     </div>
@@ -1329,7 +1329,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
 <!-- Output saver, symmetric to the input hook -->
 <section id="output-saver">
   <div class="container">
-    <h2>Output saver <span style="color: var(--text-muted); font-weight: 400; font-size: 18px;">&mdash; <code class="inline">trs output-saver</code></span></h2>
+    <h2>Output saver <span style="color: var(--text-muted); font-weight: 400; font-size: 18px;">&middot; <code class="inline">trs output-saver</code></span></h2>
     <p class="section-intro">
       <code class="inline">trs rewrite</code> compresses what agents
       <em>see</em>. <code class="inline">trs output-saver</code> closes
@@ -1387,7 +1387,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
       </div>
       <div class="feature">
         <div class="feature-title">Agent attribution</div>
-        <div class="feature-desc"><code>trs rewrite</code> and plugin templates inject <code>TRS_AGENT=&lt;label&gt;</code> into the rewritten command so history logs who fired the run &mdash; Claude, Gemini, Cursor, OpenCode, Kilo. Rules-only agents show as <em>(untagged)</em>; we don't invent labels we can't verify.</div>
+        <div class="feature-desc"><code>trs rewrite</code> and plugin templates inject <code>TRS_AGENT=&lt;label&gt;</code> into the rewritten command so history logs who fired the run: Claude, Gemini, Cursor, OpenCode, Kilo. Rules-only agents show as <em>(untagged)</em>; we don't invent labels we can't verify.</div>
       </div>
       <div class="feature">
         <div class="feature-title">Self-upgrade</div>
@@ -1418,8 +1418,8 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
   <div class="container">
     <h2>Install</h2>
     <p class="section-intro">
-      All options ship the same Rust binary. The install script is fastest
-      &mdash; no Node overhead, single <code class="inline">curl</code>.
+      All options ship the same Rust binary. The install script is fastest:
+      no Node overhead, single <code class="inline">curl</code>.
     </p>
 
     <div class="install-group">
@@ -1469,7 +1469,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
         <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
       </div>
       <p class="install-note">
-        Uses <code class="inline">optionalDependencies</code> &mdash; npm only
+        Uses <code class="inline">optionalDependencies</code>, so npm only
         downloads the binary for your platform. A shell launcher execs the
         binary directly (no Node at runtime).
       </p>
@@ -1497,7 +1497,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
       <a href="https://github.com/dPeluChe/trs/blob/main/LICENSE"><img style="height: 18px;" src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License"></a>
     </div>
     <p>Built with Rust &amp; caffeine by <a href="https://dpeluche.dev">Antonio Martínez</a> &middot; Used by the <a href="https://www.iteris.tech">ITERIS team</a> &middot; <a href="https://github.com/dPeluChe/trs">GitHub</a> &middot; <a href="https://github.com/dPeluChe/trs/tree/main/docs/development/benchmarks">benchmarks lab</a> &middot; MIT License</p>
-    <p class="muted" style="margin-top: 8px; font-size: 13px;">trs &mdash; Token-Reducing Shell &middot; a wink to TARS, the only companion that speaks compactly.</p>
+    <p class="muted" style="margin-top: 8px; font-size: 13px;">trs: Token-Reducing Shell &middot; a wink to TARS, the only companion that speaks compactly.</p>
   </div>
 </footer>
 
