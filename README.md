@@ -283,6 +283,7 @@ cargo run -- git status        # run locally against the workspace
 | **[Development internals →](docs/development/)** | Agent wire formats, benchmarks, safety guarantees |
 | **[Roadmap →](docs/roadmap/TASK_TODO.md)** | Active items and planned work |
 | **[Codebase digest →](docs/development/codebase-digest.md)** | Auto-generated project map for agents |
+| **[Brand →](docs/brand/README.md)** | Logo, color, type, and voice |
 
 ## License
 
