@@ -7,11 +7,12 @@ fn the_site_has_no_em_dash_outside_an_empty_table_cell() {
     let offending: Vec<(usize, &str)> = html
         .lines()
         .enumerate()
-        .filter(|(_, l)| l.contains('—') || l.contains("&mdash;") || l.contains("&#8212;"))
         .filter(|(_, l)| {
             // A lone dash in a table cell means "not supported", not punctuation.
-            let rest = l.replace(">&mdash;</td>", "");
-            rest.contains('—') || rest.contains("&mdash;") || rest.contains("&#8212;")
+            let rest = l.to_ascii_lowercase().replace(">&mdash;</td>", "");
+            ["—", "&mdash;", "&#8212;", "&#x2014;"]
+                .iter()
+                .any(|d| rest.contains(d))
         })
         .map(|(i, l)| (i + 1, l.trim()))
         .collect();
