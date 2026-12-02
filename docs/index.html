@@ -87,12 +87,32 @@
       --bg-code: #f0f2f5;
       --text: #1f2328;
       --text-muted: #656d76;
-      --accent: #d08a18;
-      --accent-dim: #b07010;
+      /* Text accent (titles, links, inline orange) and the old darker accent. */
+      --accent: #ab5901;
+      --accent-dim: #ab5901;
+      /* Buttons, pills, and other fills. Text on this fill is --on-accent. */
+      --accent-fill: #d87009;
+      --on-accent: #111111;
       --green: #1a7f37;
       --red: #cf222e;
       --blue: #0969da;
       --border: #d0d7de;
+    }
+    .light .btn-primary,
+    .light .digest-title .tag,
+    .light .install-tab.active {
+      background: var(--accent-fill);
+      color: var(--on-accent);
+      border-color: var(--accent-fill);
+    }
+    .light .btn-primary {
+      box-shadow: 0 8px 24px -8px rgba(216,112,9,0.45);
+    }
+    .light .btn-primary:hover {
+      background: var(--accent-fill);
+      color: var(--on-accent);
+      border-color: var(--accent);
+      box-shadow: 0 10px 28px -10px rgba(216,112,9,0.55);
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }

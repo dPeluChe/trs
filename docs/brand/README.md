@@ -87,7 +87,7 @@ Do not place the tile on `#f0a030` or a near-orange field, and do not place it o
 
 ## Color
 
-Two themes live in [`docs/index.html`](../index.html). Dark is `:root`. Light is `.light`. The logo orange is the accent. Swatches below are those hex values, left to right, in the same order as the table.
+Two themes live in [`docs/index.html`](../index.html). Dark is `:root`. Light is `.light`. The logo and the dark theme use `#f0a030`. The light theme uses a separate pair so orange text and orange fills both pass WCAG AA. Swatches below are those hex values, left to right, in the same order as the table.
 
 ### Dark (primary)
 
@@ -122,8 +122,8 @@ The hero glow and the Open Graph glow are the accent at low opacity, not extra h
 | `--border` | `#d0d7de` | Borders. |
 | `--text` | `#1f2328` | Primary text. |
 | `--text-muted` | `#656d76` | Secondary text. |
-| `--accent` | `#d08a18` | Accent on light. Not the logo orange. |
-| `--accent-dim` | `#b07010` | Darker accent. |
+| `--accent`, `--accent-dim` | `#ab5901` | Text accent: titles, links, inline orange. Also borders that used the old darker accent. |
+| `--accent-fill` | `#d87009` | Buttons, pills, and other fills. Text on the fill is `#111111` (`--on-accent`). |
 | `--green` | `#1a7f37` | Success. |
 | `--red` | `#cf222e` | Errors. |
 | `--blue` | `#0969da` | Links. |
@@ -148,14 +148,21 @@ Ratios use the WCAG 2 relative luminance formula. AA for body text is 4.5:1. AAA
 | `#58a6ff` on `#06080f` | 7.92:1 | AA and AAA |
 | `#1f2328` on `#ffffff` | 15.80:1 | AA and AAA |
 | `#656d76` on `#ffffff` | 5.25:1 | AA. Not AAA |
-| `#d08a18` on `#ffffff` | 2.86:1 | Fails AA. The light theme still uses this pair for accent text. |
-| `#f0a030` on `#ffffff` | 2.15:1 | Fails AA. Do not set the logo orange as text on white. |
-| `#1f2328` on `#d08a18` | 5.51:1 | AA. Dark text on the light accent fill. |
+| `#111111` on `#d87009` | 5.61:1 | AA. Light fills use this pair. |
+| `#ab5901` on `#ffffff` | 5.05:1 | AA. Light text accent on the page. |
+| `#ab5901` on `#f6f8fa` | 4.74:1 | AA. Light text accent on a card. |
+| `#ab5901` on `#f0f2f5` | 4.50:1 | AA. Light text accent on code. |
+| `#d87009` on `#ffffff` | 3.36:1 | UI contrast only. Large text at best. Not for body text. |
+| `#d87009` on `#f6f8fa` | 3.16:1 | UI contrast only. |
+| `#d87009` on `#f0f2f5` | 3.00:1 | UI contrast only. Meets the 3:1 UI floor. |
+| `#1f2328` on `#d87009` | 4.70:1 | AA. Light fills still use `#111111`, not this. |
+| `#ffffff` on `#d87009` | 3.36:1 | Large text only. Light fills do not use white text. |
+| `#f0a030` on `#ffffff` | 2.15:1 | Fails AA. The logo orange stays on the tile, not as light-theme text. |
 | `#1a7f37` on `#ffffff` | 5.08:1 | AA. Not AAA |
 | `#cf222e` on `#ffffff` | 5.36:1 | AA. Not AAA |
 | `#0969da` on `#ffffff` | 5.19:1 | AA. Not AAA |
 
-**Recommendation.** On a light background, use orange as a fill with dark text (`#111111` or `#1f2328`), which is how the logo and the dark-theme buttons already work. Do not invent a new orange to fix the 2.86:1 gap.
+Light theme rule: fills are `#d87009` with `#111111` text, including the primary button on hover. Titles, links, and inline orange text are `#ab5901`. On hover the primary button keeps the fill and switches its border to `#ab5901`. The logo stays `#f0a030`. The dark theme is unchanged.
 
 `trs ingest --html` uses a different palette (teal and purple) in [`src/ingest/mod_html.rs`](../../src/ingest/mod_html.rs). That is the report UI, not this brand. Do not use those hues on trs materials.
 
@@ -221,8 +228,9 @@ The repository is MIT. Copyright (c) 2026 dPeluChe. See [`LICENSE`](../../LICENS
 | Identity line | [`README.md`](../../README.md), title in [`docs/index.html`](../index.html) |
 | Tagline | Approved gallery card [`assets/examples/tagline-before-after.png`](assets/examples/tagline-before-after.png) |
 | Headline metric, supporting sentence | Hero and [`docs/og-image.svg`](../og-image.svg). Also `npm/README.md` |
-| Logo orange `#f0a030`, ink `#111111` | [`assets/logo-trs-favicon.svg`](assets/logo-trs-favicon.svg), pixel samples of the 240 and 480 PNGs, `--accent` |
-| Dark and light UI colors | CSS variables in [`docs/index.html`](../index.html) |
+| Logo orange `#f0a030`, ink `#111111` | [`assets/logo-trs-favicon.svg`](assets/logo-trs-favicon.svg), pixel samples of the 240 and 480 PNGs, dark `--accent` |
+| Dark UI colors | `:root` in [`docs/index.html`](../index.html) |
+| Light UI colors, including `#ab5901` and `#d87009` | `.light` in [`docs/index.html`](../index.html) |
 | Sans and mono stacks | `font-family` in [`docs/index.html`](../index.html) and [`docs/og-image.svg`](../og-image.svg) |
 | Logo font | `font-family` on the SVG text node |
 | Traffic-light dots, chip fills, prompt `$` | Pixel samples of [`assets/examples/`](assets/examples/) |
