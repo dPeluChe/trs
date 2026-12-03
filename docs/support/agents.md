@@ -121,7 +121,7 @@ install scope.
 
 ### Antigravity IDE + Antigravity CLI (`agy`)
 
-- **Status (since trs v0.6.6).** **Rules-only**, same as Codex/Devin Desktop. There is
+- **Status (since trs v0.6.6).** **Rules-only**, same as Devin Desktop. There is
   no programmatic auto-rewriting of Bash commands until Google ships
   user-configurable PreToolHooks upstream. Full investigation:
   [`docs/development/antigravity-hooks-research.md`](../development/antigravity-hooks-research.md).
@@ -147,7 +147,7 @@ install scope.
   lists both rows separately so you can see what's detected.
 - **Attribution.** `(untagged)` in `trs stats --by-agent`. We have no
   programmatic signal (no hook ever fires for Antigravity-launched
-  commands). Same posture as Codex/Devin Desktop. When the user prefixes
+  commands). Same posture as Devin Desktop. When the user prefixes
   `trs git status` manually, those runs also land in `(untagged)`.
 - **Migration cleanup.** `trs init` and `trs uninstall` both sweep the
   inert artifacts from previous releases:

@@ -245,9 +245,9 @@ Why not YAML, TOON or text rendered as images for fewer tokens? [What we read an
 
 Token pricing kept climbing. Every `git status`, `cargo test`, and `ls -la` the agent rendered into its context cost real money, and the signal-to-noise ratio on those commands was painfully low. I started writing small tools while working with the ITERIS team to reduce what the agent actually had to read.
 
-Along the way I came across [**rtk**](https://github.com/rtk-ai/rtk) (Rust Token Killer). By then my tools had been evolving on their own, so I faced the honest choice: migrate to rtk and drop what I'd built, or continue and publish my own take. I chose to continue, more options in this space means a better fit for more workflows. trs kept iterating and expanding as I learned more about where tokens actually burn.
+Along the way I came across [**rtk**](https://github.com/rtk-ai/rtk) (Rust Token Killer). By then my tools had been evolving on their own, so I faced the honest choice: migrate to rtk and drop what I'd built, or continue and publish my own take. I chose to continue, and trs kept iterating and expanding as I learned more about where tokens actually burn.
 
-The more I used it, the more I saw the opportunity was bigger than input hooks. The story grew into four complementary tools:
+Input hooks turned out to be only part of the job. trs grew into four complementary tools:
 
 - [`trs rewrite`](docs/features/init.md): input compression on every AI-agent tool call.
 - [`trs output-saver`](docs/features/output-saver.md): rules block that shortens replies coming back from the agent.
