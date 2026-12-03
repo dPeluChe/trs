@@ -303,6 +303,7 @@
     /* Sections */
     section { padding: 48px 0; }
     section + section { border-top: 1px solid var(--border); }
+    section + section.cta-section { border-top: none; padding-top: 0; }
 
     h2 {
       font-size: 28px;
@@ -546,6 +547,7 @@
       color: var(--text);
     }
     .cta-banner .cta-text strong { color: var(--accent); }
+    .cta-banner .cta-text a { color: var(--accent); text-underline-offset: 2px; }
     .cta-banner .cta-cmd {
       display: flex;
       align-items: center;
@@ -695,6 +697,7 @@
     /* Color alone does not mark a link inside a sentence (WCAG 1.4.1). */
     footer p a { text-decoration: underline; text-underline-offset: 2px; }
     footer p a:hover { text-decoration-thickness: 2px; }
+    footer .container > p { max-width: none; }
 
     @media (max-width: 640px) {
       .hero-name { font-size: 44px; }
@@ -1412,7 +1415,7 @@ User instructions always override these rules.</pre>
   </div>
 </section>
 
-<section>
+<section class="cta-section">
   <div class="container">
     <div class="cta-banner">
       <div class="cta-text">
