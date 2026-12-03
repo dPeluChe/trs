@@ -285,7 +285,7 @@
       border-radius: var(--radius);
       padding: 12px 16px;
       gap: 12px;
-      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-family: ui-monospace, 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, Consolas, monospace;
       font-size: 14px;
       max-width: 100%;
       overflow-x: auto;
@@ -326,11 +326,21 @@
     }
     p { color: var(--text-muted); }
     .section-intro { color: var(--text-muted); margin-bottom: 24px; }
+    /* Prose reads best near 65 characters; tables and grids keep the full width. */
+    .container > p, .section-intro, .origin-block p, .install-note { max-width: 62ch; }
+    h2, .feature-title, .rows dt { font-family: ui-monospace, 'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, Consolas, monospace; letter-spacing: -0.5px; }
+    .rows { margin-top: 24px; border-top: 1px solid var(--border); }
+    .rows > div { display: grid; grid-template-columns: 200px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .rows dt { font-weight: 600; font-size: 14px; }
+    .rows dd { color: var(--text-muted); font-size: 14px; }
+    .table-wrap { margin-top: 24px; }
+    th.mark, td.mark { text-align: center; }
+    td .muted { color: var(--text-muted); }
     code.inline {
       background: var(--bg-code);
       padding: 2px 6px;
       border-radius: 4px;
-      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-family: ui-monospace, 'SF Mono', 'Fira Code', Menlo, Consolas, monospace;
       font-size: 13px;
       color: var(--text);
     }
@@ -345,9 +355,9 @@
     }
     .flow-svg .box-bg { fill: var(--bg-card); stroke: var(--border); stroke-width: 1.5; }
     .flow-svg .box-accent { fill: var(--bg-card); stroke: var(--accent); stroke-width: 2; }
-    .flow-svg .box-title { fill: var(--text); font-family: 'SF Mono','Fira Code',monospace; font-size: 15px; font-weight: 700; }
+    .flow-svg .box-title { fill: var(--text); font-family: ui-monospace, 'SF Mono','Fira Code', Menlo, Consolas, monospace; font-size: 15px; font-weight: 700; }
     .flow-svg .box-title.accent { fill: var(--accent); }
-    .flow-svg .box-sub { fill: var(--text-muted); font-family: 'SF Mono','Fira Code',monospace; font-size: 11px; }
+    .flow-svg .box-sub { fill: var(--text-muted); font-family: ui-monospace, 'SF Mono','Fira Code', Menlo, Consolas, monospace; font-size: 11px; }
     .flow-svg .arrow { stroke: var(--text-muted); stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
     .flow-svg .arrow-muted { stroke: var(--border); stroke-width: 1.5; fill: none; stroke-dasharray: 4 3; marker-end: url(#arrowhead-muted); }
     .flow-svg .label { fill: var(--text-muted); font-family: -apple-system, sans-serif; font-size: 11px; }
@@ -389,7 +399,7 @@
       font-size: 14px;
       align-items: center;
     }
-    .compare-header .cmd { font-family: 'SF Mono', 'Fira Code', monospace; color: var(--accent); font-size: 14px; }
+    .compare-header .cmd { font-family: ui-monospace, 'SF Mono', 'Fira Code', Menlo, Consolas, monospace; color: var(--accent); font-size: 14px; }
     .compare-header .metric { text-align: center; }
     .compare-header .metric .num { font-size: 20px; font-weight: 700; color: var(--text); }
     .compare-header .metric .label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
@@ -415,7 +425,7 @@
     .compare-pane {
       background: var(--bg-code);
       padding: 16px;
-      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-family: ui-monospace, 'SF Mono', 'Fira Code', Menlo, Consolas, monospace;
       font-size: 12px;
       line-height: 1.5;
       white-space: pre;
@@ -466,7 +476,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 16px;
-      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-family: ui-monospace, 'SF Mono', 'Fira Code', Menlo, Consolas, monospace;
       font-size: 13px;
       line-height: 1.7;
       overflow-x: auto;
@@ -526,7 +536,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 8px 12px;
-      font-family: 'SF Mono','Fira Code',monospace;
+      font-family: ui-monospace, 'SF Mono','Fira Code', Menlo, Consolas, monospace;
       font-size: 13px;
       color: var(--text);
     }
@@ -556,31 +566,6 @@
     td.winner { color: var(--green); font-weight: 600; }
     tr:last-child td { border-bottom: none; }
 
-    .bench-summary {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
-      margin-top: 24px;
-    }
-    .bench-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      text-align: center;
-    }
-    .bench-card .num {
-      font-size: 32px;
-      font-weight: 800;
-      color: var(--accent);
-      letter-spacing: -1px;
-    }
-    .bench-card .label {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-top: 4px;
-    }
-
     /* Features */
     .features-grid {
       display: grid;
@@ -603,7 +588,7 @@
       color: var(--text-muted);
       line-height: 1.5;
     }
-    .feature code {
+    .feature code, .rows code {
       background: var(--bg-code);
       padding: 1px 5px;
       border-radius: 4px;
@@ -667,7 +652,7 @@
     .install-row:last-child { margin-bottom: 0; }
     .install-row code {
       flex: 1;
-      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-family: ui-monospace, 'SF Mono', 'Fira Code', Menlo, Consolas, monospace;
       font-size: 13px;
       color: var(--text);
       white-space: nowrap;
@@ -700,6 +685,13 @@
       .compare-details { grid-template-columns: 1fr; }
       .hero-stats { gap: 12px; }
       .install-box { flex-direction: column; text-align: center; }
+      .rows > div { grid-template-columns: 1fr; gap: 4px; }
+      /* A phone gets one card per row instead of a table that scrolls sideways. */
+      table.stack thead { display: none; }
+      table.stack tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
+      table.stack td { display: block; position: relative; padding: 4px 0 4px 116px; border: none; text-align: left; }
+      table.stack td::before { content: attr(data-label); position: absolute; left: 0; top: 6px; width: 104px; color: var(--text-muted); font-size: 12px; font-weight: 400; }
+      table.stack td:empty { display: none; }
     }
   </style>
 </head>
@@ -749,7 +741,6 @@
   </div>
 </div>
 
-<!-- Install (top), same component as the bottom, for users who want it now -->
 <section id="install">
   <div class="container">
     <h2>Install</h2>
@@ -761,16 +752,16 @@
     <div class="install-group">
       <div class="install-tabs">
         <button class="install-tab active" onclick="switchInstallTab(event, 'unix')">
-          <span>&#x1F427;</span><span>Linux / macOS</span><span class="recommended">RECOMMENDED</span>
+          <span>Linux / macOS</span><span class="recommended">RECOMMENDED</span>
         </button>
         <button class="install-tab" onclick="switchInstallTab(event, 'windows')">
-          <span>&#x1FA9F;</span><span>Windows</span>
+          <span>Windows</span>
         </button>
         <button class="install-tab" onclick="switchInstallTab(event, 'npm')">
-          <span>&#x1F4E6;</span><span>npm</span>
+          <span>npm</span>
         </button>
         <button class="install-tab" onclick="switchInstallTab(event, 'binary')">
-          <span>&#x1F4BE;</span><span>Binary</span>
+          <span>Binary</span>
         </button>
       </div>
 
@@ -780,29 +771,42 @@
           <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
         </div>
         <p class="install-note">
-          Downloads the right binary into <code class="inline">~/.trs/bin/trs</code>.
-          Zero runtime deps, no Node overhead, ~4 ms startup.
-        </p>
+        Downloads the right binary for your platform into
+        <code class="inline">~/.trs/bin/trs</code>. Zero runtime dependencies,
+        no Node overhead, ~4 ms startup. Pin a version with
+        <code class="inline">TRS_VERSION=v0.10.6</code>.
+      </p>
       </div>
       <div class="install-pane" data-pane="windows">
         <div class="install-row">
           <code>irm https://usetrs.dev/install.ps1 | iex</code>
           <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
         </div>
-        <p class="install-note">PowerShell installer. Drops the binary into <code class="inline">%USERPROFILE%\.trs\bin\trs.exe</code>.</p>
+        <p class="install-note">
+        PowerShell installer. Drops the binary into
+        <code class="inline">%USERPROFILE%\.trs\bin\trs.exe</code>
+        and prints PATH instructions if needed.
+      </p>
       </div>
       <div class="install-pane" data-pane="npm">
         <div class="install-row">
           <code>npm install -g @dpeluche/trs</code>
           <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
         </div>
-        <p class="install-note">Cross-platform. optionalDependencies installs only the matching platform binary. Shell launcher at runtime, no Node overhead.</p>
+        <p class="install-note">
+        Uses <code class="inline">optionalDependencies</code>, so npm only
+        downloads the binary for your platform. A shell launcher execs the
+        binary directly (no Node at runtime).
+      </p>
       </div>
       <div class="install-pane" data-pane="binary">
         <div class="install-row">
           <code>Download from <a href="https://github.com/dPeluChe/trs/releases" style="color: var(--blue);">github.com/dPeluChe/trs/releases</a></code>
         </div>
-        <p class="install-note">Prebuilt binaries for Linux x64/arm64, macOS x64/arm64, Windows x64.</p>
+        <p class="install-note">
+        Prebuilt binaries for Linux x64/arm64, macOS x64/arm64, and Windows x64.
+        Drop into your <code class="inline">$PATH</code>, <code class="inline">chmod +x</code>, done.
+      </p>
       </div>
     </div>
   </div>
@@ -879,31 +883,25 @@
     <h2>Supported AI agents</h2>
     <p class="section-intro"><code class="inline">trs init --all --global</code> wires every detected agent in one shot: eighteen agents through three install mechanisms. Grok Build and Kiro get the output-saver only.</p>
 
-    <div style="overflow-x: auto; margin-top: 24px;">
-      <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+    <div class="table-wrap">
+      <table class="stack">
         <thead>
-          <tr style="border-bottom: 1px solid var(--border);">
-            <th style="text-align: left; padding: 8px;">Agent</th>
-            <th style="text-align: left; padding: 8px;">Install method</th>
-            <th style="text-align: center; padding: 8px;">Input hook</th>
-            <th style="text-align: center; padding: 8px;">Output-saver</th>
-            <th style="text-align: left; padding: 8px;">Attribution</th>
-          </tr>
+          <tr><th>Agent</th><th>Install method</th><th class="mark">Input hook</th><th class="mark">Output-saver</th><th>Attribution</th></tr>
         </thead>
         <tbody>
-          <tr style="border-bottom: 1px solid var(--border);"><td style="padding: 8px;">Claude Code · Gemini · Cursor</td><td style="padding: 8px;">programmatic hook</td><td style="text-align: center; padding: 8px;">✓</td><td style="text-align: center; padding: 8px;">✓</td><td style="padding: 8px;"><code class="inline">claude</code> / <code class="inline">gemini</code> / <code class="inline">cursor</code></td></tr>
-          <tr style="border-bottom: 1px solid var(--border);"><td style="padding: 8px;">OpenCode · Kilo Code</td><td style="padding: 8px;">plugin template</td><td style="text-align: center; padding: 8px;">✓</td><td style="text-align: center; padding: 8px;">✓</td><td style="padding: 8px;"><code class="inline">opencode</code> / <code class="inline">kilo</code></td></tr>
-          <tr style="border-bottom: 1px solid var(--border);"><td style="padding: 8px;">Pi Coding Agent</td><td style="padding: 8px;">programmatic hook (extension)</td><td style="text-align: center; padding: 8px;">✓</td><td style="text-align: center; padding: 8px;">&mdash;</td><td style="padding: 8px;"><code class="inline">pi</code></td></tr>
-          <tr style="border-bottom: 1px solid var(--border);"><td style="padding: 8px;">Factory Droid</td><td style="padding: 8px;">programmatic hook</td><td style="text-align: center; padding: 8px;">✓</td><td style="text-align: center; padding: 8px;">✓</td><td style="padding: 8px;"><code class="inline">droid</code></td></tr>
-          <tr style="border-bottom: 1px solid var(--border);"><td style="padding: 8px;">Antigravity IDE · Antigravity CLI (<code class="inline">agy</code>)</td><td style="padding: 8px;">rules file (<a href="https://github.com/dPeluChe/trs/blob/main/docs/development/antigravity-hooks-research.md">why</a>)</td><td style="text-align: center; padding: 8px;">&mdash;</td><td style="text-align: center; padding: 8px;">✓</td><td style="padding: 8px;"><code class="inline">antigravity</code> (env fallback)</td></tr>
-          <tr style="border-bottom: 1px solid var(--border);"><td style="padding: 8px;">Codex CLI</td><td style="padding: 8px;">programmatic hook (codex-cli ≥ 0.134) · rules fallback</td><td style="text-align: center; padding: 8px;">✓</td><td style="text-align: center; padding: 8px;">✓</td><td style="padding: 8px;"><code class="inline">codex</code> (fallback <code class="inline">(untagged)</code>)</td></tr>
-          <tr style="border-bottom: 1px solid var(--border);"><td style="padding: 8px;">Devin Desktop <span style="opacity:0.6;">(ex-Windsurf)</span></td><td style="padding: 8px;">rules file only</td><td style="text-align: center; padding: 8px;">&mdash;</td><td style="text-align: center; padding: 8px;">✓</td><td style="padding: 8px;"><code class="inline">(untagged)</code></td></tr>
-          <tr style="border-bottom: 1px solid var(--border);"><td style="padding: 8px;">Devin CLI</td><td style="padding: 8px;">programmatic hook</td><td style="text-align: center; padding: 8px;">✓</td><td style="text-align: center; padding: 8px;">&mdash;</td><td style="padding: 8px;"><code class="inline">devin-cli</code></td></tr>
-          <tr style="border-bottom: 1px solid var(--border);"><td style="padding: 8px;">VS Code Copilot / Copilot CLI</td><td style="padding: 8px;">programmatic hook</td><td style="text-align: center; padding: 8px;">✓</td><td style="text-align: center; padding: 8px;">✓</td><td style="padding: 8px;"><code class="inline">vscode</code> / <code class="inline">copilot-cli</code></td></tr>
-          <tr style="border-bottom: 1px solid var(--border);"><td style="padding: 8px;">OpenClaw · Hermes</td><td style="padding: 8px;">plugin template</td><td style="text-align: center; padding: 8px;">✓</td><td style="text-align: center; padding: 8px;">&mdash;</td><td style="padding: 8px;"><code class="inline">openclaw</code> / <code class="inline">hermes</code></td></tr>
-          <tr style="border-bottom: 1px solid var(--border);"><td style="padding: 8px;">Trae · Mistral Vibe</td><td style="padding: 8px;">programmatic hook (unverified)</td><td style="text-align: center; padding: 8px;">✓</td><td style="text-align: center; padding: 8px;">&mdash;</td><td style="padding: 8px;"><code class="inline">trae</code> / <code class="inline">vibe</code></td></tr>
-          <tr style="border-bottom: 1px solid var(--border);"><td style="padding: 8px;">Grok Build · Kiro</td><td style="padding: 8px;">output-saver only</td><td style="text-align: center; padding: 8px;">&mdash;</td><td style="text-align: center; padding: 8px;">✓</td><td style="padding: 8px;">&mdash;</td></tr>
-          <tr><td style="padding: 8px;">Zed (Agent Panel)</td><td style="padding: 8px;">rules file only (<code class="inline">AGENTS.md</code>)</td><td style="text-align: center; padding: 8px;">&mdash;</td><td style="text-align: center; padding: 8px;">&mdash;</td><td style="padding: 8px;"><code class="inline">(untagged)</code>; ACP external agents show their own label</td></tr>
+          <tr><td data-label="Agent">Claude Code · Gemini · Cursor</td><td data-label="Install method">programmatic hook</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">claude</code> / <code class="inline">gemini</code> / <code class="inline">cursor</code></td></tr>
+          <tr><td data-label="Agent">OpenCode · Kilo Code</td><td data-label="Install method">plugin template</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">opencode</code> / <code class="inline">kilo</code></td></tr>
+          <tr><td data-label="Agent">Pi Coding Agent</td><td data-label="Install method">programmatic hook (extension)</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">&mdash;</td><td data-label="Attribution"><code class="inline">pi</code></td></tr>
+          <tr><td data-label="Agent">Factory Droid</td><td data-label="Install method">programmatic hook</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">droid</code></td></tr>
+          <tr><td data-label="Agent">Antigravity IDE · Antigravity CLI (<code class="inline">agy</code>)</td><td data-label="Install method">rules file (<a href="https://github.com/dPeluChe/trs/blob/main/docs/development/antigravity-hooks-research.md">why</a>)</td><td data-label="Input hook" class="mark">&mdash;</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">antigravity</code> (env fallback)</td></tr>
+          <tr><td data-label="Agent">Codex CLI</td><td data-label="Install method">programmatic hook (codex-cli ≥ 0.134) · rules fallback</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">codex</code> (fallback <code class="inline">(untagged)</code>)</td></tr>
+          <tr><td data-label="Agent">Devin Desktop <span class="muted">(ex-Windsurf)</span></td><td data-label="Install method">rules file only</td><td data-label="Input hook" class="mark">&mdash;</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">(untagged)</code></td></tr>
+          <tr><td data-label="Agent">Devin CLI</td><td data-label="Install method">programmatic hook</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">&mdash;</td><td data-label="Attribution"><code class="inline">devin-cli</code></td></tr>
+          <tr><td data-label="Agent">VS Code Copilot / Copilot CLI</td><td data-label="Install method">programmatic hook</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">vscode</code> / <code class="inline">copilot-cli</code></td></tr>
+          <tr><td data-label="Agent">OpenClaw · Hermes</td><td data-label="Install method">plugin template</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">&mdash;</td><td data-label="Attribution"><code class="inline">openclaw</code> / <code class="inline">hermes</code></td></tr>
+          <tr><td data-label="Agent">Trae · Mistral Vibe</td><td data-label="Install method">programmatic hook (unverified)</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">&mdash;</td><td data-label="Attribution"><code class="inline">trae</code> / <code class="inline">vibe</code></td></tr>
+          <tr><td data-label="Agent">Grok Build · Kiro</td><td data-label="Install method">output-saver only</td><td data-label="Input hook" class="mark">&mdash;</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution">&mdash;</td></tr>
+          <tr><td data-label="Agent">Zed (Agent Panel)</td><td data-label="Install method">rules file only (<code class="inline">AGENTS.md</code>)</td><td data-label="Input hook" class="mark">&mdash;</td><td data-label="Output-saver" class="mark">&mdash;</td><td data-label="Attribution"><code class="inline">(untagged)</code>; ACP external agents show their own label</td></tr>
         </tbody>
       </table>
     </div>
@@ -931,22 +929,22 @@
     <h2>Supported commands</h2>
     <p class="section-intro">Thirty-plus dedicated parsers. Anything else falls to generic compression (which saves little on its own, 2&ndash;16% measured) and still tracks in stats.</p>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 24px;">
-      <div class="feature"><div class="feature-title">VCS</div><div class="feature-desc"><code class="inline">git</code>: status, diff, log, branch, push, pull, fetch, show, stash.</div></div>
-      <div class="feature"><div class="feature-title">Rust</div><div class="feature-desc"><code class="inline">cargo</code>: build, check, test, clippy, fmt, install.</div></div>
-      <div class="feature"><div class="feature-title">JavaScript / TypeScript</div><div class="feature-desc"><code class="inline">npm</code>, <code class="inline">pnpm</code>, <code class="inline">yarn</code>, <code class="inline">bun</code>, <code class="inline">npx</code>, <code class="inline">pnpm dlx</code>: install, test, ls, audit, run.</div></div>
-      <div class="feature"><div class="feature-title">Python</div><div class="feature-desc"><code class="inline">pytest</code>, <code class="inline">pip</code>, <code class="inline">uv</code>, plus <code class="inline">python3 -m &lt;mod&gt;</code> routing for pytest / mypy / ruff / pylint / flake8.</div></div>
-      <div class="feature"><div class="feature-title">Go</div><div class="feature-desc"><code class="inline">go</code>: test, build, mod.</div></div>
-      <div class="feature"><div class="feature-title">Java</div><div class="feature-desc"><code class="inline">mvn</code>, <code class="inline">gradle</code>: failed tests with their message, compile errors once, modules and tasks counted.</div></div>
-      <div class="feature"><div class="feature-title">Cloud &amp; databases</div><div class="feature-desc"><code class="inline">aws</code> (recursive <code class="inline">s3</code>, JSON bodies), <code class="inline">psql</code>, <code class="inline">mysql</code>, <code class="inline">sqlite3</code> result grids.</div></div>
-      <div class="feature"><div class="feature-title">Test runners</div><div class="feature-desc"><code class="inline">pytest</code>, <code class="inline">jest</code>, <code class="inline">vitest</code>: full parse of suite summary, failures, tracebacks.</div></div>
-      <div class="feature"><div class="feature-title">Linters</div><div class="feature-desc"><code class="inline">eslint</code>, <code class="inline">biome</code>, <code class="inline">ruff</code>, <code class="inline">pylint</code>, <code class="inline">golangci-lint</code>, <code class="inline">cargo clippy</code>, <code class="inline">tsc</code>: issues grouped by file + rule.</div></div>
-      <div class="feature"><div class="feature-title">Files &amp; search</div><div class="feature-desc"><code class="inline">ls</code> (+ <code class="inline">eza</code>, <code class="inline">lsd</code>, <code class="inline">exa</code>), <code class="inline">find</code> (+ <code class="inline">fd</code>), <code class="inline">grep</code> (+ <code class="inline">rg</code>, <code class="inline">ag</code>, <code class="inline">ack</code>), <code class="inline">tree</code>, <code class="inline">tail</code>. Plus <code class="inline">cat</code>, <code class="inline">head</code>, <code class="inline">sed -n X,Yp</code> intercepted with comment stripping.</div></div>
-      <div class="feature"><div class="feature-title">Containers &amp; GitHub</div><div class="feature-desc"><code class="inline">docker</code> (ps, logs, build) and <code class="inline">gh</code> (pr list, <strong>pr view</strong>, issue list, run list + <code class="inline">gh api</code>).</div></div>
-      <div class="feature"><div class="feature-title">System &amp; network</div><div class="feature-desc"><code class="inline">ps</code>, <code class="inline">du</code>, <code class="inline">lsof</code>, <code class="inline">pgrep</code>, <code class="inline">ping</code>, <code class="inline">env</code>, <code class="inline">wc</code>, <code class="inline">brew</code>, <code class="inline">curl</code>, <code class="inline">wget</code>.</div></div>
-      <div class="feature"><div class="feature-title">Chain-aware</div><div class="feature-desc"><code class="inline">cd X &amp;&amp; cargo test</code> wraps each rewritable segment. Pipes and semicolons pass through untouched.</div></div>
-      <div class="feature"><div class="feature-title">Env-prefix preservation</div><div class="feature-desc"><code class="inline">RUSTFLAGS=x cargo build</code> keeps the leading assignment, so it still reaches cargo after the rewrite.</div></div>
-    </div>
+    <dl class="rows">
+      <div><dt>VCS</dt><dd><code class="inline">git</code>: status, diff, log, branch, push, pull, fetch, show, stash.</dd></div>
+      <div><dt>Rust</dt><dd><code class="inline">cargo</code>: build, check, test, clippy, fmt, install.</dd></div>
+      <div><dt>JavaScript / TypeScript</dt><dd><code class="inline">npm</code>, <code class="inline">pnpm</code>, <code class="inline">yarn</code>, <code class="inline">bun</code>, <code class="inline">npx</code>, <code class="inline">pnpm dlx</code>: install, test, ls, audit, run.</dd></div>
+      <div><dt>Python</dt><dd><code class="inline">pytest</code>, <code class="inline">pip</code>, <code class="inline">uv</code>, plus <code class="inline">python3 -m &lt;mod&gt;</code> routing for pytest / mypy / ruff / pylint / flake8.</dd></div>
+      <div><dt>Go</dt><dd><code class="inline">go</code>: test, build, mod.</dd></div>
+      <div><dt>Java</dt><dd><code class="inline">mvn</code>, <code class="inline">gradle</code>: failed tests with their message, compile errors once, modules and tasks counted.</dd></div>
+      <div><dt>Cloud &amp; databases</dt><dd><code class="inline">aws</code> (recursive <code class="inline">s3</code>, JSON bodies), <code class="inline">psql</code>, <code class="inline">mysql</code>, <code class="inline">sqlite3</code> result grids.</dd></div>
+      <div><dt>Test runners</dt><dd><code class="inline">pytest</code>, <code class="inline">jest</code>, <code class="inline">vitest</code>: full parse of suite summary, failures, tracebacks.</dd></div>
+      <div><dt>Linters</dt><dd><code class="inline">eslint</code>, <code class="inline">biome</code>, <code class="inline">ruff</code>, <code class="inline">pylint</code>, <code class="inline">golangci-lint</code>, <code class="inline">cargo clippy</code>, <code class="inline">tsc</code>: issues grouped by file + rule.</dd></div>
+      <div><dt>Files &amp; search</dt><dd><code class="inline">ls</code> (+ <code class="inline">eza</code>, <code class="inline">lsd</code>, <code class="inline">exa</code>), <code class="inline">find</code> (+ <code class="inline">fd</code>), <code class="inline">grep</code> (+ <code class="inline">rg</code>, <code class="inline">ag</code>, <code class="inline">ack</code>), <code class="inline">tree</code>, <code class="inline">tail</code>. Plus <code class="inline">cat</code>, <code class="inline">head</code>, <code class="inline">sed -n X,Yp</code> intercepted with comment stripping.</dd></div>
+      <div><dt>Containers &amp; GitHub</dt><dd><code class="inline">docker</code> (ps, logs, build) and <code class="inline">gh</code> (pr list, <strong>pr view</strong>, issue list, run list + <code class="inline">gh api</code>).</dd></div>
+      <div><dt>System &amp; network</dt><dd><code class="inline">ps</code>, <code class="inline">du</code>, <code class="inline">lsof</code>, <code class="inline">pgrep</code>, <code class="inline">ping</code>, <code class="inline">env</code>, <code class="inline">wc</code>, <code class="inline">brew</code>, <code class="inline">curl</code>, <code class="inline">wget</code>.</dd></div>
+      <div><dt>Chain-aware</dt><dd><code class="inline">cd X &amp;&amp; cargo test</code> wraps each rewritable segment. Pipes and semicolons pass through untouched.</dd></div>
+      <div><dt>Env-prefix preservation</dt><dd><code class="inline">RUSTFLAGS=x cargo build</code> keeps the leading assignment, so it still reaches cargo after the rewrite.</dd></div>
+    </dl>
     <p style="margin-top: 16px; color: var(--text-muted); font-size: 14px;">
       Full command reference with subcommands and examples:
       <a href="https://github.com/dPeluChe/trs/blob/main/docs/support/commands.md" style="color: var(--accent);">docs/support/commands.md</a>.
@@ -1284,46 +1282,28 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
       <a href="https://github.com/dPeluChe/trs/blob/main/docs/development/benchmarks/README.md" target="_blank" rel="noopener">Methodology and how to reproduce &rarr;</a>
     </p>
 
-    <div style="overflow-x: auto;">
-      <table>
+    <div class="table-wrap">
+      <table class="stack">
         <thead>
           <tr><th>Command</th><th>Raw tokens</th><th>trs tokens</th><th>Cut</th><th>Anchors kept</th><th>What stays</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>git log -20</code></td><td>5,390</td><td>1,363</td><td class="winner">75%</td><td>63%</td><td>subject, why, squash index; rest via <code>git show</code></td></tr>
-          <tr><td><code>git diff HEAD~5</code></td><td>12,687</td><td>7,928</td><td class="winner">38%</td><td>54%</td><td>hunks from every file, code first; cuts are marked and the full diff saved</td></tr>
-          <tr><td><code>find src -name '*.rs'</code></td><td>2,195</td><td>338</td><td class="winner">85%</td><td>44%</td><td>grouped by directory; full list saved</td></tr>
-          <tr><td><code>ls -la src</code></td><td>3,001</td><td>1,051</td><td class="winner">65%</td><td>100%</td><td></td></tr>
-          <tr><td><code>cargo test</code> (2 failing)<code></code></td><td>829</td><td>197</td><td class="winner">76%</td><td>56%</td><td>each failure: location, message, left/right</td></tr>
-          <tr><td><code>pytest</code> (2 failing)<code></code></td><td>372</td><td>122</td><td class="winner">67%</td><td>58%</td><td>names, <code>E</code> lines, <code>file.py:N</code></td></tr>
-          <tr><td><code>bun test</code> (2 failing)<code></code></td><td>548</td><td>249</td><td class="winner">55%</td><td>70%</td><td>expected vs received, location</td></tr>
-          <tr><td><code>gh run list</code></td><td>450</td><td>298</td><td class="winner">34%</td><td>0%</td><td>run id, title, workflow, branch, duration</td></tr>
-          <tr><td><code>grep -rn -C2</code></td><td>1,945</td><td>1,508</td><td class="winner">22%</td><td>100%</td><td>every match and every context line</td></tr>
-          <tr><td><code>gh pr view</code></td><td>922</td><td>881</td><td class="winner">4%</td><td>100%</td><td>the whole PR body</td></tr>
-          <tr><td><code>ps aux</code></td><td>123,367</td><td>886</td><td class="winner">99%</td><td>0%</td><td>top processes; full list saved, path printed</td></tr>
-          <tr><td><code>git show rev:file</code></td><td>1,692</td><td>1,692</td><td class="winner">0%</td><td>100%</td><td>verbatim: it is a file</td></tr>
+          <tr><td data-label="Command"><code>git log -20</code></td><td data-label="Raw tokens">5,390</td><td data-label="trs tokens">1,363</td><td data-label="Cut" class="winner">75%</td><td data-label="Anchors kept">63%</td><td data-label="What stays">subject, why, squash index; rest via <code>git show</code></td></tr>
+          <tr><td data-label="Command"><code>git diff HEAD~5</code></td><td data-label="Raw tokens">12,687</td><td data-label="trs tokens">7,928</td><td data-label="Cut" class="winner">38%</td><td data-label="Anchors kept">54%</td><td data-label="What stays">hunks from every file, code first; cuts are marked and the full diff saved</td></tr>
+          <tr><td data-label="Command"><code>find src -name '*.rs'</code></td><td data-label="Raw tokens">2,195</td><td data-label="trs tokens">338</td><td data-label="Cut" class="winner">85%</td><td data-label="Anchors kept">44%</td><td data-label="What stays">grouped by directory; full list saved</td></tr>
+          <tr><td data-label="Command"><code>ls -la src</code></td><td data-label="Raw tokens">3,001</td><td data-label="trs tokens">1,051</td><td data-label="Cut" class="winner">65%</td><td data-label="Anchors kept">100%</td><td data-label="What stays"></td></tr>
+          <tr><td data-label="Command"><code>cargo test</code> (2 failing)<code></code></td><td data-label="Raw tokens">829</td><td data-label="trs tokens">197</td><td data-label="Cut" class="winner">76%</td><td data-label="Anchors kept">56%</td><td data-label="What stays">each failure: location, message, left/right</td></tr>
+          <tr><td data-label="Command"><code>pytest</code> (2 failing)<code></code></td><td data-label="Raw tokens">372</td><td data-label="trs tokens">122</td><td data-label="Cut" class="winner">67%</td><td data-label="Anchors kept">58%</td><td data-label="What stays">names, <code>E</code> lines, <code>file.py:N</code></td></tr>
+          <tr><td data-label="Command"><code>bun test</code> (2 failing)<code></code></td><td data-label="Raw tokens">548</td><td data-label="trs tokens">249</td><td data-label="Cut" class="winner">55%</td><td data-label="Anchors kept">70%</td><td data-label="What stays">expected vs received, location</td></tr>
+          <tr><td data-label="Command"><code>gh run list</code></td><td data-label="Raw tokens">450</td><td data-label="trs tokens">298</td><td data-label="Cut" class="winner">34%</td><td data-label="Anchors kept">0%</td><td data-label="What stays">run id, title, workflow, branch, duration</td></tr>
+          <tr><td data-label="Command"><code>grep -rn -C2</code></td><td data-label="Raw tokens">1,945</td><td data-label="trs tokens">1,508</td><td data-label="Cut" class="winner">22%</td><td data-label="Anchors kept">100%</td><td data-label="What stays">every match and every context line</td></tr>
+          <tr><td data-label="Command"><code>gh pr view</code></td><td data-label="Raw tokens">922</td><td data-label="trs tokens">881</td><td data-label="Cut" class="winner">4%</td><td data-label="Anchors kept">100%</td><td data-label="What stays">the whole PR body</td></tr>
+          <tr><td data-label="Command"><code>ps aux</code></td><td data-label="Raw tokens">123,367</td><td data-label="trs tokens">886</td><td data-label="Cut" class="winner">99%</td><td data-label="Anchors kept">0%</td><td data-label="What stays">top processes; full list saved, path printed</td></tr>
+          <tr><td data-label="Command"><code>git show rev:file</code></td><td data-label="Raw tokens">1,692</td><td data-label="trs tokens">1,692</td><td data-label="Cut" class="winner">0%</td><td data-label="Anchors kept">100%</td><td data-label="What stays">verbatim: it is a file</td></tr>
         </tbody>
       </table>
     </div>
 
-    <div class="bench-summary">
-      <div class="bench-card">
-        <div class="num">~4 ms</div>
-        <div class="label">startup on macOS (median)</div>
-      </div>
-      <div class="bench-card">
-        <div class="num">0ms</div>
-        <div class="label">Node overhead (shell launcher)</div>
-      </div>
-      <div class="bench-card">
-        <div class="num">&le;60%</div>
-        <div class="label">fewer tokens on real agent commands</div>
-      </div>
-      <div class="bench-card">
-        <div class="num">30+</div>
-        <div class="label">dedicated parsers</div>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -1367,125 +1347,42 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
     <h2>More features</h2>
     <div class="features-grid">
       <div class="feature">
-        <div class="feature-title">6 output formats</div>
-        <div class="feature-desc">Compact, JSON, CSV, TSV, Agent, Raw. Every command supports all formats via <code>--json</code>, <code>--csv</code>, etc.</div>
-      </div>
-      <div class="feature">
-        <div class="feature-title">JSON query engine</div>
-        <div class="feature-desc">Built-in jq-lite with <code>trs json -q '.users[].name'</code>. No dependency on jq.</div>
-      </div>
-      <div class="feature">
-        <div class="feature-title">Intelligent file reader</div>
-        <div class="feature-desc"><code>trs read -l aggressive</code> extracts only function signatures. Minimal mode strips comments.</div>
+        <div class="feature-title">Token savings dashboard</div>
+        <div class="feature-desc"><code>trs stats</code> shows cumulative compression, tokens saved per day, top commands. <code>trs stats --by-agent</code> breaks totals down by agent. <code>-n N</code> adjusts row counts. JSON output for dashboards.</div>
       </div>
       <div class="feature">
         <div class="feature-title">Docs auditor</div>
         <div class="feature-desc"><code>trs audit-docs</code> inspects CLAUDE.md / AGENTS.md / rules files for cross-file duplicates, embedded code/SQL/JSON blocks, dead <code>@imports</code>, and code fences whose symbols already live in <code>src/</code>. Paired with <code>trs doctor</code> warnings when agent docs exceed their token budget.</div>
       </div>
       <div class="feature">
-        <div class="feature-title">Token savings dashboard</div>
-        <div class="feature-desc"><code>trs stats</code> shows cumulative compression, tokens saved per day, top commands. <code>trs stats --by-agent</code> breaks totals down by agent. <code>-n N</code> adjusts row counts. JSON output for dashboards.</div>
-      </div>
-      <div class="feature">
-        <div class="feature-title">Agent attribution</div>
-        <div class="feature-desc"><code>trs rewrite</code> and plugin templates inject <code>TRS_AGENT=&lt;label&gt;</code> into the rewritten command so history logs who fired the run: Claude, Gemini, Cursor, OpenCode, Kilo. Rules-only agents show as <em>(untagged)</em>; we don't invent labels we can't verify.</div>
-      </div>
-      <div class="feature">
-        <div class="feature-title">Self-upgrade</div>
-        <div class="feature-desc"><code>trs upgrade</code> detects your install channel (npm / curl|sh) and re-runs it. After a successful binary upgrade it also refreshes hook templates and re-installs the output-saver block where present.</div>
-      </div>
-      <div class="feature">
-        <div class="feature-title">Bug-report bundle</div>
-        <div class="feature-desc"><code>trs debug-info</code> packages version, platform, doctor checks, recent history, and tee logs into one paste-ready report. Use it when filing an issue or sharing a repro.</div>
-      </div>
-      <div class="feature">
-        <div class="feature-title">Collision check</div>
-        <div class="feature-desc"><code>trs init</code> scans target configs for hooks from other token-compression tools (following <code>@imports</code> too) and aborts by default. <code>--replace</code> migrates cleanly; <code>--force</code> stacks at your own risk.</div>
-      </div>
-      <div class="feature">
         <div class="feature-title">Symmetric uninstall</div>
         <div class="feature-desc"><code>trs uninstall</code> walks every surface <code>trs init</code> wrote: JSON hooks (preserves user-added entries), plugin files, Codex sentinel blocks, output-saver sidecars. Interactive by default, or <code>&lt;tool&gt;</code> / <code>--all</code> / <code>--output-saver</code> / <code>--dry-run</code> for scripts.</div>
       </div>
-      <div class="feature">
-        <div class="feature-title">Transparent wrappers</div>
-        <div class="feature-desc">Built-ins like <code>time</code>, <code>nohup</code>, <code>noglob</code>, <code>command</code> are recognized automatically. Project-specific wrappers (<code>docker exec myapp</code>, <code>poetry run</code>, <code>direnv exec .</code>) plug in via <code>[hooks].transparent_prefixes</code> in <code>~/.trs/config.toml</code>.</div>
-      </div>
     </div>
+    <dl class="rows">
+      <div><dt>6 output formats</dt><dd>Compact, JSON, CSV, TSV, Agent, Raw. Every command supports all formats via <code>--json</code>, <code>--csv</code>, etc.</dd></div>
+      <div><dt>JSON query engine</dt><dd>Built-in jq-lite with <code>trs json -q '.users[].name'</code>. No dependency on jq.</dd></div>
+      <div><dt>File reader</dt><dd><code>trs read -l aggressive</code> extracts only function signatures. Minimal mode strips comments.</dd></div>
+      <div><dt>Agent attribution</dt><dd><code>trs rewrite</code> and plugin templates inject <code>TRS_AGENT=&lt;label&gt;</code> into the rewritten command so history logs who fired the run: Claude, Gemini, Cursor, OpenCode, Kilo. Rules-only agents show as <em>(untagged)</em>; we don't invent labels we can't verify.</dd></div>
+      <div><dt>Self-upgrade</dt><dd><code>trs upgrade</code> detects your install channel (npm / curl|sh) and re-runs it. After a successful binary upgrade it also refreshes hook templates and re-installs the output-saver block where present.</dd></div>
+      <div><dt>Bug-report bundle</dt><dd><code>trs debug-info</code> packages version, platform, doctor checks, recent history, and tee logs into one paste-ready report. Use it when filing an issue or sharing a repro.</dd></div>
+      <div><dt>Collision check</dt><dd><code>trs init</code> scans target configs for hooks from other token-compression tools (following <code>@imports</code> too) and aborts by default. <code>--replace</code> migrates cleanly; <code>--force</code> stacks at your own risk.</dd></div>
+      <div><dt>Transparent wrappers</dt><dd>Built-ins like <code>time</code>, <code>nohup</code>, <code>noglob</code>, <code>command</code> are recognized automatically. Project-specific wrappers (<code>docker exec myapp</code>, <code>poetry run</code>, <code>direnv exec .</code>) plug in via <code>[hooks].transparent_prefixes</code> in <code>~/.trs/config.toml</code>.</dd></div>
+    </dl>
   </div>
 </section>
 
-<!-- Install with tabs -->
 <section>
   <div class="container">
-    <h2>Install</h2>
-    <p class="section-intro">
-      All options ship the same Rust binary. The install script is fastest:
-      no Node overhead, single <code class="inline">curl</code>.
-    </p>
-
-    <div class="install-group">
-    <div class="install-tabs">
-      <button class="install-tab active" onclick="switchInstallTab(event, 'unix')">
-        <span>&#x1F427;</span><span>Linux / macOS</span><span class="recommended">RECOMMENDED</span>
-      </button>
-      <button class="install-tab" onclick="switchInstallTab(event, 'windows')">
-        <span>&#x1FA9F;</span><span>Windows</span>
-      </button>
-      <button class="install-tab" onclick="switchInstallTab(event, 'npm')">
-        <span>&#x1F4E6;</span><span>npm</span>
-      </button>
-      <button class="install-tab" onclick="switchInstallTab(event, 'binary')">
-        <span>&#x1F4BE;</span><span>Binary</span>
-      </button>
-    </div>
-
-    <div class="install-pane active" data-pane="unix">
-      <div class="install-row">
-        <code>curl -fsSL https://usetrs.dev/install.sh | sh</code>
-        <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+    <div class="cta-banner">
+      <div class="cta-text">
+        <strong>Try it in one line.</strong> Windows, npm and prebuilt binaries are under <a href="#install">Install</a>.
       </div>
-      <p class="install-note">
-        Downloads the right binary for your platform into
-        <code class="inline">~/.trs/bin/trs</code>. Zero runtime dependencies,
-        no Node overhead, ~4 ms startup. Pin a version with
-        <code class="inline">TRS_VERSION=v0.10.6</code>.
-      </p>
-    </div>
-
-    <div class="install-pane" data-pane="windows">
-      <div class="install-row">
-        <code>irm https://usetrs.dev/install.ps1 | iex</code>
-        <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+      <div class="cta-cmd">
+        <code id="cta-cmd-end">curl -fsSL https://usetrs.dev/install.sh | sh</code>
+        <button class="copy-btn" onclick="copyText('cta-cmd-end', this)">Copy</button>
       </div>
-      <p class="install-note">
-        PowerShell installer. Drops the binary into
-        <code class="inline">%USERPROFILE%\.trs\bin\trs.exe</code>
-        and prints PATH instructions if needed.
-      </p>
     </div>
-
-    <div class="install-pane" data-pane="npm">
-      <div class="install-row">
-        <code>npm install -g @dpeluche/trs</code>
-        <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
-      </div>
-      <p class="install-note">
-        Uses <code class="inline">optionalDependencies</code>, so npm only
-        downloads the binary for your platform. A shell launcher execs the
-        binary directly (no Node at runtime).
-      </p>
-    </div>
-
-    <div class="install-pane" data-pane="binary">
-      <div class="install-row">
-        <code>Download from the <a href="https://github.com/dPeluChe/trs/releases" style="color: var(--blue);">GitHub Releases</a> page.</code>
-      </div>
-      <p class="install-note">
-        Prebuilt binaries for Linux x64/arm64, macOS x64/arm64, and Windows x64.
-        Drop into your <code class="inline">$PATH</code>, <code class="inline">chmod +x</code>, done.
-      </p>
-    </div>
-    </div><!-- /.install-group -->
   </div>
 </section>
 </main>
