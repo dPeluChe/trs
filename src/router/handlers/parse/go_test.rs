@@ -2,12 +2,13 @@
 //!
 //! Handles both verbose (`-v`) and default output:
 //! - Verbose: `=== RUN`, `--- PASS/FAIL`, per-test details
-//! - Default: package summaries only (`ok pkg 0.123s`, `FAIL pkg`)
+//! - Default: package summaries, plus `--- FAIL` lines with their indented message
 //! - Also handles `-json` (JSON lines) as a bonus
 
 use super::super::common::{CommandContext, CommandResult, CommandStats};
 use super::ParseHandler;
 use crate::OutputFormat;
+use std::collections::HashMap;
 
 impl ParseHandler {
     /// Parse `go test` output into pass/fail/skip summary.
@@ -62,6 +63,7 @@ struct GoFailedTest {
     name: String,
     package: String,
     message: String,
+    indent: usize,
 }
 
 fn parse_go_test(input: &str) -> GoTestResult {
@@ -74,46 +76,79 @@ fn parse_go_test(input: &str) -> GoTestResult {
     let mut compile_errors: Vec<String> = Vec::new();
     let mut last_duration = None;
 
-    // Buffer output between === RUN and --- PASS/FAIL/SKIP
-    // In go test -v, error lines appear BEFORE the --- FAIL line
-    let mut run_buffer = String::new();
+    // -v prints a test's output after its `=== RUN` and before its result line;
+    // plain mode prints it after `--- FAIL:`, indented deeper than that line.
+    let mut buffers: HashMap<String, String> = HashMap::new();
+    let mut current = String::new();
+    // Failures whose indented block is still open, innermost last.
+    let mut open: Vec<usize> = Vec::new();
 
     for line in input.lines() {
         let t = line.trim();
+        let indent = line.len() - line.trim_start().len();
 
-        // Verbose mode: --- PASS: TestFoo (0.00s)
-        if t.starts_with("--- PASS:") {
-            passed += 1;
-            run_buffer.clear();
-            continue;
-        }
-
-        // Verbose mode: --- FAIL: TestBar (0.01s)
-        if t.starts_with("--- FAIL:") {
+        if let Some(rest) = t.strip_prefix("--- FAIL:") {
             failed += 1;
-            let rest = t.strip_prefix("--- FAIL:").unwrap_or("").trim();
             let name = rest.split_whitespace().next().unwrap_or("unknown");
+            let message = buffers
+                .remove(name)
+                .or_else(|| buffers.remove(""))
+                .unwrap_or_default();
             failed_tests.push(GoFailedTest {
                 name: name.to_string(),
                 package: String::new(),
-                message: run_buffer.trim().to_string(),
+                message: message.trim().to_string(),
+                indent,
             });
-            run_buffer.clear();
+            open.retain(|&i| failed_tests[i].indent < indent);
+            open.push(failed_tests.len() - 1);
+            continue;
+        }
+        if let Some(rest) = t
+            .strip_prefix("--- PASS:")
+            .or_else(|| t.strip_prefix("--- SKIP:"))
+        {
+            if t.starts_with("--- PASS:") {
+                passed += 1;
+            } else {
+                skipped += 1;
+            }
+            if let Some(name) = rest.split_whitespace().next() {
+                buffers.remove(name);
+            }
+            open.clear();
             continue;
         }
 
-        // Verbose mode: --- SKIP: TestBaz (0.00s)
-        if t.starts_with("--- SKIP:") {
-            skipped += 1;
-            run_buffer.clear();
+        if let Some(rest) = ["=== RUN", "=== PAUSE", "=== CONT", "=== NAME"]
+            .iter()
+            .find_map(|p| t.strip_prefix(p))
+        {
+            current = rest.trim().to_string();
+            open.clear();
             continue;
         }
 
-        // === RUN — start buffering for this test
-        if t.starts_with("=== RUN") || t.starts_with("=== PAUSE") || t.starts_with("=== CONT") {
-            run_buffer.clear();
-            continue;
+        // A blank line inside a message keeps its indent; a truly empty one
+        // ends the block (it precedes a panic's goroutine dump). In -v, Go
+        // >=1.20 prints `=== NAME` before another test's output.
+        if !open.is_empty() && !line.is_empty() {
+            // A panic's cause sits unindented right below its `--- FAIL`.
+            if !t.starts_with("panic: ") {
+                open.retain(|&i| failed_tests[i].indent < indent);
+            }
+            if let Some(&i) = open.last() {
+                let msg = &mut failed_tests[i].message;
+                if !t.is_empty() {
+                    if !msg.is_empty() {
+                        msg.push('\n');
+                    }
+                    msg.push_str(t);
+                }
+                continue;
+            }
         }
+        open.clear();
 
         // Package summary: "ok  \tgithub.com/user/repo/pkg\t0.123s"
         if t.starts_with("ok") && t.contains('\t') {
@@ -178,12 +213,12 @@ fn parse_go_test(input: &str) -> GoTestResult {
             continue;
         }
 
-        // Buffer output lines (between === RUN and --- PASS/FAIL/SKIP)
         if !t.is_empty() {
-            if !run_buffer.is_empty() {
-                run_buffer.push('\n');
+            let buf = buffers.entry(current.clone()).or_default();
+            if !buf.is_empty() {
+                buf.push('\n');
             }
-            run_buffer.push_str(t);
+            buf.push_str(t);
         }
     }
 
@@ -297,124 +332,5 @@ fn format_go_test_json(r: &GoTestResult) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_go_test_verbose_all_pass() {
-        let input = "\
-=== RUN   TestAdd
---- PASS: TestAdd (0.00s)
-=== RUN   TestSub
---- PASS: TestSub (0.00s)
-PASS
-ok  \tgithub.com/user/repo/math\t0.003s";
-
-        let r = parse_go_test(input);
-        assert!(r.success);
-        assert_eq!(r.passed, 2);
-        assert_eq!(r.failed, 0);
-        assert_eq!(r.packages_ok, 1);
-    }
-
-    #[test]
-    fn test_go_test_verbose_with_failure() {
-        let input = "\
-=== RUN   TestAdd
---- PASS: TestAdd (0.00s)
-=== RUN   TestBroken
-    math_test.go:15: expected 5, got 3
---- FAIL: TestBroken (0.00s)
-FAIL
-FAIL\tgithub.com/user/repo/math\t0.015s";
-
-        let r = parse_go_test(input);
-        assert!(!r.success);
-        assert_eq!(r.passed, 1);
-        assert_eq!(r.failed, 1);
-        assert_eq!(r.failed_tests.len(), 1);
-        assert_eq!(r.failed_tests[0].name, "TestBroken");
-        assert!(r.failed_tests[0].message.contains("expected 5, got 3"));
-    }
-
-    #[test]
-    fn test_go_test_default_mode() {
-        let input = "\
-ok  \tgithub.com/user/repo/math\t0.003s
-ok  \tgithub.com/user/repo/util\t0.001s
-FAIL\tgithub.com/user/repo/api\t0.015s";
-
-        let r = parse_go_test(input);
-        assert!(!r.success);
-        assert_eq!(r.packages_ok, 2);
-        assert_eq!(r.packages_fail, 1);
-        // Default mode: packages become the count unit
-        assert_eq!(r.passed, 2);
-        assert_eq!(r.failed, 1);
-    }
-
-    #[test]
-    fn test_go_test_with_skip() {
-        let input = "\
-=== RUN   TestFoo
---- PASS: TestFoo (0.00s)
-=== RUN   TestBar
---- SKIP: TestBar (0.00s)
-PASS
-ok  \tgithub.com/user/repo/pkg\t0.002s";
-
-        let r = parse_go_test(input);
-        assert!(r.success);
-        assert_eq!(r.passed, 1);
-        assert_eq!(r.skipped, 1);
-        assert_eq!(r.total, 2);
-    }
-
-    #[test]
-    fn test_go_test_compile_error() {
-        let input = "\
-# github.com/user/repo/broken
-./broken.go:5:2: undefined: DoSomething
-FAIL\tgithub.com/user/repo/broken [build failed]";
-
-        let r = parse_go_test(input);
-        assert!(!r.success);
-        assert!(!r.compile_errors.is_empty());
-        assert!(r.compile_errors[0].contains("github.com/user/repo/broken"));
-    }
-
-    #[test]
-    fn test_go_test_empty() {
-        let r = parse_go_test("");
-        assert!(r.success);
-        assert_eq!(r.total, 0);
-    }
-
-    #[test]
-    fn test_go_test_compact_format() {
-        let input = "\
-=== RUN   TestOne
---- PASS: TestOne (0.00s)
-=== RUN   TestTwo
---- FAIL: TestTwo (0.01s)
-    foo_test.go:10: mismatch
-FAIL
-FAIL\tgithub.com/user/repo\t0.015s";
-
-        let r = parse_go_test(input);
-        let output = format_go_test_compact(&r);
-        assert!(output.contains("go test: FAILED"));
-        assert!(output.contains("1 passed"));
-        assert!(output.contains("1 failed"));
-        assert!(output.contains("TestTwo"));
-    }
-
-    #[test]
-    fn test_go_test_json_format() {
-        let input = "ok  \tgithub.com/user/repo\t0.003s";
-        let r = parse_go_test(input);
-        let json = format_go_test_json(&r);
-        assert!(json.contains("\"success\":true"));
-        assert!(json.contains("\"passed\":1"));
-    }
-}
+#[path = "go_test_tests.rs"]
+mod tests;
