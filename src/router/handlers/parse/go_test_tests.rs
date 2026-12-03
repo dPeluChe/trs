@@ -211,3 +211,28 @@ FAIL\texample.com/y\t0.009s";
         .starts_with("panic: assignment to entry in nil map [recovered]"));
     assert!(!r.failed_tests[0].message.contains("goroutine"));
 }
+
+#[test]
+fn a_blank_line_or_a_subtest_does_not_split_a_message() {
+    let input = "\
+--- FAIL: TestMulti (0.00s)
+    c_test.go:3: first part
+\x20\x20\x20\x20\x20\x20\x20\x20
+        second part
+--- FAIL: TestParent (0.00s)
+    c_test.go:4: parent own
+    --- FAIL: TestParent/sub (0.00s)
+        c_test.go:4: sub err
+    c_test.go:4: parent after
+FAIL";
+    let r = parse_go_test(input);
+    let msgs: Vec<&str> = r.failed_tests.iter().map(|f| f.message.as_str()).collect();
+    assert_eq!(
+        msgs,
+        [
+            "c_test.go:3: first part\nsecond part",
+            "c_test.go:4: parent own\nc_test.go:4: parent after",
+            "c_test.go:4: sub err",
+        ]
+    );
+}

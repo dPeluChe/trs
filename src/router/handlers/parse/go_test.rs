@@ -80,7 +80,8 @@ fn parse_go_test(input: &str) -> GoTestResult {
     // plain mode prints it after `--- FAIL:`, indented deeper than that line.
     let mut buffers: HashMap<String, String> = HashMap::new();
     let mut current = String::new();
-    let mut last_fail: Option<usize> = None;
+    // Failures whose indented block is still open, innermost last.
+    let mut open: Vec<usize> = Vec::new();
 
     for line in input.lines() {
         let t = line.trim();
@@ -99,7 +100,8 @@ fn parse_go_test(input: &str) -> GoTestResult {
                 message: message.trim().to_string(),
                 indent,
             });
-            last_fail = Some(failed_tests.len() - 1);
+            open.retain(|&i| failed_tests[i].indent < indent);
+            open.push(failed_tests.len() - 1);
             continue;
         }
         if let Some(rest) = t
@@ -114,7 +116,7 @@ fn parse_go_test(input: &str) -> GoTestResult {
             if let Some(name) = rest.split_whitespace().next() {
                 buffers.remove(name);
             }
-            last_fail = None;
+            open.clear();
             continue;
         }
 
@@ -123,21 +125,30 @@ fn parse_go_test(input: &str) -> GoTestResult {
             .find_map(|p| t.strip_prefix(p))
         {
             current = rest.trim().to_string();
-            last_fail = None;
+            open.clear();
             continue;
         }
 
-        // A panic prints its cause unindented right below the `--- FAIL` line.
-        let belongs = |i: usize| indent > failed_tests[i].indent || t.starts_with("panic: ");
-        if let Some(i) = last_fail.filter(|&i| !t.is_empty() && belongs(i)) {
-            let msg = &mut failed_tests[i].message;
-            if !msg.is_empty() {
-                msg.push('\n');
+        // A blank line inside a message keeps its indent; a truly empty one
+        // ends the block (it precedes a panic's goroutine dump). In -v, Go
+        // >=1.20 prints `=== NAME` before another test's output.
+        if !open.is_empty() && !line.is_empty() {
+            // A panic's cause sits unindented right below its `--- FAIL`.
+            if !t.starts_with("panic: ") {
+                open.retain(|&i| failed_tests[i].indent < indent);
             }
-            msg.push_str(t);
-            continue;
+            if let Some(&i) = open.last() {
+                let msg = &mut failed_tests[i].message;
+                if !t.is_empty() {
+                    if !msg.is_empty() {
+                        msg.push('\n');
+                    }
+                    msg.push_str(t);
+                }
+                continue;
+            }
         }
-        last_fail = None;
+        open.clear();
 
         // Package summary: "ok  \tgithub.com/user/repo/pkg\t0.123s"
         if t.starts_with("ok") && t.contains('\t') {
