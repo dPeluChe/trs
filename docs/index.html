@@ -105,14 +105,10 @@
       color: var(--on-accent);
       border-color: var(--accent-fill);
     }
-    .light .btn-primary {
-      box-shadow: 0 8px 24px -8px rgba(216,112,9,0.45);
-    }
     .light .btn-primary:hover {
       background: var(--accent-fill);
       color: var(--on-accent);
       border-color: var(--accent);
-      box-shadow: 0 10px 28px -10px rgba(216,112,9,0.55);
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -227,7 +223,7 @@
       background: var(--bg-card);
       color: var(--text);
       cursor: pointer;
-      transition: all 0.15s;
+      transition: border-color 0.15s, color 0.15s, background-color 0.15s;
       font-family: inherit;
     }
     .btn:hover { border-color: var(--accent); color: var(--accent); }
@@ -236,14 +232,12 @@
       color: var(--bg);
       border-color: var(--accent);
       padding: 12px 26px;
-      font-size: 15px;
-      box-shadow: 0 8px 24px -8px rgba(240,160,48,0.45);
+      font-size: 14px;
     }
     .btn-primary:hover {
       background: var(--accent-dim);
       color: var(--bg);
       border-color: var(--accent-dim);
-      box-shadow: 0 10px 28px -10px rgba(240,160,48,0.55);
     }
     .hero-secondary-link {
       display: block;
@@ -300,7 +294,7 @@
       border-radius: 6px;
       cursor: pointer;
       font-size: 12px;
-      transition: all 0.15s;
+      transition: border-color 0.15s, color 0.15s, background-color 0.15s;
       white-space: nowrap;
     }
     .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
@@ -335,6 +329,31 @@
     .rows dd { color: var(--text-muted); font-size: 14px; }
     .table-wrap { margin-top: 24px; }
     th.mark, td.mark { text-align: center; }
+    /* One item per group leads: accent border, more room. Everything else stays quiet. */
+    .feature.lead { border-color: var(--accent-dim); padding: 24px; }
+    .feature.lead .feature-title { font-size: 18px; margin-bottom: 12px; }
+    .rules-block { background: var(--bg-code); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; margin: 4px 0 12px; font-family: ui-monospace, 'SF Mono', 'Fira Code', Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6; color: var(--text); white-space: pre; overflow-x: auto; }
+    .rules-block .prompt, .rules-block .comment { color: var(--text-muted); }
+    .split { margin-top: 24px; }
+    .rows-stacked { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 24px; border-top: none; }
+    .rows-stacked > div { grid-template-columns: 1fr; gap: 4px; align-content: start; border-bottom: none; border-top: 1px solid var(--border); }
+    .features-lead { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .features-lead .lead { grid-column: 1 / -1; }
+    .features-lead > * { min-width: 0; }
+    .note { margin-top: 16px; color: var(--text-muted); font-size: 14px; }
+    .note a, .origin-block a, .digest-feature a { color: var(--accent); }
+    .install-row a { color: var(--blue); }
+    .sample-note { margin-top: 24px; }
+    .h2-sub { color: var(--text-muted); font-weight: 400; font-size: 18px; white-space: nowrap; }
+    .flush-bottom { padding-bottom: 0; }
+    .flush-top { padding-top: 24px; }
+    .origin-block { cursor: pointer; }
+    .origin-block summary { font-weight: 600; padding: 8px 0; list-style: none; }
+    .compare-card .compare-header { padding-top: 0; }
+    .badges { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; opacity: 0.9; }
+    .footer-note { margin-top: 8px; font-size: 13px; }
+    .digest-features { gap: 0 24px; }
+    .digest-features .digest-feature { background: none; border: none; border-top: 1px solid var(--border); border-radius: 0; padding: 12px 0; }
     td .muted { color: var(--text-muted); }
     code.inline {
       background: var(--bg-code);
@@ -355,7 +374,7 @@
     }
     .flow-svg .box-bg { fill: var(--bg-card); stroke: var(--border); stroke-width: 1.5; }
     .flow-svg .box-accent { fill: var(--bg-card); stroke: var(--accent); stroke-width: 2; }
-    .flow-svg .box-title { fill: var(--text); font-family: ui-monospace, 'SF Mono','Fira Code', Menlo, Consolas, monospace; font-size: 15px; font-weight: 700; }
+    .flow-svg .box-title { fill: var(--text); font-family: ui-monospace, 'SF Mono','Fira Code', Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; }
     .flow-svg .box-title.accent { fill: var(--accent); }
     .flow-svg .box-sub { fill: var(--text-muted); font-family: ui-monospace, 'SF Mono','Fira Code', Menlo, Consolas, monospace; font-size: 11px; }
     .flow-svg .arrow { stroke: var(--text-muted); stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
@@ -367,7 +386,6 @@
     .origin-block {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-left: 3px solid var(--accent);
       border-radius: var(--radius);
       padding: 24px;
       margin-top: 16px;
@@ -406,7 +424,7 @@
     .compare-header .savings {
       color: var(--green);
       font-weight: 700;
-      font-size: 22px;
+      font-size: 20px;
       letter-spacing: -0.5px;
     }
     .compare-header .arrow {
@@ -453,7 +471,7 @@
       margin-top: 16px;
     }
     .digest-title {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 700;
       margin-bottom: 8px;
     }
@@ -540,7 +558,8 @@
       font-size: 13px;
       color: var(--text);
     }
-    .cta-banner .cta-cmd code { color: var(--text); }
+    .cta-banner .cta-cmd { min-width: 0; max-width: 100%; }
+    .cta-banner .cta-cmd code { color: var(--text); overflow-wrap: anywhere; }
 
     /* Compression reference table */
     table {
@@ -580,7 +599,7 @@
     }
     .feature-title {
       font-weight: 600;
-      font-size: 15px;
+      font-size: 14px;
       margin-bottom: 6px;
     }
     .feature-desc {
@@ -611,7 +630,7 @@
       cursor: pointer;
       font-size: 13px;
       font-family: inherit;
-      transition: all 0.15s;
+      transition: border-color 0.15s, color 0.15s, background-color 0.15s;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -627,7 +646,7 @@
       color: var(--bg);
       padding: 1px 6px;
       border-radius: 10px;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 700;
       margin-left: 4px;
     }
@@ -686,8 +705,9 @@
       .hero-stats { gap: 12px; }
       .install-box { flex-direction: column; text-align: center; }
       .rows > div { grid-template-columns: 1fr; gap: 4px; }
+      .rows-stacked, .features-lead { grid-template-columns: 1fr; }
       /* A phone gets one card per row instead of a table that scrolls sideways. */
-      table.stack thead { display: none; }
+      table.stack thead { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       table.stack tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
       table.stack td { display: block; position: relative; padding: 4px 0 4px 116px; border: none; text-align: left; }
       table.stack td::before { content: attr(data-label); position: absolute; left: 0; top: 6px; width: 104px; color: var(--text-muted); font-size: 12px; font-weight: 400; }
@@ -801,7 +821,7 @@
       </div>
       <div class="install-pane" data-pane="binary">
         <div class="install-row">
-          <code>Download from <a href="https://github.com/dPeluChe/trs/releases" style="color: var(--blue);">github.com/dPeluChe/trs/releases</a></code>
+          <code>Download from <a href="https://github.com/dPeluChe/trs/releases">github.com/dPeluChe/trs/releases</a></code>
         </div>
         <p class="install-note">
         Prebuilt binaries for Linux x64/arm64, macOS x64/arm64, and Windows x64.
@@ -870,7 +890,7 @@
       <text class="box-sub" x="440" y="283" text-anchor="middle">fuels &#x2009;trs stats&#x2009;· savings dashboard</text>
     </svg>
 
-    <p style="font-size: 13px;">
+    <p class="note">
       The command runs unchanged; trs only reshapes its output. When it
       cuts something, it says where the full output is saved.
     </p>
@@ -884,37 +904,37 @@
     <p class="section-intro"><code class="inline">trs init --all --global</code> wires every detected agent in one shot: eighteen agents through three install mechanisms. Grok Build and Kiro get the output-saver only.</p>
 
     <div class="table-wrap">
-      <table class="stack">
-        <thead>
-          <tr><th>Agent</th><th>Install method</th><th class="mark">Input hook</th><th class="mark">Output-saver</th><th>Attribution</th></tr>
+      <table class="stack" role="table">
+        <thead role="rowgroup">
+          <tr role="row"><th role="columnheader">Agent</th><th role="columnheader">Install method</th><th role="columnheader" class="mark">Input hook</th><th role="columnheader" class="mark">Output-saver</th><th role="columnheader">Attribution</th></tr>
         </thead>
-        <tbody>
-          <tr><td data-label="Agent">Claude Code · Gemini · Cursor</td><td data-label="Install method">programmatic hook</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">claude</code> / <code class="inline">gemini</code> / <code class="inline">cursor</code></td></tr>
-          <tr><td data-label="Agent">OpenCode · Kilo Code</td><td data-label="Install method">plugin template</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">opencode</code> / <code class="inline">kilo</code></td></tr>
-          <tr><td data-label="Agent">Pi Coding Agent</td><td data-label="Install method">programmatic hook (extension)</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">&mdash;</td><td data-label="Attribution"><code class="inline">pi</code></td></tr>
-          <tr><td data-label="Agent">Factory Droid</td><td data-label="Install method">programmatic hook</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">droid</code></td></tr>
-          <tr><td data-label="Agent">Antigravity IDE · Antigravity CLI (<code class="inline">agy</code>)</td><td data-label="Install method">rules file (<a href="https://github.com/dPeluChe/trs/blob/main/docs/development/antigravity-hooks-research.md">why</a>)</td><td data-label="Input hook" class="mark">&mdash;</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">antigravity</code> (env fallback)</td></tr>
-          <tr><td data-label="Agent">Codex CLI</td><td data-label="Install method">programmatic hook (codex-cli ≥ 0.134) · rules fallback</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">codex</code> (fallback <code class="inline">(untagged)</code>)</td></tr>
-          <tr><td data-label="Agent">Devin Desktop <span class="muted">(ex-Windsurf)</span></td><td data-label="Install method">rules file only</td><td data-label="Input hook" class="mark">&mdash;</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">(untagged)</code></td></tr>
-          <tr><td data-label="Agent">Devin CLI</td><td data-label="Install method">programmatic hook</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">&mdash;</td><td data-label="Attribution"><code class="inline">devin-cli</code></td></tr>
-          <tr><td data-label="Agent">VS Code Copilot / Copilot CLI</td><td data-label="Install method">programmatic hook</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution"><code class="inline">vscode</code> / <code class="inline">copilot-cli</code></td></tr>
-          <tr><td data-label="Agent">OpenClaw · Hermes</td><td data-label="Install method">plugin template</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">&mdash;</td><td data-label="Attribution"><code class="inline">openclaw</code> / <code class="inline">hermes</code></td></tr>
-          <tr><td data-label="Agent">Trae · Mistral Vibe</td><td data-label="Install method">programmatic hook (unverified)</td><td data-label="Input hook" class="mark">✓</td><td data-label="Output-saver" class="mark">&mdash;</td><td data-label="Attribution"><code class="inline">trae</code> / <code class="inline">vibe</code></td></tr>
-          <tr><td data-label="Agent">Grok Build · Kiro</td><td data-label="Install method">output-saver only</td><td data-label="Input hook" class="mark">&mdash;</td><td data-label="Output-saver" class="mark">✓</td><td data-label="Attribution">&mdash;</td></tr>
-          <tr><td data-label="Agent">Zed (Agent Panel)</td><td data-label="Install method">rules file only (<code class="inline">AGENTS.md</code>)</td><td data-label="Input hook" class="mark">&mdash;</td><td data-label="Output-saver" class="mark">&mdash;</td><td data-label="Attribution"><code class="inline">(untagged)</code>; ACP external agents show their own label</td></tr>
+        <tbody role="rowgroup">
+          <tr role="row"><td role="cell" data-label="Agent">Claude Code · Gemini · Cursor</td><td role="cell" data-label="Install method">programmatic hook</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">claude</code> / <code class="inline">gemini</code> / <code class="inline">cursor</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">OpenCode · Kilo Code</td><td role="cell" data-label="Install method">plugin template</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">opencode</code> / <code class="inline">kilo</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">Pi Coding Agent</td><td role="cell" data-label="Install method">programmatic hook (extension)</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">pi</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">Factory Droid</td><td role="cell" data-label="Install method">programmatic hook</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">droid</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">Antigravity IDE · Antigravity CLI (<code class="inline">agy</code>)</td><td role="cell" data-label="Install method">rules file (<a href="https://github.com/dPeluChe/trs/blob/main/docs/development/antigravity-hooks-research.md">why</a>)</td><td role="cell" data-label="Input hook" class="mark">&mdash;</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">antigravity</code> (env fallback)</td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">Codex CLI</td><td role="cell" data-label="Install method">programmatic hook (codex-cli ≥ 0.134) · rules fallback</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">codex</code> (fallback <code class="inline">(untagged)</code>)</td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">Devin Desktop <span class="muted">(ex-Windsurf)</span></td><td role="cell" data-label="Install method">rules file only</td><td role="cell" data-label="Input hook" class="mark">&mdash;</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">(untagged)</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">Devin CLI</td><td role="cell" data-label="Install method">programmatic hook</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">devin-cli</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">VS Code Copilot / Copilot CLI</td><td role="cell" data-label="Install method">programmatic hook</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">vscode</code> / <code class="inline">copilot-cli</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">OpenClaw · Hermes</td><td role="cell" data-label="Install method">plugin template</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">openclaw</code> / <code class="inline">hermes</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">Trae · Mistral Vibe</td><td role="cell" data-label="Install method">programmatic hook (unverified)</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">trae</code> / <code class="inline">vibe</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">Grok Build · Kiro</td><td role="cell" data-label="Install method">output-saver only</td><td role="cell" data-label="Input hook" class="mark">&mdash;</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution">&mdash;</td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">Zed (Agent Panel)</td><td role="cell" data-label="Install method">rules file only (<code class="inline">AGENTS.md</code>)</td><td role="cell" data-label="Input hook" class="mark">&mdash;</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">(untagged)</code>; ACP external agents show their own label</td></tr>
         </tbody>
       </table>
     </div>
-    <p style="margin-top: 16px; color: var(--text-muted); font-size: 14px;">
+    <p class="note">
       Full matrix + caveats + per-agent config paths:
-      <a href="https://github.com/dPeluChe/trs/blob/main/docs/support/agents.md" style="color: var(--accent);">docs/support/agents.md</a>.
+      <a href="https://github.com/dPeluChe/trs/blob/main/docs/support/agents.md">docs/support/agents.md</a>.
     </p>
     <!-- STAGED, not published: enable once Exegol ships the `trs ingest` fix (and
          the savings view, or drop its last sentence). Same text in README.md and
          README.es.md; see docs/roadmap/TASK_TODO.md "Exegol".
-    <p style="margin-top: 8px; color: var(--text-muted); font-size: 14px;">
+    <p class="note">
       Running several agents at once?
-      <a href="https://github.com/dPeluChe/exegol" style="color: var(--accent);">Exegol</a>,
+      <a href="https://github.com/dPeluChe/exegol">Exegol</a>,
       our desktop app, puts Claude Code, Codex, Gemini, OpenCode and more side by
       side in one window. trs works inside each of its terminals, and Exegol shows
       how much each agent saved.
@@ -945,9 +965,9 @@
       <div><dt>Chain-aware</dt><dd><code class="inline">cd X &amp;&amp; cargo test</code> wraps each rewritable segment. Pipes and semicolons pass through untouched.</dd></div>
       <div><dt>Env-prefix preservation</dt><dd><code class="inline">RUSTFLAGS=x cargo build</code> keeps the leading assignment, so it still reaches cargo after the rewrite.</dd></div>
     </dl>
-    <p style="margin-top: 16px; color: var(--text-muted); font-size: 14px;">
+    <p class="note">
       Full command reference with subcommands and examples:
-      <a href="https://github.com/dPeluChe/trs/blob/main/docs/support/commands.md" style="color: var(--accent);">docs/support/commands.md</a>.
+      <a href="https://github.com/dPeluChe/trs/blob/main/docs/support/commands.md">docs/support/commands.md</a>.
     </p>
   </div>
 </section>
@@ -958,8 +978,8 @@
     <h2>Why we built trs</h2>
     <p class="section-intro">Short origin note, for the curious. Click to expand.</p>
 
-    <details class="origin-block" style="cursor: pointer;">
-      <summary style="font-weight: 600; padding: 8px 0; list-style: none;">Read the backstory &rarr;</summary>
+    <details class="origin-block">
+      <summary>Read the backstory &rarr;</summary>
       <p>
         Token pricing kept climbing. AI coding sessions were burning tens
         of thousands of tokens just rendering
@@ -971,7 +991,7 @@
       </p>
       <p>
         Along the way we came across
-        <a href="https://github.com/rtk-ai/rtk" style="color: var(--accent);">rtk</a>
+        <a href="https://github.com/rtk-ai/rtk">rtk</a>
         (Rust Token Killer). By then our tools had been evolving on
         their own, so we faced the honest choice: migrate to rtk and
         drop what we'd built, or continue and publish our own take.
@@ -1010,7 +1030,7 @@
           <div class="arrow">→</div>
           <div class="savings">&minus;81%</div>
         </div>
-        <div class="compare-header" style="padding-top: 0;">
+        <div class="compare-header">
           <div class="metric"><div class="num">493 B</div><div class="label">~123 tokens raw</div></div>
           <div class="arrow">vs</div>
           <div class="metric"><div class="num">93 B</div><div class="label">~23 tokens trs</div></div>
@@ -1047,7 +1067,7 @@ untracked (1):
           <div class="arrow">→</div>
           <div class="savings">&minus;99%</div>
         </div>
-        <div class="compare-header" style="padding-top: 0;">
+        <div class="compare-header">
           <div class="metric"><div class="num">164 KB</div><div class="label">~41k tokens raw</div></div>
           <div class="arrow">vs</div>
           <div class="metric"><div class="num">127 B</div><div class="label">~32 tokens trs</div></div>
@@ -1075,7 +1095,7 @@ test result: ok. 2548 passed; 0 failed
           <div class="arrow">→</div>
           <div class="savings">&minus;93%</div>
         </div>
-        <div class="compare-header" style="padding-top: 0;">
+        <div class="compare-header">
           <div class="metric"><div class="num">56.5 KB</div><div class="label">~14.1k tokens raw</div></div>
           <div class="arrow">vs</div>
           <div class="metric"><div class="num">4.0 KB</div><div class="label">~1.0k tokens trs</div></div>
@@ -1107,7 +1127,7 @@ src/cache.rs (26):
           <div class="arrow">→</div>
           <div class="savings">&minus;71%</div>
         </div>
-        <div class="compare-header" style="padding-top: 0;">
+        <div class="compare-header">
           <div class="metric"><div class="num">7.9 KB</div><div class="label">~2.0k tokens raw</div></div>
           <div class="arrow">vs</div>
           <div class="metric"><div class="num">2.3 KB</div><div class="label">~578 tokens trs</div></div>
@@ -1133,7 +1153,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
 
     </div>
 
-    <p class="install-note" style="margin-top: 24px;">
+    <p class="install-note sample-note">
       Sample outputs are real runs (clippy on a six-file demo crate with 156 warnings, the others on this repo); your repo and commands will vary.
       Want to reproduce or compare with other tools? See the internal
       calibration lab in
@@ -1145,7 +1165,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
 <!-- Project digest, dedicated -->
 <section id="digest">
   <div class="container">
-    <h2>Project digest <span style="color: var(--text-muted); font-weight: 400; font-size: 18px;">&middot; <code class="inline">trs ingest</code></span></h2>
+    <h2>Project digest <span class="h2-sub">&middot; <code class="inline">trs ingest</code></span></h2>
     <p class="section-intro">
       Turns any codebase into an LLM-ready markdown digest: structure, key
       files, dependency graph, and compressed signatures.
@@ -1209,12 +1229,12 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
         pipelines: anyone can call it and get a cacheable artifact.
       </div>
 
-      <div class="digest-code"><span class="prompt">$</span> <span class="cmd">trs ingest --budget 128k</span>           <span class="comment"># fit to token budget</span>
-<span class="prompt">$</span> <span class="cmd">trs ingest --deps</span>                    <span class="comment"># dependency graph only (no file content)</span>
-<span class="prompt">$</span> <span class="cmd">trs ingest --since-last</span>              <span class="comment"># diff-mode from last ingest</span>
-<span class="prompt">$</span> <span class="cmd">trs ingest --fresh</span>                   <span class="comment"># reuse cached digest if HEAD unchanged</span>
-<span class="prompt">$</span> <span class="cmd">trs ingest --list</span>                    <span class="comment"># show stored digests with stale markers</span>
-<span class="prompt">$</span> <span class="cmd">trs ingest -o ~/ctx.md</span>               <span class="comment"># path on stdout, no shadow save</span></div>
+      <div class="digest-code"><span class="prompt">$</span> <span class="cmd">trs ingest --budget 128k</span>  <span class="comment"># fit to token budget</span>
+<span class="prompt">$</span> <span class="cmd">trs ingest --deps</span>         <span class="comment"># dependency graph only (no file content)</span>
+<span class="prompt">$</span> <span class="cmd">trs ingest --since-last</span>   <span class="comment"># diff-mode from last ingest</span>
+<span class="prompt">$</span> <span class="cmd">trs ingest --fresh</span>        <span class="comment"># reuse cached digest if HEAD unchanged</span>
+<span class="prompt">$</span> <span class="cmd">trs ingest --list</span>         <span class="comment"># show stored digests with stale markers</span>
+<span class="prompt">$</span> <span class="cmd">trs ingest -o ~/ctx.md</span>    <span class="comment"># path on stdout, no shadow save</span></div>
 
       <div class="digest-features">
         <div class="digest-feature">
@@ -1243,7 +1263,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
         </div>
         <div class="digest-feature">
           <div class="digest-feature-title">Live example</div>
-          <div class="digest-feature-desc">trs ingests itself at <a href="https://github.com/dPeluChe/trs/blob/main/docs/development/codebase-digest.md" style="color: var(--accent);">docs/development/codebase-digest.md</a>: ~42k tokens covering the whole repo.</div>
+          <div class="digest-feature-desc">trs ingests itself at <a href="https://github.com/dPeluChe/trs/blob/main/docs/development/codebase-digest.md">docs/development/codebase-digest.md</a>: ~42k tokens covering the whole repo.</div>
         </div>
       </div>
     </div>
@@ -1251,7 +1271,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
 </section>
 
 <!-- CTA before the reference table -->
-<section style="padding-bottom: 0;">
+<section class="flush-bottom">
   <div class="container">
     <div class="cta-banner">
       <div class="cta-text">
@@ -1266,7 +1286,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
 </section>
 
 <!-- Compression reference (low-key, lab-style) -->
-<section style="padding-top: 24px;">
+<section class="flush-top">
   <div class="container">
     <h2>Compression reference</h2>
     <p class="section-intro">
@@ -1283,23 +1303,23 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
     </p>
 
     <div class="table-wrap">
-      <table class="stack">
-        <thead>
-          <tr><th>Command</th><th>Raw tokens</th><th>trs tokens</th><th>Cut</th><th>Anchors kept</th><th>What stays</th></tr>
+      <table class="stack" role="table">
+        <thead role="rowgroup">
+          <tr role="row"><th role="columnheader">Command</th><th role="columnheader">Raw tokens</th><th role="columnheader">trs tokens</th><th role="columnheader">Cut</th><th role="columnheader">Anchors kept</th><th role="columnheader">What stays</th></tr>
         </thead>
-        <tbody>
-          <tr><td data-label="Command"><code>git log -20</code></td><td data-label="Raw tokens">5,390</td><td data-label="trs tokens">1,363</td><td data-label="Cut" class="winner">75%</td><td data-label="Anchors kept">63%</td><td data-label="What stays">subject, why, squash index; rest via <code>git show</code></td></tr>
-          <tr><td data-label="Command"><code>git diff HEAD~5</code></td><td data-label="Raw tokens">12,687</td><td data-label="trs tokens">7,928</td><td data-label="Cut" class="winner">38%</td><td data-label="Anchors kept">54%</td><td data-label="What stays">hunks from every file, code first; cuts are marked and the full diff saved</td></tr>
-          <tr><td data-label="Command"><code>find src -name '*.rs'</code></td><td data-label="Raw tokens">2,195</td><td data-label="trs tokens">338</td><td data-label="Cut" class="winner">85%</td><td data-label="Anchors kept">44%</td><td data-label="What stays">grouped by directory; full list saved</td></tr>
-          <tr><td data-label="Command"><code>ls -la src</code></td><td data-label="Raw tokens">3,001</td><td data-label="trs tokens">1,051</td><td data-label="Cut" class="winner">65%</td><td data-label="Anchors kept">100%</td><td data-label="What stays"></td></tr>
-          <tr><td data-label="Command"><code>cargo test</code> (2 failing)<code></code></td><td data-label="Raw tokens">829</td><td data-label="trs tokens">197</td><td data-label="Cut" class="winner">76%</td><td data-label="Anchors kept">56%</td><td data-label="What stays">each failure: location, message, left/right</td></tr>
-          <tr><td data-label="Command"><code>pytest</code> (2 failing)<code></code></td><td data-label="Raw tokens">372</td><td data-label="trs tokens">122</td><td data-label="Cut" class="winner">67%</td><td data-label="Anchors kept">58%</td><td data-label="What stays">names, <code>E</code> lines, <code>file.py:N</code></td></tr>
-          <tr><td data-label="Command"><code>bun test</code> (2 failing)<code></code></td><td data-label="Raw tokens">548</td><td data-label="trs tokens">249</td><td data-label="Cut" class="winner">55%</td><td data-label="Anchors kept">70%</td><td data-label="What stays">expected vs received, location</td></tr>
-          <tr><td data-label="Command"><code>gh run list</code></td><td data-label="Raw tokens">450</td><td data-label="trs tokens">298</td><td data-label="Cut" class="winner">34%</td><td data-label="Anchors kept">0%</td><td data-label="What stays">run id, title, workflow, branch, duration</td></tr>
-          <tr><td data-label="Command"><code>grep -rn -C2</code></td><td data-label="Raw tokens">1,945</td><td data-label="trs tokens">1,508</td><td data-label="Cut" class="winner">22%</td><td data-label="Anchors kept">100%</td><td data-label="What stays">every match and every context line</td></tr>
-          <tr><td data-label="Command"><code>gh pr view</code></td><td data-label="Raw tokens">922</td><td data-label="trs tokens">881</td><td data-label="Cut" class="winner">4%</td><td data-label="Anchors kept">100%</td><td data-label="What stays">the whole PR body</td></tr>
-          <tr><td data-label="Command"><code>ps aux</code></td><td data-label="Raw tokens">123,367</td><td data-label="trs tokens">886</td><td data-label="Cut" class="winner">99%</td><td data-label="Anchors kept">0%</td><td data-label="What stays">top processes; full list saved, path printed</td></tr>
-          <tr><td data-label="Command"><code>git show rev:file</code></td><td data-label="Raw tokens">1,692</td><td data-label="trs tokens">1,692</td><td data-label="Cut" class="winner">0%</td><td data-label="Anchors kept">100%</td><td data-label="What stays">verbatim: it is a file</td></tr>
+        <tbody role="rowgroup">
+          <tr role="row"><td role="cell" data-label="Command"><code>git log -20</code></td><td role="cell" data-label="Raw tokens">5,390</td><td role="cell" data-label="trs tokens">1,363</td><td role="cell" data-label="Cut" class="winner">75%</td><td role="cell" data-label="Anchors kept">63%</td><td role="cell" data-label="What stays">subject, why, squash index; rest via <code>git show</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>git diff HEAD~5</code></td><td role="cell" data-label="Raw tokens">12,687</td><td role="cell" data-label="trs tokens">7,928</td><td role="cell" data-label="Cut" class="winner">38%</td><td role="cell" data-label="Anchors kept">54%</td><td role="cell" data-label="What stays">hunks from every file, code first; cuts are marked and the full diff saved</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>find src -name '*.rs'</code></td><td role="cell" data-label="Raw tokens">2,195</td><td role="cell" data-label="trs tokens">338</td><td role="cell" data-label="Cut" class="winner">85%</td><td role="cell" data-label="Anchors kept">44%</td><td role="cell" data-label="What stays">grouped by directory; full list saved</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>ls -la src</code></td><td role="cell" data-label="Raw tokens">3,001</td><td role="cell" data-label="trs tokens">1,051</td><td role="cell" data-label="Cut" class="winner">65%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays"></td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>cargo test</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">829</td><td role="cell" data-label="trs tokens">197</td><td role="cell" data-label="Cut" class="winner">76%</td><td role="cell" data-label="Anchors kept">56%</td><td role="cell" data-label="What stays">each failure: location, message, left/right</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>pytest</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">372</td><td role="cell" data-label="trs tokens">122</td><td role="cell" data-label="Cut" class="winner">67%</td><td role="cell" data-label="Anchors kept">58%</td><td role="cell" data-label="What stays">names, <code>E</code> lines, <code>file.py:N</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>bun test</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">548</td><td role="cell" data-label="trs tokens">249</td><td role="cell" data-label="Cut" class="winner">55%</td><td role="cell" data-label="Anchors kept">70%</td><td role="cell" data-label="What stays">expected vs received, location</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>gh run list</code></td><td role="cell" data-label="Raw tokens">450</td><td role="cell" data-label="trs tokens">298</td><td role="cell" data-label="Cut" class="winner">34%</td><td role="cell" data-label="Anchors kept">0%</td><td role="cell" data-label="What stays">run id, title, workflow, branch, duration</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>grep -rn -C2</code></td><td role="cell" data-label="Raw tokens">1,945</td><td role="cell" data-label="trs tokens">1,508</td><td role="cell" data-label="Cut" class="winner">22%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">every match and every context line</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>gh pr view</code></td><td role="cell" data-label="Raw tokens">922</td><td role="cell" data-label="trs tokens">881</td><td role="cell" data-label="Cut" class="winner">4%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">the whole PR body</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>ps aux</code></td><td role="cell" data-label="Raw tokens">123,367</td><td role="cell" data-label="trs tokens">886</td><td role="cell" data-label="Cut" class="winner">99%</td><td role="cell" data-label="Anchors kept">0%</td><td role="cell" data-label="What stays">top processes; full list saved, path printed</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>git show rev:file</code></td><td role="cell" data-label="Raw tokens">1,692</td><td role="cell" data-label="trs tokens">1,692</td><td role="cell" data-label="Cut" class="winner">0%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">verbatim: it is a file</td></tr>
         </tbody>
       </table>
     </div>
@@ -1310,7 +1330,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
 <!-- Output saver, symmetric to the input hook -->
 <section id="output-saver">
   <div class="container">
-    <h2>Output saver <span style="color: var(--text-muted); font-weight: 400; font-size: 18px;">&middot; <code class="inline">trs output-saver</code></span></h2>
+    <h2>Output saver <span class="h2-sub">&middot; <code class="inline">trs output-saver</code></span></h2>
     <p class="section-intro">
       <code class="inline">trs rewrite</code> compresses what agents
       <em>see</em>. <code class="inline">trs output-saver</code> closes
@@ -1320,23 +1340,39 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
       pre-registered tests no longer block beat one line.
     </p>
 
-    <div class="features-grid" style="margin-top: 24px;">
-      <div class="feature">
-        <div class="feature-title">Fourteen agents covered</div>
-        <div class="feature-desc">Claude Code, Gemini, Cursor, OpenCode, Kilo, Droid, Codex, VS Code Copilot / Copilot CLI, Devin Desktop (ex-Windsurf), Antigravity IDE and Antigravity CLI, Grok Build, Kiro and OpenClaw. Pi, Devin CLI, Hermes, Trae, Mistral Vibe and Zed are not wired yet. The Antigravity pair (IDE + <code>agy</code>) is rules-only: Antigravity's <code>agy</code> 1.0.1 does not expose user-configurable PreTool hooks (<a href="https://github.com/dPeluChe/trs/blob/main/docs/development/antigravity-hooks-research.md">research</a>).</div>
+    <div class="split">
+      <div class="feature lead">
+        <div class="feature-title">What it installs</div>
+        <pre class="rules-block">## Output saver: keep replies cheap
+
+Answer concisely.
+
+Never invent file paths, function names, or API fields. If unknown, say
+&quot;UNKNOWN&quot; or return null.
+
+## Code authoring
+
+These apply when you write code, not just when you reply in chat.
+
+- Comments: none by default. If one is truly needed, write a terse WHY-only
+  note (not a walkthrough), at most 3 lines, ~200 characters. Never
+  paragraph docstrings or restate the code. A longer logic explanation goes
+  to docs/ with a one-line pointer in the comment.
+  - BAD: 8 lines narrating the algorithm step by step.
+  - GOOD: `// OCC retry: Convex aborts concurrent writes; 3 attempts fit real load`
+
+User instructions always override these rules.</pre>
+        <div class="feature-desc">The whole block, as <code>trs output-saver --print</code> shows it.</div>
       </div>
-      <div class="feature">
-        <div class="feature-title">Check-first by default</div>
-        <div class="feature-desc">Dry-run scan shows exactly what would change. <code>--install</code> to write, <code>trs uninstall --output-saver</code> to remove cleanly across every agent.</div>
-      </div>
-      <div class="feature">
-        <div class="feature-title">Idempotent merge</div>
-        <div class="feature-desc">Sentinel-wrapped block. Re-running <code>--install</code> updates in place; your other rules stay untouched.</div>
-      </div>
+      <dl class="rows rows-stacked">
+        <div><dt>14 agents</dt><dd>Claude Code, Gemini, Cursor, OpenCode, Kilo, Droid, Codex, VS Code Copilot / Copilot CLI, Devin Desktop, Antigravity IDE and CLI, Grok Build, Kiro and OpenClaw. Not wired yet: Pi, Devin CLI, Hermes, Trae, Mistral Vibe and Zed.</dd></div>
+        <div><dt>Check-first by default</dt><dd>A dry-run scan shows exactly what would change. <code>--install</code> writes it; <code>trs uninstall --output-saver</code> removes it from every agent.</dd></div>
+        <div><dt>Idempotent merge</dt><dd>The block sits between sentinels. Re-running <code>--install</code> updates it in place; your other rules stay untouched.</dd></div>
+      </dl>
     </div>
-    <p style="margin-top: 16px; color: var(--text-muted); font-size: 14px;">
+    <p class="note">
       Full reference:
-      <a href="https://github.com/dPeluChe/trs/blob/main/docs/features/output-saver.md" style="color: var(--accent);">docs/features/output-saver.md</a>.
+      <a href="https://github.com/dPeluChe/trs/blob/main/docs/features/output-saver.md">docs/features/output-saver.md</a>.
     </p>
   </div>
 </section>
@@ -1345,10 +1381,14 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
 <section>
   <div class="container">
     <h2>More features</h2>
-    <div class="features-grid">
-      <div class="feature">
+    <div class="features-lead">
+      <div class="feature lead">
         <div class="feature-title">Token savings dashboard</div>
-        <div class="feature-desc"><code>trs stats</code> shows cumulative compression, tokens saved per day, top commands. <code>trs stats --by-agent</code> breaks totals down by agent. <code>-n N</code> adjusts row counts. JSON output for dashboards.</div>
+        <div class="feature-desc">Every command trs runs is logged locally, so you can see what it saved and for whom.</div>
+        <pre class="rules-block"><span class="prompt">$</span> trs stats                 <span class="comment"># totals, saved per day, top commands</span>
+<span class="prompt">$</span> trs stats --by-agent      <span class="comment"># the same, split by agent</span>
+<span class="prompt">$</span> trs stats --by-command    <span class="comment"># grouped by command family</span>
+<span class="prompt">$</span> trs stats --json          <span class="comment"># for your own dashboard</span></pre>
       </div>
       <div class="feature">
         <div class="feature-title">Docs auditor</div>
@@ -1389,14 +1429,14 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
 
 <footer>
   <div class="container">
-    <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; opacity: 0.9;">
-      <a href="https://github.com/dPeluChe/trs/actions"><img style="height: 18px;" src="https://github.com/dPeluChe/trs/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-      <a href="https://github.com/dPeluChe/trs/releases"><img style="height: 18px;" src="https://img.shields.io/github/v/release/dPeluChe/trs" alt="Release"></a>
-      <a href="https://www.npmjs.com/package/@dpeluche/trs"><img style="height: 18px;" src="https://img.shields.io/npm/v/@dpeluche/trs" alt="npm"></a>
-      <a href="https://github.com/dPeluChe/trs/blob/main/LICENSE"><img style="height: 18px;" src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License"></a>
+    <div class="badges">
+      <a href="https://github.com/dPeluChe/trs/actions"><img loading="lazy" height="18" src="https://github.com/dPeluChe/trs/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+      <a href="https://github.com/dPeluChe/trs/releases"><img loading="lazy" height="18" src="https://img.shields.io/github/v/release/dPeluChe/trs" alt="Release"></a>
+      <a href="https://www.npmjs.com/package/@dpeluche/trs"><img loading="lazy" height="18" src="https://img.shields.io/npm/v/@dpeluche/trs" alt="npm"></a>
+      <a href="https://github.com/dPeluChe/trs/blob/main/LICENSE"><img loading="lazy" height="18" src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License"></a>
     </div>
     <p>Built with Rust &amp; caffeine by <a href="https://dpeluche.dev">Antonio Martínez</a> &middot; Used by the <a href="https://www.iteris.tech">ITERIS team</a> &middot; <a href="https://github.com/dPeluChe/trs">GitHub</a> &middot; <a href="https://github.com/dPeluChe/trs/tree/main/docs/development/benchmarks">benchmarks lab</a> &middot; MIT License</p>
-    <p class="muted" style="margin-top: 8px; font-size: 13px;">trs: Token-Reducing Shell &middot; a wink to TARS, the only companion that speaks compactly.</p>
+    <p class="muted footer-note">trs: Token-Reducing Shell &middot; a wink to TARS, the only companion that speaks compactly.</p>
   </div>
 </footer>
 
