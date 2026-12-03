@@ -20,7 +20,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="trs (Token-Reducing Shell)">
   <meta property="og:title" content="trs: Terminal compression for AI agents">
-  <meta property="og:description" content="Rust CLI that cuts up to 60% of the tokens AI agents spend on terminal output. Single 7-10 MB binary, ~4 ms startup, zero Node overhead. Hooks for Claude Code, Gemini, Cursor, OpenCode, Kilo, Pi, Droid, Codex, VS Code Copilot, Copilot CLI, Devin CLI, OpenClaw, Hermes, Zed, Devin Desktop (ex-Windsurf), Antigravity (IDE + CLI / agy).">
+  <meta property="og:description" content="Rust CLI that cuts up to 60% of the tokens AI agents spend on terminal output. Single 7-10 MB binary, ~4 ms startup, zero Node overhead. trs init wires 18 agents, among them Claude Code, Codex, Gemini CLI, Cursor and Copilot.">
   <meta property="og:url" content="https://usetrs.dev/">
   <meta property="og:image" content="https://usetrs.dev/og-image.png">
   <meta property="og:image:alt" content="trs: Terminal compression for AI agents">
@@ -754,7 +754,7 @@
   <div class="container">
     <h2>Install</h2>
     <p class="section-intro">
-      Pick whatever fits your stack. All five methods ship the same native
+      Pick whatever fits your stack. All four methods ship the same native
       binary. The install script is fastest.
     </p>
 
@@ -867,9 +867,8 @@
     </svg>
 
     <p style="font-size: 13px;">
-      Raw command runs unchanged. Parsers only reshape what the user sees.
-      No modification of the underlying tool, no custom wrappers to
-      maintain, no context lost.
+      The command runs unchanged; trs only reshapes its output. When it
+      cuts something, it says where the full output is saved.
     </p>
   </div>
 </section>
@@ -878,7 +877,7 @@
 <section id="agents">
   <div class="container">
     <h2>Supported AI agents</h2>
-    <p class="section-intro">Eighteen agents, three install mechanisms. <code class="inline">trs init --all --global</code> wires every detected agent in one shot.</p>
+    <p class="section-intro"><code class="inline">trs init --all --global</code> wires every detected agent in one shot: eighteen agents through three install mechanisms. Grok Build and Kiro get the output-saver only.</p>
 
     <div style="overflow-x: auto; margin-top: 24px;">
       <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
@@ -978,19 +977,18 @@
         (Rust Token Killer). By then our tools had been evolving on
         their own, so we faced the honest choice: migrate to rtk and
         drop what we'd built, or continue and publish our own take.
-        We chose to continue: more options in this space means
-        a better fit for more workflows. trs kept iterating and
+        We chose to continue, and trs kept iterating and
         expanding as we learned more about where tokens actually burn.
       </p>
       <p>
-        The more we used it, the more we saw the opportunity was bigger
-        than input hooks. <code class="inline">trs output-saver</code>
+        Input hooks turned out to be only part of the job.
+        <code class="inline">trs output-saver</code>
         installs rules into each agent's global config so replies come
         back shorter. <code class="inline">trs audit-docs</code> inspects
         CLAUDE.md / AGENTS.md for the bloat that loads on every session.
         <code class="inline">trs ingest</code> compresses whole projects
         into an LLM-ready context index. Still a single static binary,
-        zero runtime deps. The story just got bigger than hooks.
+        zero runtime deps.
       </p>
     </details>
   </div>
@@ -1151,8 +1149,8 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
   <div class="container">
     <h2>Project digest <span style="color: var(--text-muted); font-weight: 400; font-size: 18px;">&middot; <code class="inline">trs ingest</code></span></h2>
     <p class="section-intro">
-      A separate superpower. Turns any codebase into an LLM-ready markdown
-      digest: structure, key files, dependency graph, and compressed signatures.
+      Turns any codebase into an LLM-ready markdown digest: structure, key
+      files, dependency graph, and compressed signatures.
     </p>
 
     <svg class="flow-svg" viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="trs ingest flow: source tree goes through trs ingest, produces LLM-ready digest plus metadata sidecar">
@@ -1345,7 +1343,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
     <div class="features-grid" style="margin-top: 24px;">
       <div class="feature">
         <div class="feature-title">Fourteen agents covered</div>
-        <div class="feature-desc">Claude Code, Gemini, Cursor, OpenCode, Kilo, Droid, Codex, VS Code Copilot / Copilot CLI, Devin Desktop (ex-Windsurf), Antigravity IDE and Antigravity CLI, Grok Build, Kiro and OpenClaw. Pi, Devin CLI, Hermes and Zed are not wired yet. The Antigravity pair (IDE + <code>agy</code>) is rules-only: Antigravity's <code>agy</code> 1.0.1 does not expose user-configurable PreTool hooks (<a href="https://github.com/dPeluChe/trs/blob/main/docs/development/antigravity-hooks-research.md">research</a>).</div>
+        <div class="feature-desc">Claude Code, Gemini, Cursor, OpenCode, Kilo, Droid, Codex, VS Code Copilot / Copilot CLI, Devin Desktop (ex-Windsurf), Antigravity IDE and Antigravity CLI, Grok Build, Kiro and OpenClaw. Pi, Devin CLI, Hermes, Trae, Mistral Vibe and Zed are not wired yet. The Antigravity pair (IDE + <code>agy</code>) is rules-only: Antigravity's <code>agy</code> 1.0.1 does not expose user-configurable PreTool hooks (<a href="https://github.com/dPeluChe/trs/blob/main/docs/development/antigravity-hooks-research.md">research</a>).</div>
       </div>
       <div class="feature">
         <div class="feature-title">Check-first by default</div>

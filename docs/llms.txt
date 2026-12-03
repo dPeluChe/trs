@@ -1,13 +1,13 @@
 # trs: Token-Reducing Shell
 
 > trs is a CLI proxy that compresses terminal output for AI coding agents: up to 60% fewer tokens on real agent commands, and what it leaves out it says where to find.
-> Install once, run `trs init` to wire it to your agent, and every shell command gets automatically summarized.
+> Install once, run `trs init` to wire it to your agent, and the commands it runs come back compressed (pipes and commands whose exact bytes matter pass through untouched).
 > Supports Claude Code, Gemini CLI, Cursor, OpenCode, Kilo Code, Codex CLI, VS Code Copilot, Copilot CLI, Devin Desktop (ex-Windsurf), and more. Single native binary, zero runtime deps.
 
 ## Getting started
 
 - [Install trs](https://usetrs.dev/support/install.md): curl|sh, PowerShell, npm, or prebuilt binary
-- [Supported agents](https://usetrs.dev/support/agents.md): Claude Code, Gemini CLI, Cursor, OpenCode, Kilo Code, Pi Coding Agent, Factory Droid, Antigravity IDE, Antigravity CLI (`agy`), Codex CLI, Devin Desktop (ex-Windsurf), Devin CLI (`devin-cli`), VS Code Copilot and Copilot CLI (`vscode`), OpenClaw, Hermes (`hermes-agent`), Zed (Agent Panel, rules-only via `AGENTS.md`)
+- [Supported agents](https://usetrs.dev/support/agents.md): Claude Code, Gemini CLI, Cursor, OpenCode, Kilo Code, Pi Coding Agent, Factory Droid, Antigravity IDE, Antigravity CLI (`agy`), Codex CLI, Devin Desktop (ex-Windsurf), Devin CLI (`devin-cli`), VS Code Copilot and Copilot CLI (`vscode`), OpenClaw, Hermes (`hermes-agent`), Trae, Mistral Vibe, Zed (Agent Panel, rules-only via `AGENTS.md`); plus Grok Build and Kiro for the output-saver only
 - [Supported commands](https://usetrs.dev/support/commands.md): git, cargo, npm/pnpm/bun/yarn, Python tools, curl, docker, gh CLI, and more
 
 ## Features
