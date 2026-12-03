@@ -1,7 +1,6 @@
 # trs: Token-Reducing Shell
 
-Transform noisy terminal output into compact, structured signal.
-A CLI toolkit for developers, automation pipelines, and AI agents.
+Token-reducing shell for AI agents: compact output from the terminal commands they run.
 
 **Up to 60% fewer tokens on real agent commands.** What it leaves out, it says where to find.
 
