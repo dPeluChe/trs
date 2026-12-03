@@ -135,7 +135,7 @@ pub(crate) const TOOLS: &[AiToolSpec] = &[
         cli_name: "codex",
         aliases: &["codex"],
         display: "Codex",
-        target_label: "rules → AGENTS.md (Codex hooks don't support rewrite)",
+        target_label: "hooks → ~/.codex/hooks.json (before 0.134: rules → AGENTS.md)",
     },
     AiToolSpec {
         variant: AiTool::OpenCode,
