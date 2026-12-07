@@ -187,6 +187,14 @@ validate via `trs stats --history` from a real terminal.
   calls per session, wasted ~4ms subprocess each. Fixed in `e797d8a`.
 - Cursor matchers are case-sensitive. `"Shell"` is the Shell tool's exact
   name; `"shell"` doesn't match.
+- The agent runs commands in a sandbox that writes only inside the
+  workspace (Cursor 3.33 / Grok Build desktop, seen 2026-12-07). trs still
+  rewrote and compressed, but every history write failed silently, so the
+  runs never reached `trs stats`. `trs init cursor --global` adds the trs dir
+  to `additionalReadwritePaths` in `~/.cursor/sandbox.json` (per-user file,
+  read by the desktop app and `cursor-agent`; lists merge with the per-repo
+  file); `trs uninstall cursor` removes it. Inside the sandbox
+  (`CURSOR_SANDBOX` set) `trs doctor` names the sandbox as the cause.
 
 ### Factory Droid
 

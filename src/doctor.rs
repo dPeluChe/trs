@@ -128,6 +128,7 @@ pub(crate) fn run_checks() -> Vec<Check> {
         check_rules_blocks(),
         check_agent_docs_health(),
     ];
+    checks.extend(crate::cursor_sandbox::check());
     checks.extend(check_script_plugins());
     checks.extend(check_host_plugins());
     checks

@@ -443,6 +443,11 @@ pub(crate) fn check_history_writable() -> Check {
                 Check::pass("history", "history writable (no history yet)")
             }
         }
+        Err(e) if crate::cursor_sandbox::inside_sandbox() => Check::fail(
+            "history",
+            format!("Cursor's agent sandbox blocks ~/.trs/: {}", e),
+        )
+        .with_hint("trs init cursor --global (adds the trs dir to ~/.cursor/sandbox.json)"),
         Err(e) => Check::fail("history", format!("~/.trs/ not writable: {}", e))
             .with_hint("check permissions on ~/.trs/"),
     }

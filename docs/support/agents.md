@@ -88,6 +88,11 @@ install scope.
 - **Why `preToolUse`:** it's the only Cursor hook that can rewrite the
   command (via the `updated_input` field); `beforeShellExecution` can
   only allow/deny, not modify.
+- **Sandbox:** the agent runs commands in a sandbox that can only write
+  inside the project, which kept trs from logging its runs. `trs init cursor
+  --global` lets the sandbox write `~/.trs` through `~/.cursor/sandbox.json`
+  (your other entries stay), and `trs doctor` warns when that entry is
+  missing.
 
 ### OpenCode
 
