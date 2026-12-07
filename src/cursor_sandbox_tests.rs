@@ -63,3 +63,32 @@ fn dry_run_writes_nothing() {
     assert!(msg.starts_with("would"));
     assert!(!sandbox_file(h.path()).exists());
 }
+
+#[test]
+fn a_trailing_slash_counts_as_the_same_dir() {
+    let h = tempfile::tempdir().unwrap();
+    fs::create_dir_all(h.path().join(".cursor")).unwrap();
+    fs::write(
+        sandbox_file(h.path()),
+        r#"{"additionalReadwritePaths":["/home/me/.trs/"]}"#,
+    )
+    .unwrap();
+    assert!(allow_trs_dir(h.path(), DIR, false).unwrap().is_none());
+    assert!(remove_trs_dir(h.path(), DIR, false).unwrap().is_some());
+    assert!(!sandbox_file(h.path()).exists());
+}
+
+#[test]
+fn entries_that_are_not_strings_survive() {
+    let h = tempfile::tempdir().unwrap();
+    fs::create_dir_all(h.path().join(".cursor")).unwrap();
+    fs::write(
+        sandbox_file(h.path()),
+        r#"{"additionalReadwritePaths":[42]}"#,
+    )
+    .unwrap();
+    allow_trs_dir(h.path(), DIR, false).unwrap();
+    assert_eq!(read(h.path())[KEY], serde_json::json!([42, DIR]));
+    remove_trs_dir(h.path(), DIR, false).unwrap();
+    assert_eq!(read(h.path())[KEY], serde_json::json!([42]));
+}

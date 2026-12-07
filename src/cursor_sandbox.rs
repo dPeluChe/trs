@@ -2,6 +2,7 @@
 //! only write inside the workspace, so trs compressed fine but every history
 //! write failed silently. `~/.cursor/sandbox.json` `additionalReadwritePaths`
 //! lets the sandbox write the trs dir (docs.grok.com sandbox.json reference).
+//! Verified on macOS; the Windows sandbox and its path matching are unverified.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -40,15 +41,22 @@ fn read_object(path: &Path) -> Result<Map<String, Value>, String> {
     }
 }
 
-fn paths_of(obj: &Map<String, Value>) -> Vec<String> {
+/// Every entry as written, so a value trs does not understand survives a rewrite.
+fn entries(obj: &Map<String, Value>) -> Vec<Value> {
     obj.get(KEY)
         .and_then(Value::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(|v| v.as_str().map(str::to_string))
-                .collect()
-        })
+        .cloned()
         .unwrap_or_default()
+}
+
+/// `/Users/me/.trs/` and `/Users/me/.trs` name the same dir.
+fn is_dir(v: &Value, dir: &str) -> bool {
+    let trim = |s: &str| s.trim_end_matches(['/', '\\']).to_string();
+    v.as_str().is_some_and(|p| trim(p) == trim(dir))
+}
+
+fn grants(obj: &Map<String, Value>, dir: &str) -> bool {
+    entries(obj).iter().any(|v| is_dir(v, dir))
 }
 
 fn write_object(path: &Path, obj: &Map<String, Value>) -> Result<(), String> {
@@ -66,8 +74,7 @@ pub(crate) fn allow_trs_dir(
 ) -> Result<Option<String>, String> {
     let path = sandbox_file(home);
     let mut obj = read_object(&path)?;
-    let mut paths = paths_of(&obj);
-    if paths.iter().any(|p| p == dir) {
+    if grants(&obj, dir) {
         return Ok(None);
     }
     let shown = crate::path_display::tilde(&path.to_string_lossy());
@@ -77,8 +84,9 @@ pub(crate) fn allow_trs_dir(
             dir, shown
         )));
     }
-    paths.push(dir.to_string());
-    obj.insert(KEY.to_string(), Value::from(paths));
+    let mut paths = entries(&obj);
+    paths.push(Value::from(dir));
+    obj.insert(KEY.to_string(), Value::Array(paths));
     crate::init_install::ensure_parent(&path)?;
     write_object(&path, &obj)?;
     Ok(Some(format!("sandbox can write {} ({})", dir, shown)))
@@ -107,19 +115,21 @@ pub(crate) fn remove_trs_dir(
         return Ok(None);
     }
     let mut obj = read_object(&path)?;
-    let paths = paths_of(&obj);
-    if !paths.iter().any(|p| p == dir) {
+    if !grants(&obj, dir) {
         return Ok(None);
     }
     let shown = crate::path_display::tilde(&path.to_string_lossy());
     if dry_run {
         return Ok(Some(format!("{} from {}", dir, shown)));
     }
-    let rest: Vec<String> = paths.into_iter().filter(|p| p != dir).collect();
+    let rest: Vec<Value> = entries(&obj)
+        .into_iter()
+        .filter(|v| !is_dir(v, dir))
+        .collect();
     if rest.is_empty() {
         obj.remove(KEY);
     } else {
-        obj.insert(KEY.to_string(), Value::from(rest));
+        obj.insert(KEY.to_string(), Value::Array(rest));
     }
     if obj.is_empty() {
         fs::remove_file(&path).map_err(|e| e.to_string())?;
@@ -129,20 +139,24 @@ pub(crate) fn remove_trs_dir(
     Ok(Some(format!("{} from {}", dir, shown)))
 }
 
-/// Doctor row: only when the global Cursor hook is installed.
+fn has_hook(cursor_dir: &Path) -> bool {
+    fs::read_to_string(cursor_dir.join("hooks.json"))
+        .map(|t| t.contains("trs rewrite"))
+        .unwrap_or(false)
+}
+
+/// Doctor row when a Cursor hook is installed, global or in this project: a
+/// project hook runs in the same sandbox. Either sandbox.json can grant it.
 pub(crate) fn check() -> Option<Check> {
     let home = crate::init::home_dir().ok()?;
-    let hooks = home.join(".cursor").join("hooks.json");
-    let hooked = fs::read_to_string(&hooks)
-        .map(|t| t.contains("trs rewrite"))
-        .unwrap_or(false);
-    if !hooked {
+    let project = Path::new(".cursor");
+    if !has_hook(&home.join(".cursor")) && !has_hook(project) {
         return None;
     }
     let dir = trs_dir_str()?;
-    let allowed = read_object(&sandbox_file(&home))
-        .map(|o| paths_of(&o).iter().any(|p| p == &dir))
-        .unwrap_or(false);
+    let allowed = [sandbox_file(&home), project.join("sandbox.json")]
+        .iter()
+        .any(|f| read_object(f).map(|o| grants(&o, &dir)).unwrap_or(false));
     Some(if allowed {
         Check::pass("cursor sandbox", "agent sandbox can write the trs history")
     } else {

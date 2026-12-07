@@ -6,10 +6,14 @@ use assert_cmd::Command;
 use std::path::Path;
 
 fn trs(home: &Path, args: &[&str]) -> String {
+    trs_in(home, home, args)
+}
+
+fn trs_in(home: &Path, cwd: &Path, args: &[&str]) -> String {
     let out = Command::cargo_bin("trs")
         .unwrap()
         .args(args)
-        .current_dir(home)
+        .current_dir(cwd)
         .env("HOME", home)
         .env("USERPROFILE", home)
         .env_remove("TRS_HOME")
@@ -38,4 +42,16 @@ fn init_and_uninstall_manage_the_sandbox_write_path() {
 
     trs(h, &["uninstall", "cursor", "--yes"]);
     assert!(!sandbox.exists(), "uninstall left trs in sandbox.json");
+}
+
+/// A project hook runs in the same sandbox, so doctor must flag it too.
+#[test]
+fn doctor_flags_a_project_hook_without_the_sandbox_entry() {
+    let home = tempfile::tempdir().unwrap();
+    let h = home.path();
+    let project = h.join("proj");
+    std::fs::create_dir_all(project.join(".cursor")).unwrap();
+    trs_in(h, &project, &["init", "cursor"]);
+    assert!(project.join(".cursor/hooks.json").exists());
+    assert!(trs_in(h, &project, &["doctor"]).contains("compressed but not logged"));
 }
