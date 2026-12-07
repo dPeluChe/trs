@@ -32,12 +32,17 @@ fn init_and_uninstall_manage_writable_roots() {
     std::fs::create_dir_all(h.join(".codex")).unwrap();
     let cfg = h.join(".codex/config.toml");
     std::fs::write(&cfg, "model = \"gpt-5\"\n").unwrap();
-    let dir = h.join(".trs").to_string_lossy().replace('\\', "\\\\");
+    let dir = h.join(".trs").to_string_lossy().into_owned();
 
     trs(h, &["init", "codex", "--global"]);
     let text = std::fs::read_to_string(&cfg).unwrap();
     assert!(text.contains("[sandbox_workspace_write]"), "{text}");
-    assert!(text.contains(&dir), "{text}");
+    let parsed: toml::Table = text.parse().unwrap();
+    assert_eq!(
+        parsed["sandbox_workspace_write"]["writable_roots"][0].as_str(),
+        Some(dir.as_str()),
+        "{text}"
+    );
     assert!(trs(h, &["doctor"]).contains("agent sandbox can write the trs history"));
 
     trs(h, &["uninstall", "codex", "--yes"]);
