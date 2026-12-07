@@ -568,7 +568,12 @@ table (checked 2026-12-07 against each agent's docs or shipped bundle):
 Not moved: Cursor's `CURSOR_CONFIG_DIR` covers only `cli-config.json`
 (hooks.json and sandbox.json stay in `~/.cursor`), and Antigravity has no
 var: it reads `~/.gemini/...` even when Gemini CLI moved, so those paths are
-pinned. A relative value, or one at or above `$HOME`, is ignored. Unit tests
+pinned: with `GEMINI_CLI_HOME` set, Gemini's `GEMINI.md` moves and
+Antigravity's stays in `~/.gemini` (its call sites use `home.join`, not
+`agent_home::path`). A relative value, or one at or above `$HOME`, is ignored.
+Setting a var after installing leaves the old files in the default dir;
+uninstall looks only in the current one. They are inert, since the agent
+moved too. Unit tests
 never read these vars, and CLI tests clear them with
 `support::clear_agent_homes`.
 
