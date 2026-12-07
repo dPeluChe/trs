@@ -20,16 +20,13 @@ pub(crate) const HINT: &str =
     "trs init codex --global (adds the trs dir to writable_roots in ~/.codex/config.toml)";
 
 fn config_file() -> Option<PathBuf> {
-    std::env::var_os("CODEX_HOME")
-        .map(PathBuf::from)
-        .or_else(|| crate::init::home_dir().ok().map(|h| h.join(".codex")))
-        .map(|d| d.join("config.toml"))
+    crate::rewrite_perm_codex::codex_home().map(|h| h.join("config.toml"))
 }
 
 fn read_doc(path: &Path) -> Result<DocumentMut, String> {
     let text = match fs::read_to_string(path) {
         Ok(t) => t,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) if crate::rewrite_rules::is_missing(&e) => String::new(),
         Err(e) => return Err(format!("Cannot read {}: {}", path.display(), e)),
     };
     text.parse::<DocumentMut>().map_err(|e| {
@@ -151,14 +148,17 @@ pub(crate) fn check() -> Option<Check> {
     if !crate::init::check_tool_in_scope(&AiTool::Codex, true) {
         return None;
     }
-    let user = read_doc(&config_file()?).ok()?;
+    let dir = crate::sandbox_grant::trs_dir()?;
+    let user_path = config_file()?;
+    let user = read_doc(&user_path).ok()?;
     // A repo's .codex/config.toml outranks the user file; `-p` at run time can't be seen.
     let project = std::env::current_dir()
         .ok()
-        .and_then(|d| read_doc(&d.join(".codex").join("config.toml")).ok());
+        .map(|d| d.join(".codex").join("config.toml"))
+        .filter(|p| *p != user_path)
+        .and_then(|p| read_doc(&p).ok());
     let docs: Vec<&DocumentMut> = project.iter().chain([&user]).collect();
     let key = |k: &str| docs.iter().find_map(|d| str_key(d, k));
-    let dir = crate::sandbox_grant::trs_dir()?;
     let pass = || Check::pass("codex sandbox", "agent sandbox can write the trs history");
     let profile = key("default_permissions");
     let mode = key("sandbox_mode");
@@ -176,36 +176,32 @@ pub(crate) fn check() -> Option<Check> {
             .with_hint("sandbox_mode = \"workspace-write\" in ~/.codex/config.toml, then trs init codex --global"),
         );
     }
-    if let Some(p) = profile {
-        let granted = docs.iter().any(|doc| {
-            doc.get("permissions")
-                .and_then(|t| t.get(p))
-                .and_then(|t| t.get("filesystem"))
-                .and_then(Item::as_table_like)
-                .is_some_and(|t| {
-                    t.iter().any(|(k, v)| {
-                        (same_dir(k, &dir) || same_dir(k, "~/.trs")) && v.as_str() == Some("write")
+    let (granted, hint) = match profile {
+        Some(p) => {
+            let granted = docs.iter().any(|doc| {
+                doc.get("permissions")
+                    .and_then(|t| t.get(p))
+                    .and_then(|t| t.get("filesystem"))
+                    .and_then(Item::as_table_like)
+                    .is_some_and(|t| {
+                        t.iter().any(|(k, v)| {
+                            (same_dir(k, &dir) || same_dir(k, "~/.trs"))
+                                && v.as_str() == Some("write")
+                        })
                     })
-                })
-        });
-        return Some(if granted {
-            pass()
-        } else {
-            Check::warn(
-                "codex sandbox",
-                "sandboxed Codex commands are compressed but not logged to the history",
-            )
-            .with_hint(profile_hint(p, &dir))
-        });
-    }
-    Some(if docs.iter().any(|d| grants(d, &dir)) {
+            });
+            (granted, profile_hint(p, &dir))
+        }
+        None => (docs.iter().any(|d| grants(d, &dir)), HINT.to_string()),
+    };
+    Some(if granted {
         pass()
     } else {
         Check::warn(
             "codex sandbox",
             "sandboxed Codex commands are compressed but not logged to the history",
         )
-        .with_hint(HINT)
+        .with_hint(hint)
     })
 }
 
