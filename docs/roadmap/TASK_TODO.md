@@ -309,10 +309,24 @@ tests wrote 3,276 runs into the real `~/.trs` history in a month.
   **Done:** Done on the trs side: `trs ingest --print --budget 32k` prints the digest. The rest is Exegol work.
 - [x] Exegol: show savings per agent from `trs stats --by-agent --json --days N` (#305; `--by-command --json` fixed too, each prints its own rows), and a `trs doctor` / `trs init --all --global` action.
   **Done:** Fixed the trs side in #305: `trs stats --by-agent --json` now carries a `by_agent` array. The doctor/init action is Exegol work.
-- [ ] Publish the staged Exegol line (commented out in `docs/index.html`, `README.md`, `README.es.md`) once the two items above ship; drop its last sentence if the savings view is not out yet.
-- [ ] Agents Exegol launches that trs has no hook for: Aider, Goose, Amp, Kiro, Crush (the other 8 of its 14 CLIs are covered).
+- [ ] Publish the staged Exegol line (commented out in `docs/index.html`, `README.md`, `README.es.md`); waiting on the owner's call. Checked 2026-12-07 on Exegol v0.6.0: the `trs digest` call is gone and its tests use a temp `TRS_HOME`, but nothing calls `trs stats --by-agent` yet, so publish without the last sentence ("Exegol shows how much each agent saved"). Before publishing, confirm the four agents it names run in Exegol. `added: 2026-10-21`
+- [ ] Agents Exegol launches that trs has no input hook for: Aider, Goose, Amp, Crush. Kiro gets the output-saver block (no hook), so it is covered for replies only. The other 8 of its 14 CLIs have hooks. New integrations: rank against the backlog before starting.
 - [x] `trs stats`: a failed command with empty output counts as 100% saved; leave failed runs out of the percentages.
   **Done:** Done in #209: `counts_toward_totals` leaves failed runs out (same as the Phase 2.9 P1 item). `--history` still shows the raw `saved_pct`.
+
+## Cursor is now Grok Build (renamed 2026-11-30)
+
+The Cursor editor is now the Grok Build desktop app, and the Cursor CLI is merging
+into the Grok Build CLI (`grok` 2.x, running Cursor's agent harness). Sources: the
+rename announcement and hands-on install write-ups (enjoy.dev, computingforgeeks.com),
+read 2026-12-07. On the owner's Mac that day: `Cursor.app` (3.32.10) not yet
+updated, `cursor-agent` still the legacy CLI (2026.10.22), and `agent` already a
+link to `grok` 1.0.104 (since 2026-12-04).
+
+- [ ] Desktop app on macOS after the update: check the bundle name in `/Applications` (detection uses `cursor` on PATH, `Cursor.app` and `~/.cursor`), that `~/.cursor/hooks.json` still fires `trs rewrite`, and that history attributes the run to the right agent. Write-ups say `~/.cursor`, the `cursor` launcher and the hooks file stay the same. `added: 2026-12-07`
+- [ ] `cursor-agent update --channel grok` swaps the Cursor CLI for the Grok Build CLI, which reads `~/.grok` (config, hooks, `AGENTS.md`) and `*.md` rules in `.grok/rules/`, `.cursor/rules/`, `.claude/rules/` (not `.mdc`). After the switch the CLI loses the Cursor hook and gets only the Grok output-saver block. Decide what `trs init cursor` says and installs for each side. `added: 2026-12-07`
+- [ ] Re-test a Grok input hook on Grok Build CLI 2.x. It was left out on 1.0.70 because the rewrite bypassed deny rules and tripped its auto-mode classifier (`docs/development/agent-integrations.md`); 2.x runs a different harness. If it is safe now, Grok gets a hook and an `AGENTS` row in `src/rewrite_gate.rs`. `added: 2026-12-07`
+- [ ] Names on every surface: "Cursor" and "Grok Build" now name one product line. Reword the agents table, README/README.es, `docs/llms.txt`, `docs/support/agents.md` and `src/ai_tool.rs` / `src/output_saver_core.rs` display names (e.g. "Grok Build desktop (formerly Cursor)" and "Grok Build CLI"), keeping `cursor` as a `trs init` alias. Do it after the two checks above settle what each side gets. `added: 2026-12-07`
 
 ## Rewrite safety follow-ups (incident 2026-11-29, #317)
 
