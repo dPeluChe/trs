@@ -107,12 +107,54 @@ pub(crate) fn gate_for(label: &str, cmd: &str, json: &Value) -> Gate {
         .or_else(|| json.pointer("/workspace_roots/0"))
         .and_then(|v| v.as_str());
     let mode = json.get("permission_mode").and_then(|v| v.as_str());
-    policy(label).map_or(Gate::Defer, |p| (p.gate)(cmd, cwd, mode))
+    let cmd = without_trs(cmd);
+    policy(label).map_or(Gate::Defer, |p| (p.gate)(&cmd, cwd, mode))
+}
+
+/// A user rule for `git push` must still catch `trs git push`: the agent's
+/// rules are matched against the command with a segment-leading `trs` dropped.
+pub(crate) fn without_trs(cmd: &str) -> String {
+    let trs = crate::rewrite_decide::trs_bin();
+    let words = crate::rewrite_guard::words(cmd);
+    let mut at_head = true;
+    let mut dropped = false;
+    let mut kept = Vec::with_capacity(words.len());
+    for w in words {
+        let op = matches!(w, "&&" | "||" | ";" | "|" | "&" | "|&");
+        if at_head && (w == trs || w == "trs" || w.ends_with("/trs")) {
+            dropped = true;
+            at_head = false;
+            continue;
+        }
+        if !(at_head && crate::rewrite_decide::looks_like_env_assignment(w)) {
+            at_head = op;
+        }
+        kept.push(w);
+    }
+    if dropped {
+        kept.join(" ")
+    } else {
+        cmd.to_string()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rules_see_through_a_leading_trs() {
+        assert_eq!(
+            without_trs("trs git push origin main"),
+            "git push origin main"
+        );
+        assert_eq!(
+            without_trs("TRS_AGENT=codex trs git add -A && trs git push"),
+            "TRS_AGENT=codex git add -A && git push"
+        );
+        assert_eq!(without_trs("echo trs && ls"), "echo trs && ls");
+        assert_eq!(without_trs("git status"), "git status");
+    }
 
     #[test]
     fn labels_and_tool_names_are_unique() {

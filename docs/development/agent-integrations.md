@@ -297,6 +297,14 @@ trusted), trs falls back to the `~/.codex/AGENTS.md` block instructing
 Codex to prefix `trs`. Prefixing is always safe: trs never
 double-wraps a command already starting with `trs`.
 
+**Prefixed commands keep their label.** With both the hook and the
+AGENTS.md block, Codex 0.174 typed `trs` itself on every command, so the
+hook had nothing to rewrite and no run was tagged `codex` from 2026-09 on
+(they landed in `(untagged)`). The hook now adds only `TRS_AGENT=<agent>` to
+a segment that already calls `trs`. Every agent's permission rules are
+matched with that leading `trs` dropped, so a `git push` rule still stops
+`trs git push` instead of the hook approving it.
+
 **Caveat.** `codex exec` dispatches `PreToolUse` too (verified on 0.166),
 but only once the hook is trusted (`[hooks.state]` in `config.toml`, or
 `--dangerously-bypass-hook-trust`); an untrusted hook silently does not run.
