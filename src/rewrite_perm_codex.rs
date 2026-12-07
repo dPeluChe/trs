@@ -84,7 +84,13 @@ pub(crate) fn codex_home() -> Option<PathBuf> {
     if !crate::rewrite_rules::reads_host_config() {
         return None;
     }
-    crate::init::home_dir().ok().map(|h| crate::codex::dir(&h))
+    match crate::init::home_dir() {
+        Ok(h) => Some(crate::codex::dir(&h)),
+        // launchd and stripped sandboxes may run without HOME yet keep CODEX_HOME.
+        Err(_) => std::env::var_os("CODEX_HOME")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from),
+    }
 }
 
 /// `None` when a rules or config file exists but cannot be read or parsed.

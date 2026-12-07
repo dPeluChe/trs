@@ -16,8 +16,19 @@ use crate::sandbox_grant::same_dir;
 
 const TABLE: &str = "sandbox_workspace_write";
 const KEY: &str = "writable_roots";
-pub(crate) const HINT: &str =
-    "trs init codex --global (adds the trs dir to writable_roots in ~/.codex/config.toml)";
+/// The real config path for hints: `CODEX_HOME` may have moved it.
+fn shown_config() -> String {
+    config_file()
+        .map(|p| crate::path_display::tilde(&p.to_string_lossy()))
+        .unwrap_or_else(|| "~/.codex/config.toml".to_string())
+}
+
+pub(crate) fn hint() -> String {
+    format!(
+        "trs init codex --global (adds the trs dir to writable_roots in {})",
+        shown_config()
+    )
+}
 
 fn config_file() -> Option<PathBuf> {
     crate::rewrite_perm_codex::codex_home().map(|h| h.join("config.toml"))
@@ -173,7 +184,10 @@ pub(crate) fn check() -> Option<Check> {
                 "codex sandbox",
                 "Codex's read-only sandbox blocks the trs history",
             )
-            .with_hint("sandbox_mode = \"workspace-write\" in ~/.codex/config.toml, then trs init codex --global"),
+            .with_hint(format!(
+                "sandbox_mode = \"workspace-write\" in {}, then trs init codex --global",
+                shown_config()
+            )),
         );
     }
     let (granted, hint) = match profile {
@@ -192,7 +206,7 @@ pub(crate) fn check() -> Option<Check> {
             });
             (granted, profile_hint(p, &dir))
         }
-        None => (docs.iter().any(|d| grants(d, &dir)), HINT.to_string()),
+        None => (docs.iter().any(|d| grants(d, &dir)), hint()),
     };
     Some(if granted {
         pass()
@@ -209,13 +223,15 @@ pub(crate) fn check() -> Option<Check> {
 fn profile_hint(profile: &str, dir: &str) -> String {
     if profile.starts_with(':') {
         format!(
-            "in ~/.codex/config.toml set default_permissions = \"trs\" and add [permissions.trs] extends = \"{}\" with [permissions.trs.filesystem] \"{}\" = \"write\"",
-            profile, dir
+            "in {} set default_permissions = \"trs\" and add [permissions.trs] extends = \"{}\" with [permissions.trs.filesystem] \"{}\" = \"write\"",
+            shown_config(), profile, dir
         )
     } else {
         format!(
-            "add \"{}\" = \"write\" under [permissions.{}.filesystem] in ~/.codex/config.toml",
-            dir, profile
+            "add \"{}\" = \"write\" under [permissions.{}.filesystem] in {}",
+            dir,
+            profile,
+            shown_config()
         )
     }
 }
