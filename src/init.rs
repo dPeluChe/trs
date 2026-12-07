@@ -186,8 +186,8 @@ pub(crate) fn install_hook(tool: &AiTool, opts: InstallOpts, batch: bool) -> Out
             Outcome::Failed
         }
     };
-    if outcome != Outcome::Failed && opts.global && matches!(tool, AiTool::Cursor) {
-        crate::cursor_sandbox::after_install(opts.dry_run);
+    if outcome != Outcome::Failed && opts.global {
+        crate::sandbox_grant::after_install(tool, opts.dry_run);
     }
     outcome
 }
