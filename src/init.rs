@@ -383,7 +383,7 @@ pub(crate) fn check_tool(tool: &AiTool) -> bool {
         // Check global
         if let Some(global) = spec.global_dir {
             if let Ok(home) = home_dir() {
-                let global_path = home.join(global).join(spec.filename);
+                let global_path = crate::agent_home::path(&home, global).join(spec.filename);
                 if check_file_contains_path(&global_path, "trs") {
                     return true;
                 }
@@ -420,8 +420,9 @@ pub(crate) fn check_tool_in_scope(tool: &AiTool, global: bool) -> bool {
     }
     match (spec.global_dir, home_dir()) {
         (Some(dir), Ok(home)) => {
-            check_file_contains_path(&home.join(dir).join(spec.filename), "trs")
-                || check_file_contains_path(&home.join(dir).join("settings.json"), "trs rewrite")
+            let dir = crate::agent_home::path(&home, dir);
+            check_file_contains_path(&dir.join(spec.filename), "trs")
+                || check_file_contains_path(&dir.join("settings.json"), "trs rewrite")
         }
         _ => false,
     }

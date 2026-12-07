@@ -1,11 +1,12 @@
 //! Two install bugs found through a user whose Copilot CLI never ran trs.
 
+mod support;
+
 use assert_cmd::Command;
 use std::path::Path;
 
 fn trs(home: &Path, args: &[&str]) -> String {
-    let out = Command::cargo_bin("trs")
-        .unwrap()
+    let out = support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
         .args(args)
         .current_dir(home)
         .env("HOME", home)

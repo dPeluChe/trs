@@ -14,17 +14,18 @@ const REWRITTEN_PROBE: &str = "TRS_AGENT=gemini trs x";
 
 /// `cmd` is the ORIGINAL command; `cwd` comes from the hook payload.
 pub(crate) fn gate(cmd: &str, cwd: Option<&str>) -> Gate {
-    let home = std::env::var_os("GEMINI_CLI_HOME")
-        .map(PathBuf::from)
-        .or_else(|| crate::init::home_dir().ok());
-    let Some(home) = home else {
+    let Ok(home) = crate::init::home_dir() else {
         return Gate::Skip;
     };
     let env = TrustEnv {
         trust: std::env::var("GEMINI_CLI_TRUST_WORKSPACE").ok(),
         restricted: std::env::var("GEMINI_RESTRICTED_MODE").as_deref() == Ok("true"),
     };
-    match load(&home.join(".gemini"), cwd.map(Path::new), &env) {
+    match load(
+        &crate::agent_home::path(&home, ".gemini"),
+        cwd.map(Path::new),
+        &env,
+    ) {
         Some(rules) => gate_with(&rules, cmd),
         None => Gate::Skip,
     }

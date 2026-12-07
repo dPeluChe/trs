@@ -299,7 +299,10 @@ impl AiTool {
     /// Checks for the CLI binary and/or the common config directory.
     pub(crate) fn detect_installed(&self) -> bool {
         let home = std::env::var("HOME").ok().map(PathBuf::from);
-        let home_has = |rel: &str| home.as_ref().map(|h| h.join(rel).exists()).unwrap_or(false);
+        let home_has = |rel: &str| {
+            home.as_ref()
+                .is_some_and(|h| crate::agent_home::path(h, rel).exists())
+        };
         let in_path = |bin: &str| {
             std::process::Command::new("sh")
                 .args(["-c", &format!("command -v {}", bin)])

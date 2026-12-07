@@ -2,6 +2,8 @@
 //! compressed but never logged. `trs init cursor --global` lets the sandbox
 //! write the trs dir; uninstall takes it back out.
 
+mod support;
+
 use assert_cmd::Command;
 use std::path::Path;
 
@@ -10,8 +12,7 @@ fn trs(home: &Path, args: &[&str]) -> String {
 }
 
 fn trs_in(home: &Path, cwd: &Path, args: &[&str]) -> String {
-    let out = Command::cargo_bin("trs")
-        .unwrap()
+    let out = support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
         .args(args)
         .current_dir(cwd)
         .env("HOME", home)

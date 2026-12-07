@@ -8,8 +8,7 @@ use assert_cmd::Command;
 mod support;
 
 fn rewrite(cmd: &str) -> String {
-    let out = Command::cargo_bin("trs")
-        .unwrap()
+    let out = support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
         .arg("rewrite")
         .write_stdin(cmd)
         .output()
@@ -37,8 +36,7 @@ fn trs_rewrite_leaves_pipes_captures_and_trs_commands_alone() {
 #[test]
 fn trs_bin_names_the_binary_a_plugin_found_off_path() {
     let run = |cmd: &str, bin: &str| {
-        let out = Command::cargo_bin("trs")
-            .unwrap()
+        let out = support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
             .arg("rewrite")
             .env("TRS_BIN", bin)
             .write_stdin(cmd)
@@ -78,8 +76,7 @@ mod trs_templates {
     static HOME: LazyLock<tempfile::TempDir> = LazyLock::new(|| {
         let home = tempfile::tempdir().unwrap();
         for agent in ["opencode", "kilo", "pi", "openclaw", "hermes"] {
-            Command::cargo_bin("trs")
-                .unwrap()
+            super::support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
                 .env("HOME", home.path())
                 .env("USERPROFILE", home.path())
                 .env("TRS_HOME", home.path().join("trs"))
@@ -338,8 +335,7 @@ console.log(JSON.stringify({ v2, out, gets }));
 #[test]
 fn trs_rewrite_json_answers_rewrite_and_segments_in_one_call() {
     let run = |cmd: &str| -> serde_json::Value {
-        let out = Command::cargo_bin("trs")
-            .unwrap()
+        let out = support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
             .args(["rewrite", "--json"])
             .write_stdin(cmd)
             .output()
@@ -359,8 +355,7 @@ fn trs_rewrite_json_answers_rewrite_and_segments_in_one_call() {
 
 #[test]
 fn trs_rewrite_segments_prints_a_json_array_of_simple_commands() {
-    let out = Command::cargo_bin("trs")
-        .unwrap()
+    let out = support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
         .args(["rewrite", "--segments"])
         .write_stdin("cd a && git push; echo 'x && y' | cat; git commit -m \"t\n\nb\"")
         .output()

@@ -21,6 +21,7 @@
 )]
 use clap::Parser;
 
+mod agent_home;
 mod ai_tool;
 mod anchor_guard;
 mod audit_docs;

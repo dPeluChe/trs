@@ -65,9 +65,9 @@ fn trusted_dirs() -> Vec<PathBuf> {
 fn settings_files(cwd: Option<&str>) -> Vec<(PathBuf, Option<&Path>)> {
     let mut files = Vec::new();
     if crate::rewrite_rules::reads_host_config() {
-        let user_dir = std::env::var_os("CLAUDE_CONFIG_DIR")
-            .map(PathBuf::from)
-            .or_else(|| crate::init::home_dir().ok().map(|h| h.join(".claude")));
+        let user_dir = crate::init::home_dir()
+            .ok()
+            .map(|h| crate::agent_home::path(&h, ".claude"));
         if let Some(dir) = user_dir {
             files.push((dir.join("settings.json"), None));
             files.push((dir.join("settings.local.json"), None));

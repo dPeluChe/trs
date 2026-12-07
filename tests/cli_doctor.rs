@@ -1,9 +1,10 @@
+mod support;
+
 use assert_cmd::Command;
 
 fn doctor(args: &[&str]) -> String {
     let home = tempfile::tempdir().unwrap();
-    let output = Command::cargo_bin("trs")
-        .unwrap()
+    let output = support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
         .args(args)
         .env("HOME", home.path())
         .env("USERPROFILE", home.path())

@@ -338,7 +338,7 @@ fn first_broken_hook_json() -> Option<std::path::PathBuf> {
         ".factory/settings.json",
     ];
     for rel in candidates {
-        let path = std::path::PathBuf::from(&home).join(rel);
+        let path = crate::agent_home::path(std::path::Path::new(&home), rel);
         if !path.exists() {
             continue;
         }

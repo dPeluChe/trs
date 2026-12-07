@@ -100,7 +100,7 @@ fn target_paths(tool: &AiTool, _global: bool) -> Vec<PathBuf> {
 
     let push_home = |v: &mut Vec<PathBuf>, rel: &str| {
         if let Some(h) = home.as_ref() {
-            v.push(h.join(rel));
+            v.push(crate::agent_home::path(h, rel));
         }
     };
 

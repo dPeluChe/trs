@@ -71,7 +71,7 @@ pub(crate) fn check_script_plugins() -> Vec<Check> {
         .iter()
         .filter_map(|&(name, tool, default_export)| {
             let spec = tool.spec()?;
-            let path = home.join(spec.global_dir?).join(spec.filename);
+            let path = crate::agent_home::path(&home, spec.global_dir?).join(spec.filename);
             let content = std::fs::read_to_string(path).ok()?;
             Some(script_plugin_check(name, &content, default_export))
         })

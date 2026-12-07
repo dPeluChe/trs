@@ -53,7 +53,7 @@ pub(crate) fn run_discover(all_projects: bool, since_days: usize) {
         }
     };
 
-    let claude_dir = home.join(".claude");
+    let claude_dir = crate::agent_home::path(&home, ".claude");
     if !claude_dir.exists() {
         eprintln!("No Claude Code history found at ~/.claude/");
         eprintln!("This command scans Claude Code conversation transcripts.");

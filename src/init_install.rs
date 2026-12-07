@@ -35,7 +35,7 @@ pub(crate) fn install_from_spec(spec: &HookSpec, opts: InstallOpts) -> Result<St
     if opts.global {
         if let Some(global_dir) = spec.global_dir {
             let home = home_dir()?;
-            let dir = home.join(global_dir);
+            let dir = crate::agent_home::path(&home, global_dir);
             let path = dir.join(spec.filename);
             return write_hook(&dir, &path, spec.content, opts);
         }
