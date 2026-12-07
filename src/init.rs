@@ -129,7 +129,7 @@ pub(crate) fn install_hook(tool: &AiTool, opts: InstallOpts, batch: bool) -> Out
         }
     };
 
-    match result {
+    let outcome = match result {
         Ok(path) => {
             let outcome = Outcome::from_row(&path);
             let shown = crate::path_display::tilde(&path);
@@ -185,7 +185,11 @@ pub(crate) fn install_hook(tool: &AiTool, opts: InstallOpts, batch: bool) -> Out
             }
             Outcome::Failed
         }
+    };
+    if outcome != Outcome::Failed && opts.global && matches!(tool, AiTool::Cursor) {
+        crate::cursor_sandbox::after_install(opts.dry_run);
     }
+    outcome
 }
 
 /// Write `trs.md` (output-saver + input-rewrite rules) for agents that load

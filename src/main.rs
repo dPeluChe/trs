@@ -39,6 +39,7 @@ mod command_registry;
 mod command_verbatim;
 mod commands;
 pub(crate) mod config;
+mod cursor_sandbox;
 mod debug_info;
 mod diff;
 mod discover;

@@ -208,6 +208,14 @@ fn uninstall_one(tool: &AiTool, opts: UninstallOpts) {
         }
     }
 
+    if matches!(tool, AiTool::Cursor) {
+        match crate::cursor_sandbox::on_uninstall(opts.dry_run) {
+            Some(Ok(msg)) => actions.push(msg),
+            Some(Err(e)) => errors.push(format!("sandbox.json: {}", e)),
+            None => {}
+        }
+    }
+
     // Imported agents — only act when output-saver is actually installed.
     if let Some(agent_id) = output_saver_agent_id(tool) {
         if has_output_saver_installed(agent_id) {

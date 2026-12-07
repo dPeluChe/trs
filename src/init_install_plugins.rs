@@ -174,7 +174,7 @@ fn write_plugin_file(path: &Path, content: &str, opts: InstallOpts) -> Result<bo
     Ok(true)
 }
 
-fn read_json_or_empty(path: &Path) -> Result<serde_json::Value, String> {
+pub(crate) fn read_json_or_empty(path: &Path) -> Result<serde_json::Value, String> {
     if !path.exists() {
         return Ok(serde_json::json!({}));
     }
