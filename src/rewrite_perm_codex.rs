@@ -84,9 +84,7 @@ pub(crate) fn codex_home() -> Option<PathBuf> {
     if !crate::rewrite_rules::reads_host_config() {
         return None;
     }
-    std::env::var_os("CODEX_HOME")
-        .map(PathBuf::from)
-        .or_else(|| crate::init::home_dir().ok().map(|h| h.join(".codex")))
+    crate::init::home_dir().ok().map(|h| crate::codex::dir(&h))
 }
 
 /// `None` when a rules or config file exists but cannot be read or parsed.

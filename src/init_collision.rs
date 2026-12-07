@@ -143,7 +143,9 @@ fn target_paths(tool: &AiTool, _global: bool) -> Vec<PathBuf> {
             v.push(PathBuf::from(".pi/extensions/trs.ts"));
         }
         AiTool::Codex => {
-            push_home(&mut v, ".codex/AGENTS.md");
+            if let Some(h) = home.as_ref() {
+                v.push(crate::codex::dir(h).join("AGENTS.md"));
+            }
             v.push(PathBuf::from("AGENTS.md"));
         }
         AiTool::Antigravity => {

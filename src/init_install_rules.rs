@@ -35,7 +35,7 @@ const LEGACY_RULES_HEADING: &str = "## Terminal Output Optimization";
 pub(crate) fn install_codex_agents(opts: InstallOpts) -> Result<String, String> {
     if opts.global {
         if let Ok(home) = home_dir() {
-            let codex_dir = home.join(".codex");
+            let codex_dir = crate::codex::dir(&home);
             let hooks_path = codex_dir.join("hooks.json");
             if crate::codex::rewrite_hook_available() {
                 // codex >= 0.134 honors updatedInput — install the real
@@ -54,7 +54,7 @@ pub(crate) fn install_codex_agents(opts: InstallOpts) -> Result<String, String> 
     }
 
     let path = if opts.global {
-        home_dir()?.join(".codex").join("AGENTS.md")
+        crate::codex::dir(&home_dir()?).join("AGENTS.md")
     } else {
         PathBuf::from("AGENTS.md")
     };
@@ -342,7 +342,7 @@ pub(crate) fn global_rules_blocks() -> Vec<(&'static str, PathBuf, RulesBlock)> 
     let targets: [(&str, PathBuf, &str, &str, &str); 2] = [
         (
             "Codex",
-            home.join(".codex").join("AGENTS.md"),
+            crate::codex::dir(&home).join("AGENTS.md"),
             CODEX_AGENTS_SENTINEL_START,
             CODEX_AGENTS_SENTINEL_END,
             CODEX_AGENTS_SECTION,

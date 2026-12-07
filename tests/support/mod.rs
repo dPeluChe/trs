@@ -110,6 +110,7 @@ pub fn run_hook_with(
     let mut c = assert_cmd::Command::cargo_bin("trs").unwrap();
     c.env("HOME", home)
         .env("USERPROFILE", home)
+        .env_remove("CODEX_HOME")
         .env("TRS_HOME", home.join("trs"))
         .arg("rewrite")
         .args(flags)

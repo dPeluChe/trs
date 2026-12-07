@@ -296,15 +296,12 @@ fn candidate_paths(tool: &AiTool) -> Vec<PathBuf> {
             v.push(PathBuf::from(".pi/extensions/trs.ts"));
         }
         AiTool::Codex => {
-            push_home(".codex/AGENTS.md");
-            // Legacy installs (pre-v0.6.x) wrote `trs rewrite` into
-            // `~/.codex/hooks.json`. Codex versions vary in `updatedInput`
-            // support — orphans cause "unsupported updatedInput" errors
-            // on every PreToolUse. Sweep them here so uninstall removes
-            // the trs entries even though current installs no longer write
-            // there. Ordering matters: all push_home calls run before any
-            // direct v.push to keep the closure's mutable borrow contiguous.
-            push_home(".codex/hooks.json");
+            // hooks.json holds the rewrite hook (codex >= 0.134) or a legacy orphan.
+            if let Some(h) = &home {
+                let dir = crate::codex::dir(h);
+                v.push(dir.join("AGENTS.md"));
+                v.push(dir.join("hooks.json"));
+            }
             v.push(PathBuf::from("AGENTS.md"));
         }
         AiTool::Antigravity | AiTool::AntigravityCLI => {

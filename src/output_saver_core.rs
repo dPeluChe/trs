@@ -173,7 +173,8 @@ pub(crate) fn resolve_target_with_home(agent_id: &str, home: Option<&std::path::
                 legacy_rule: push_home(".cursor/rules/trs-output-saver.mdc"),
             })
             .unwrap_or(HOME_NOT_SET),
-        "codex" => push_home(".codex/AGENTS.md")
+        "codex" => home
+            .map(|h| crate::codex::dir(h).join("AGENTS.md"))
             .map(|path| Target::InlineFile { path })
             .unwrap_or(HOME_NOT_SET),
         // Devin Desktop (ex-Windsurf): the legacy `~/.codeium` global memory

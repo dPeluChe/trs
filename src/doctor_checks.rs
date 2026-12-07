@@ -18,7 +18,7 @@ pub(crate) fn check_codex_hooks_orphan() -> Check {
     let Ok(home) = crate::init::home_dir() else {
         return Check::pass("codex hooks.json", "no HOME, skipped".to_string());
     };
-    let path = home.join(".codex").join("hooks.json");
+    let path = crate::codex::dir(&home).join("hooks.json");
     if !path.exists() {
         return Check::pass("codex hooks.json", "no orphan trs entry".to_string());
     }
