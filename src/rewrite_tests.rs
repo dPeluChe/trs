@@ -459,3 +459,30 @@ fn vibe_is_answered_in_its_own_shape_whatever_its_event_is_called() {
         assert!(out.get("decision").is_none());
     }
 }
+
+#[test]
+fn a_command_the_agent_already_prefixed_with_trs_still_gets_its_label() {
+    let input = parse_input(
+        r#"{"hook_event_name":"PreToolUse","tool_input":{"command":"trs git status && trs cat README.md"}}"#,
+    );
+    let out = build_hook_response(&input, Some("codex"));
+    if cfg!(windows) {
+        assert!(
+            out.is_none(),
+            "no POSIX tag on Windows, so nothing to change"
+        );
+        return;
+    }
+    assert_eq!(
+        out.expect("should tag")["hookSpecificOutput"]["updatedInput"]["command"],
+        serde_json::json!("TRS_AGENT=codex trs git status && TRS_AGENT=codex trs cat README.md")
+    );
+}
+
+#[test]
+fn an_already_tagged_command_is_left_alone() {
+    let input = parse_input(
+        r#"{"hook_event_name":"PreToolUse","tool_input":{"command":"TRS_AGENT=codex trs git status"}}"#,
+    );
+    assert!(build_hook_response(&input, Some("codex")).is_none());
+}

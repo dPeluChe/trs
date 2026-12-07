@@ -217,7 +217,13 @@ fn build_hook_response(
     }
 
     // Cheap decisions first: the gate below reads the agent's settings files.
-    let rewritten = maybe_rewrite(cmd)?;
+    // An agent that types `trs` itself (Codex, told to by AGENTS.md) got no
+    // rewrite, so its runs lost their label; tag them anyway.
+    let rewritten = match maybe_rewrite(cmd) {
+        Some(r) => r,
+        None if tag_with_agent(cmd, label) != cmd => cmd.to_string(),
+        None => return None,
+    };
     if git_in_claude_worktree(json.get("cwd").and_then(|v| v.as_str()), cmd) {
         return None;
     }
