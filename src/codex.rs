@@ -19,9 +19,8 @@
 /// First `codex-cli` version known to implement `updatedInput` command
 /// rewrite in `PreToolUse` hooks. Conservative: PR #20527 merged 2026-05-12
 /// and 0.134.0 (2026-05-26) is the first release we can confirm postdates
-/// it; pre-0.134 builds fall back to rules-only. `None` would disable the
-/// hook entirely.
-pub(crate) const REWRITE_HOOK_MIN_VERSION: Option<(u32, u32, u32)> = Some((0, 134, 0));
+/// it; pre-0.134 builds fall back to rules-only.
+pub(crate) const REWRITE_HOOK_MIN_VERSION: (u32, u32, u32) = (0, 134, 0);
 
 /// Parse a `codex --version` line into `(major, minor, patch)`.
 /// Accepts shapes like `codex-cli 0.130.0`, `codex 0.130.0`, or a bare
@@ -60,14 +59,9 @@ pub(crate) fn detect_version() -> Option<(u32, u32, u32)> {
     parse_version(&String::from_utf8_lossy(&out.stdout))
 }
 
-/// Whether the given codex version implements the `updatedInput` rewrite
-/// hook trs needs. Always false while [`REWRITE_HOOK_MIN_VERSION`] is
-/// `None` (no released version supports it yet).
+/// Whether the given codex version implements the `updatedInput` rewrite hook.
 pub(crate) fn rewrite_hook_supported(version: (u32, u32, u32)) -> bool {
-    match REWRITE_HOOK_MIN_VERSION {
-        Some(min) => version >= min,
-        None => false,
-    }
+    version >= REWRITE_HOOK_MIN_VERSION
 }
 
 /// Whether the installed codex (if any) supports the rewrite hook today.
