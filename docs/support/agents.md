@@ -9,7 +9,7 @@ install scope.
 |---|---|---|---|---|---|
 | Claude Code | programmatic hook | ✓ | ✓ (`@import`) | `claude` | global + project |
 | Gemini CLI | programmatic hook | ✓ | ✓ (`@import`) | `gemini` | global + project |
-| Cursor | programmatic hook | ✓ | ✓ (local plugin) | `cursor` | global + project |
+| Grok Build app (formerly Cursor) | programmatic hook | ✓ | ✓ (local plugin) | `cursor` | global + project |
 | OpenCode | plugin template | ✓ | ✓ (inline block) | `opencode` | global |
 | Kilo Code | plugin template | ✓ | ✓ (inline block) | `kilo` | global |
 | Pi Coding Agent | programmatic hook (extension) | ✓ | — | `pi` | global + project |
@@ -71,21 +71,25 @@ install scope.
 - **Config path:** `~/.gemini/settings.json`.
 - **Output-saver:** separate file + `@import`, mirroring Claude.
 
-### Cursor
+### Grok Build app (formerly Cursor)
+
+The Cursor desktop app was renamed Grok Build on 2026-11-30. It still uses
+`~/.cursor` and the `cursor` command, so trs installs it with
+`trs init cursor`.
 
 - **Hook wire format:** `hook_event_name: preToolUse` (camelCase vs
   Claude's PascalCase).
 - **Config path:** `~/.cursor/hooks.json`.
 - **Output-saver:** a local plugin at `~/.cursor/plugins/local/trs/` with
-  one rule (`alwaysApply: true`). Cursor does not read `~/.cursor/rules`
+  one rule (`alwaysApply: true`). The app does not read `~/.cursor/rules`
   (a known gap on their side), and a rule without frontmatter is not
-  guaranteed to load. Run **Developer: Reload Window** (or restart Cursor)
+  guaranteed to load. Run **Developer: Reload Window** (or restart the app)
   once after installing, and check **Customize → Rules**. On Teams and
   Enterprise an admin can turn off local plugins (**Allow Local Plugin
   Imports**); then use Settings → Rules → User Rules instead. Installing
   also removes the file older trs versions wrote to `~/.cursor/rules/`,
   only when it is trs's own.
-- **Why `preToolUse`:** it's the only Cursor hook that can rewrite the
+- **Why `preToolUse`:** it's the only hook in the app that can rewrite the
   command (via the `updated_input` field); `beforeShellExecution` can
   only allow/deny, not modify.
 - **Sandbox:** the agent runs commands in a sandbox that can only write
@@ -109,7 +113,7 @@ install scope.
 
 - **Install mechanism:** a programmatic extension (TypeScript) with a
   bash `spawnHook` that rewrites the command and sets env before exec, 
-  same tier as Claude/Cursor/OpenCode/Kilo, not rules-only.
+  same tier as Claude/Grok Build app/OpenCode/Kilo, not rules-only.
 - **Config path:** `~/.pi/agent/extensions/trs.ts` (global) or
   `.pi/extensions/trs.ts` (project).
 - **Attribution:** `pi`: the extension's env carries `TRS_AGENT=pi`.
@@ -317,7 +321,7 @@ payload shape, but not on real binaries, so treat them as unverified.
 
 **Risk:** the hook rewrites the command and leaves approval to the agent. If the
 agent matches its deny rules against the rewritten command, a deny rule on the
-original won't fire. That is what happened on Grok Build, which is why trs never
+original won't fire. That is what happened on the Grok Build CLI, which is why trs never
 rewrites there. Check your deny rules before relying on them with these two.
 
 - **Trae:** `PreToolUse` on `RunCommand` in `.trae/hooks.json`. The hook rewrites
@@ -325,11 +329,11 @@ rewrites there. Check your deny rules before relying on them with these two.
 - **Mistral Vibe:** a `pre_tool` entry in `~/.vibe/hooks.toml`, global only.
   `strict = false`, so a trs failure can't stop the bash tool.
 
-### Grok Build and Kiro
+### Grok Build CLI and Kiro
 
 Output-saver only, with no `trs init` entry.
 
-- **Grok Build:** `trs output-saver grok --install` writes `~/.grok/AGENTS.md`
+- **Grok Build CLI:** `trs output-saver grok --install` writes `~/.grok/AGENTS.md`
   (or `$GROK_HOME/AGENTS.md`), confirmed on 1.0.70. Grok also runs Claude Code's
   hooks by default; the trs hook detects it and leaves its commands alone, so
   Grok's deny rules keep working. [Why](../development/agent-integrations.md#grok-build).

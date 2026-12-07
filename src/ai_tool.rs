@@ -127,7 +127,7 @@ pub(crate) const TOOLS: &[AiToolSpec] = &[
         variant: AiTool::Cursor,
         cli_name: "cursor",
         aliases: &["cursor"],
-        display: "Cursor",
+        display: "Grok Build app",
         target_label: "hooks → ~/.cursor/hooks.json",
     },
     AiToolSpec {

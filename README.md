@@ -105,11 +105,11 @@ trs uninstall --all --yes          # scripted
 
 ## Supported AI agents
 
-Eighteen agents supported end-to-end. Programmatic hook for Claude Code, Gemini CLI, Cursor, OpenCode, Kilo Code, Pi Coding Agent, Factory Droid, VS Code Copilot and Copilot CLI (one shared hook), Devin CLI, Codex CLI (≥ 0.134, rules fallback below), and, unverified on real binaries, Trae and Mistral Vibe; plugin template for OpenClaw and Hermes. Rules file only for Antigravity IDE, Antigravity CLI, Devin Desktop (ex-Windsurf), and Zed (Agent Panel).
+Eighteen agents supported end-to-end. Programmatic hook for Claude Code, Gemini CLI, Grok Build app (formerly Cursor), OpenCode, Kilo Code, Pi Coding Agent, Factory Droid, VS Code Copilot and Copilot CLI (one shared hook), Devin CLI, Codex CLI (≥ 0.134, rules fallback below), and, unverified on real binaries, Trae and Mistral Vibe; plugin template for OpenClaw and Hermes. Rules file only for Antigravity IDE, Antigravity CLI, Devin Desktop (ex-Windsurf), and Zed (Agent Panel).
 
 | Agent | Install method | Input hook | Output-saver | Attribution |
 |---|---|---|---|---|
-| Claude Code · Gemini · Cursor | programmatic hook | ✓ | ✓ | `claude` / `gemini` / `cursor` |
+| Claude Code · Gemini · Grok Build app | programmatic hook | ✓ | ✓ | `claude` / `gemini` / `cursor` |
 | OpenCode · Kilo Code | plugin template | ✓ | ✓ | `opencode` / `kilo` |
 | Pi Coding Agent | programmatic hook (extension) | ✓ | — | `pi` |
 | Factory Droid | programmatic hook | ✓ | ✓ | `droid` |
@@ -219,7 +219,7 @@ trs output-saver --install     # install on detected agents
 trs uninstall --output-saver   # remove the block from every agent
 ```
 
-Fourteen agents supported, including Grok Build, Kiro and OpenClaw (Antigravity IDE + CLI share Gemini's `~/.gemini/GEMINI.md` import). [Full `trs output-saver` reference →](docs/features/output-saver.md)
+Fourteen agents supported, including the Grok Build CLI, Kiro and OpenClaw (Antigravity IDE + CLI share Gemini's `~/.gemini/GEMINI.md` import). [Full `trs output-saver` reference →](docs/features/output-saver.md)
 
 ## Output formats
 

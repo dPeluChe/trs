@@ -48,7 +48,7 @@ pub(crate) const AGENTS: &[Agent] = &[
     },
     Agent {
         id: "cursor",
-        display: "Cursor",
+        display: "Grok Build app",
     },
     Agent {
         id: "codex",
@@ -93,7 +93,7 @@ pub(crate) const AGENTS: &[Agent] = &[
     },
     Agent {
         id: "grok",
-        display: "Grok Build",
+        display: "Grok Build CLI",
     },
     Agent {
         id: "kiro",

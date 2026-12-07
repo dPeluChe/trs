@@ -105,11 +105,11 @@ trs uninstall --all --yes          # scriptable
 
 ## Agentes de IA soportados
 
-Dieciocho agentes cubiertos de extremo a extremo. Hook programático para Claude Code, Gemini CLI, Cursor, OpenCode, Kilo Code, Pi Coding Agent, Factory Droid, VS Code Copilot, Devin CLI y Codex CLI (≥ 0.134, con fallback de reglas) y, sin verificar en binarios reales, Trae y Mistral Vibe; plantilla de plugin para OpenClaw y Hermes. Solo archivo de reglas para Antigravity IDE, Antigravity CLI, Devin Desktop (ex-Windsurf) y Zed (Agent Panel).
+Dieciocho agentes cubiertos de extremo a extremo. Hook programático para Claude Code, Gemini CLI, Grok Build app (antes Cursor), OpenCode, Kilo Code, Pi Coding Agent, Factory Droid, VS Code Copilot, Devin CLI y Codex CLI (≥ 0.134, con fallback de reglas) y, sin verificar en binarios reales, Trae y Mistral Vibe; plantilla de plugin para OpenClaw y Hermes. Solo archivo de reglas para Antigravity IDE, Antigravity CLI, Devin Desktop (ex-Windsurf) y Zed (Agent Panel).
 
 | Agente | Método de instalación | Hook de entrada | Output-saver | Etiqueta en stats |
 |---|---|---|---|---|
-| Claude Code · Gemini · Cursor | hook programático | ✓ | ✓ | `claude` / `gemini` / `cursor` |
+| Claude Code · Gemini · Grok Build app | hook programático | ✓ | ✓ | `claude` / `gemini` / `cursor` |
 | OpenCode · Kilo Code | plantilla de plugin | ✓ | ✓ | `opencode` / `kilo` |
 | Pi Coding Agent | hook programático (extensión) | ✓ | — | `pi` |
 | Factory Droid | hook programático | ✓ | ✓ | `droid` |
@@ -208,7 +208,7 @@ trs output-saver --install     # instala en los agentes detectados
 trs uninstall --output-saver   # quita el bloque de todos los agentes
 ```
 
-Catorce agentes soportados, incluidos Grok Build, Kiro y OpenClaw (Antigravity IDE + CLI comparten el `~/.gemini/GEMINI.md` de Gemini). [Referencia completa de `trs output-saver` →](docs/features/output-saver.md)
+Catorce agentes soportados, incluidos Grok Build CLI, Kiro y OpenClaw (Antigravity IDE + CLI comparten el `~/.gemini/GEMINI.md` de Gemini). [Referencia completa de `trs output-saver` →](docs/features/output-saver.md)
 
 ## Formatos de salida
 
