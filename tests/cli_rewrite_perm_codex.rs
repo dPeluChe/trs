@@ -110,3 +110,21 @@ fn project_rules_count_only_for_trusted_projects() {
     assert!(run(&home, &codex, "git push", &proj).is_none());
     assert!(run(&home, &codex, "git status", &proj).is_some());
 }
+
+/// Codex types `trs` itself (#334): the hook only tags such a command, and a
+/// rule for `git push` must still stop it instead of approving `trs git push`.
+#[test]
+fn a_rule_still_applies_when_the_model_prefixed_trs() {
+    for cmd in ["trs git push origin main", "trs git commit -m x"] {
+        assert!(hook(Some(RULES), cmd).is_none(), "{cmd} was approved");
+    }
+    let v = hook(Some(RULES), "trs git status");
+    if cfg!(windows) {
+        assert!(v.is_none(), "no POSIX tag on Windows");
+        return;
+    }
+    assert_eq!(
+        v.expect("tagged")["hookSpecificOutput"]["updatedInput"]["command"],
+        "TRS_AGENT=codex trs git status"
+    );
+}
