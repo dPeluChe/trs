@@ -20,7 +20,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="trs (Token-Reducing Shell)">
   <meta property="og:title" content="trs: Terminal compression for AI agents">
-  <meta property="og:description" content="Rust CLI that cuts up to 60% of the tokens AI agents spend on terminal output. Single 7-10 MB binary, ~4 ms startup, zero Node overhead. trs init wires 18 agents, among them Claude Code, Codex, Gemini CLI, Cursor and Copilot.">
+  <meta property="og:description" content="Rust CLI that cuts up to 60% of the tokens AI agents spend on terminal output. Single 7-10 MB binary, ~4 ms startup, zero Node overhead. trs init wires 18 agents, among them Claude Code, Codex, Gemini CLI, Grok Build (formerly Cursor) and Copilot.">
   <meta property="og:url" content="https://usetrs.dev/">
   <meta property="og:image" content="https://usetrs.dev/og-image.png">
   <meta property="og:image:alt" content="trs: Terminal compression for AI agents">
@@ -904,7 +904,7 @@
 <section id="agents">
   <div class="container">
     <h2>Supported AI agents</h2>
-    <p class="section-intro"><code class="inline">trs init --all --global</code> wires every detected agent in one shot: eighteen agents through three install mechanisms. Grok Build and Kiro get the output-saver only.</p>
+    <p class="section-intro"><code class="inline">trs init --all --global</code> wires every detected agent in one shot: eighteen agents through three install mechanisms. The Grok Build CLI and Kiro get the output-saver only.</p>
 
     <div class="table-wrap">
       <table class="stack" role="table">
@@ -912,7 +912,7 @@
           <tr role="row"><th role="columnheader">Agent</th><th role="columnheader">Install method</th><th role="columnheader" class="mark">Input hook</th><th role="columnheader" class="mark">Output-saver</th><th role="columnheader">Attribution</th></tr>
         </thead>
         <tbody role="rowgroup">
-          <tr role="row"><td role="cell" data-label="Agent">Claude Code · Gemini · Cursor</td><td role="cell" data-label="Install method">programmatic hook</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">claude</code> / <code class="inline">gemini</code> / <code class="inline">cursor</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">Claude Code · Gemini · Grok Build app (formerly Cursor)</td><td role="cell" data-label="Install method">programmatic hook</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">claude</code> / <code class="inline">gemini</code> / <code class="inline">cursor</code></td></tr>
           <tr role="row"><td role="cell" data-label="Agent">OpenCode · Kilo Code</td><td role="cell" data-label="Install method">plugin template</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">opencode</code> / <code class="inline">kilo</code></td></tr>
           <tr role="row"><td role="cell" data-label="Agent">Pi Coding Agent</td><td role="cell" data-label="Install method">programmatic hook (extension)</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">pi</code></td></tr>
           <tr role="row"><td role="cell" data-label="Agent">Factory Droid</td><td role="cell" data-label="Install method">programmatic hook</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">droid</code></td></tr>
@@ -923,7 +923,7 @@
           <tr role="row"><td role="cell" data-label="Agent">VS Code Copilot / Copilot CLI</td><td role="cell" data-label="Install method">programmatic hook</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">vscode</code> / <code class="inline">copilot-cli</code></td></tr>
           <tr role="row"><td role="cell" data-label="Agent">OpenClaw · Hermes</td><td role="cell" data-label="Install method">plugin template</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">openclaw</code> / <code class="inline">hermes</code></td></tr>
           <tr role="row"><td role="cell" data-label="Agent">Trae · Mistral Vibe</td><td role="cell" data-label="Install method">programmatic hook (unverified)</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">trae</code> / <code class="inline">vibe</code></td></tr>
-          <tr role="row"><td role="cell" data-label="Agent">Grok Build · Kiro</td><td role="cell" data-label="Install method">output-saver only</td><td role="cell" data-label="Input hook" class="mark">&mdash;</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution">&mdash;</td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">Grok Build CLI · Kiro</td><td role="cell" data-label="Install method">output-saver only</td><td role="cell" data-label="Input hook" class="mark">&mdash;</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution">&mdash;</td></tr>
           <tr role="row"><td role="cell" data-label="Agent">Zed (Agent Panel)</td><td role="cell" data-label="Install method">rules file only (<code class="inline">AGENTS.md</code>)</td><td role="cell" data-label="Input hook" class="mark">&mdash;</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">(untagged)</code>; ACP external agents show their own label</td></tr>
         </tbody>
       </table>
@@ -1368,7 +1368,7 @@ User instructions always override these rules.</pre>
         <div class="feature-desc">The whole block, as <code>trs output-saver --print</code> shows it.</div>
       </div>
       <dl class="rows rows-stacked">
-        <div><dt>14 agents</dt><dd>Claude Code, Gemini, Cursor, OpenCode, Kilo, Droid, Codex, VS Code Copilot / Copilot CLI, Devin Desktop, Antigravity IDE and CLI, Grok Build, Kiro and OpenClaw. Not wired yet: Pi, Devin CLI, Hermes, Trae, Mistral Vibe and Zed.</dd></div>
+        <div><dt>14 agents</dt><dd>Claude Code, Gemini, Grok Build app, OpenCode, Kilo, Droid, Codex, VS Code Copilot / Copilot CLI, Devin Desktop, Antigravity IDE and CLI, Grok Build CLI, Kiro and OpenClaw. Not wired yet: Pi, Devin CLI, Hermes, Trae, Mistral Vibe and Zed.</dd></div>
         <div><dt>Check-first by default</dt><dd>A dry-run scan shows exactly what would change. <code>--install</code> writes it; <code>trs uninstall --output-saver</code> removes it from every agent.</dd></div>
         <div><dt>Idempotent merge</dt><dd>The block sits between sentinels. Re-running <code>--install</code> updates it in place; your other rules stay untouched.</dd></div>
       </dl>
@@ -1406,7 +1406,7 @@ User instructions always override these rules.</pre>
       <div><dt>6 output formats</dt><dd>Compact, JSON, CSV, TSV, Agent, Raw. Every command supports all formats via <code>--json</code>, <code>--csv</code>, etc.</dd></div>
       <div><dt>JSON query engine</dt><dd>Built-in jq-lite with <code>trs json -q '.users[].name'</code>. No dependency on jq.</dd></div>
       <div><dt>File reader</dt><dd><code>trs read -l aggressive</code> extracts only function signatures. Minimal mode strips comments.</dd></div>
-      <div><dt>Agent attribution</dt><dd><code>trs rewrite</code> and plugin templates inject <code>TRS_AGENT=&lt;label&gt;</code> into the rewritten command so history logs who fired the run: Claude, Gemini, Cursor, OpenCode, Kilo. Rules-only agents show as <em>(untagged)</em>; we don't invent labels we can't verify.</dd></div>
+      <div><dt>Agent attribution</dt><dd><code>trs rewrite</code> and plugin templates inject <code>TRS_AGENT=&lt;label&gt;</code> into the rewritten command so history logs who fired the run: Claude, Gemini, Grok Build app, OpenCode, Kilo. Rules-only agents show as <em>(untagged)</em>; we don't invent labels we can't verify.</dd></div>
       <div><dt>Self-upgrade</dt><dd><code>trs upgrade</code> detects your install channel (npm / curl|sh) and re-runs it. After a successful binary upgrade it also refreshes hook templates and re-installs the output-saver block where present.</dd></div>
       <div><dt>Bug-report bundle</dt><dd><code>trs debug-info</code> packages version, platform, doctor checks, recent history, and tee logs into one paste-ready report. Use it when filing an issue or sharing a repro.</dd></div>
       <div><dt>Collision check</dt><dd><code>trs init</code> scans target configs for hooks from other token-compression tools (following <code>@imports</code> too) and aborts by default. <code>--replace</code> migrates cleanly; <code>--force</code> stacks at your own risk.</dd></div>

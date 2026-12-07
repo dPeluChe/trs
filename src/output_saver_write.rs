@@ -92,10 +92,10 @@ pub(crate) fn install_agent_with_home(
                 .filter(|p| crate::output_saver_core::is_trs_file(p))
                 .is_some_and(|p| fs::remove_file(p).is_ok());
             Ok(format!(
-                "wrote {} (Cursor loads it after Developer: Reload Window){}",
+                "wrote {} (the Grok Build app loads it after Developer: Reload Window){}",
                 crate::path_display::tilde(&dir.display().to_string()),
                 if migrated {
-                    "; removed the old ~/.cursor/rules file, which Cursor does not read"
+                    "; removed the old ~/.cursor/rules file, which the app does not read"
                 } else {
                     ""
                 }

@@ -50,7 +50,10 @@ pub(crate) fn checks() -> Vec<Check> {
 /// When doctor runs inside an agent's sandbox: who it is and how to fix it.
 pub(crate) fn blocking_agent() -> Option<(&'static str, String)> {
     if std::env::var_os("CURSOR_SANDBOX").is_some() {
-        Some(("Cursor", crate::cursor_sandbox::HINT.to_string()))
+        Some((
+            "The Grok Build app",
+            crate::cursor_sandbox::HINT.to_string(),
+        ))
     } else if std::env::var_os("CODEX_SANDBOX").is_some() {
         Some(("Codex", crate::codex_sandbox::hint()))
     } else {

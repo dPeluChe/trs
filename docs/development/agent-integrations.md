@@ -16,7 +16,7 @@ matrix below. Six distinct target paths across three mechanisms:
 |---|---|---|
 | Claude Code | standalone file + `@import` | `~/.claude/trs-output-saver.md` + line in `~/.claude/CLAUDE.md` |
 | Gemini CLI | standalone file + `@import` | `~/.gemini/trs-output-saver.md` + line in `~/.gemini/GEMINI.md` |
-| Cursor | local plugin, always-apply rule | `~/.cursor/plugins/local/trs/` |
+| Grok Build app (ex-Cursor) | local plugin, always-apply rule | `~/.cursor/plugins/local/trs/` |
 | Codex | inline with sentinels | `~/.codex/AGENTS.md` |
 | Windsurf | inline with sentinels | `~/.codeium/windsurf/memories/global_rules.md` |
 | OpenCode | inline with sentinels | `~/.config/opencode/AGENTS.md` |
@@ -24,11 +24,11 @@ matrix below. Six distinct target paths across three mechanisms:
 | Factory Droid | inline with sentinels | `~/.factory/AGENTS.md` |
 | Antigravity IDE | `@import` (shared with Gemini), `~/.gemini/trs.md` + line in `~/.gemini/GEMINI.md` (output-saver); hooks live separately, see below |
 | Antigravity CLI (`agy`) | `@import` (shared with Gemini), `~/.gemini/trs.md` + line in `~/.gemini/GEMINI.md` (output-saver); hooks live separately, see below |
-| Grok Build | inline with sentinels | `$GROK_HOME/AGENTS.md` (default `~/.grok/AGENTS.md`) |
+| Grok Build CLI | inline with sentinels | `$GROK_HOME/AGENTS.md` (default `~/.grok/AGENTS.md`) |
 | Kiro | steering file with `inclusion: always` | `~/.kiro/steering/trs.md` |
 | OpenClaw | inline with sentinels | `~/.openclaw/workspace/SOUL.md` |
 
-Grok Build was confirmed on grok 1.0.70: a needle in `~/.grok/AGENTS.md`
+The Grok Build CLI was confirmed on grok 1.0.70: a needle in `~/.grok/AGENTS.md`
 reached a headless session. Kiro and OpenClaw follow each agent's docs. No real
 binary has confirmed they load, so treat them as unverified until one does.
 
@@ -167,7 +167,10 @@ command output when shell is unavailable. If the reported `trs --version`
 shows a version that doesn't exist (e.g. `v0.14.13`), Gemini is inventing, 
 validate via `trs stats --history` from a real terminal.
 
-### Cursor
+### Grok Build app (formerly Cursor)
+
+Renamed 2026-11-30. The app keeps `Cursor.app`, `~/.cursor` and the `cursor`
+launcher, so code, files and `trs init cursor` keep the Cursor name.
 
 | | |
 |---|---|
@@ -188,7 +191,7 @@ validate via `trs stats --history` from a real terminal.
 - Cursor matchers are case-sensitive. `"Shell"` is the Shell tool's exact
   name; `"shell"` doesn't match.
 - The agent runs commands in a sandbox that writes only inside the
-  workspace (Cursor 3.33 / Grok Build desktop, seen 2026-12-07). trs still
+  workspace (Grok Build app 3.33, seen 2026-12-07). trs still
   rewrote and compressed, but every history write failed silently, so the
   runs never reached `trs stats`. `trs init cursor --global` adds the trs dir
   to `additionalReadwritePaths` in `~/.cursor/sandbox.json` (per-user file,
@@ -389,7 +392,7 @@ for the exact checklist.
 Windsurf Cascade has no pre-execution hook: rules-based voluntary
 adoption only (like Codex's fallback on older builds).
 
-### Grok Build
+### Grok Build CLI
 
 | | |
 |---|---|

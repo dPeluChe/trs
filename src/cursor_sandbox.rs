@@ -146,7 +146,7 @@ pub(crate) fn check() -> Option<Check> {
     } else {
         Check::warn(
             "cursor sandbox",
-            "sandboxed Cursor commands are compressed but not logged to the history",
+            "sandboxed Grok Build app commands are compressed but not logged to the history",
         )
         .with_hint(HINT)
     })
