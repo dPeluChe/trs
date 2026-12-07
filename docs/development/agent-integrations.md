@@ -312,7 +312,10 @@ adds the trs dir to `[sandbox_workspace_write] writable_roots` in
 `config.toml` (edited with `toml_edit`, comments kept); uninstall removes it
 and drops the table if trs left it empty. Permission profiles
 (`default_permissions`) ignore that table and are never edited: `trs doctor`
-prints the profile entry to add. Verified live: `:workspace` blocks, a profile
+prints the profile entry to add. Doctor also reads the repo's
+`.codex/config.toml` (it outranks the user file) and warns on
+`sandbox_mode = "read-only"`, which ignores `writable_roots`; a `-p` profile
+picked at run time is not visible to it. Verified live: `:workspace` blocks, a profile
 extending it with `"~/.trs" = "write"` allows. The legacy `writable_roots`
 path follows the Codex docs and was not run live (`codex sandbox` needs `-P`).
 

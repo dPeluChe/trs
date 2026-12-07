@@ -151,25 +151,42 @@ pub(crate) fn check() -> Option<Check> {
     if !crate::init::check_tool_in_scope(&AiTool::Codex, true) {
         return None;
     }
-    let doc = read_doc(&config_file()?).ok()?;
+    let user = read_doc(&config_file()?).ok()?;
+    // A repo's .codex/config.toml outranks the user file; `-p` at run time can't be seen.
+    let project = std::env::current_dir()
+        .ok()
+        .and_then(|d| read_doc(&d.join(".codex").join("config.toml")).ok());
+    let docs: Vec<&DocumentMut> = project.iter().chain([&user]).collect();
+    let key = |k: &str| docs.iter().find_map(|d| str_key(d, k));
     let dir = crate::sandbox_grant::trs_dir()?;
     let pass = || Check::pass("codex sandbox", "agent sandbox can write the trs history");
-    let profile = str_key(&doc, "default_permissions");
+    let profile = key("default_permissions");
+    let mode = key("sandbox_mode");
     if profile == Some(":danger-full-access")
-        || (profile.is_none() && str_key(&doc, "sandbox_mode") == Some("danger-full-access"))
+        || (profile.is_none() && mode == Some("danger-full-access"))
     {
         return Some(Check::pass("codex sandbox", "Codex runs without a sandbox"));
     }
+    if profile.is_none() && mode == Some("read-only") {
+        return Some(
+            Check::warn(
+                "codex sandbox",
+                "Codex's read-only sandbox blocks the trs history",
+            )
+            .with_hint("sandbox_mode = \"workspace-write\" in ~/.codex/config.toml, then trs init codex --global"),
+        );
+    }
     if let Some(p) = profile {
-        let fs = doc
-            .get("permissions")
-            .and_then(|t| t.get(p))
-            .and_then(|t| t.get("filesystem"))
-            .and_then(Item::as_table_like);
-        let granted = fs.is_some_and(|t| {
-            t.iter().any(|(k, v)| {
-                (same_dir(k, &dir) || same_dir(k, "~/.trs")) && v.as_str() == Some("write")
-            })
+        let granted = docs.iter().any(|doc| {
+            doc.get("permissions")
+                .and_then(|t| t.get(p))
+                .and_then(|t| t.get("filesystem"))
+                .and_then(Item::as_table_like)
+                .is_some_and(|t| {
+                    t.iter().any(|(k, v)| {
+                        (same_dir(k, &dir) || same_dir(k, "~/.trs")) && v.as_str() == Some("write")
+                    })
+                })
         });
         return Some(if granted {
             pass()
@@ -181,7 +198,7 @@ pub(crate) fn check() -> Option<Check> {
             .with_hint(profile_hint(p, &dir))
         });
     }
-    Some(if grants(&doc, &dir) {
+    Some(if docs.iter().any(|d| grants(d, &dir)) {
         pass()
     } else {
         Check::warn(

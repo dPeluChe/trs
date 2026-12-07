@@ -6,10 +6,14 @@ use assert_cmd::Command;
 use std::path::Path;
 
 fn trs(home: &Path, args: &[&str]) -> String {
+    trs_in(home, home, args)
+}
+
+fn trs_in(home: &Path, cwd: &Path, args: &[&str]) -> String {
     let out = Command::cargo_bin("trs")
         .unwrap()
         .args(args)
-        .current_dir(home)
+        .current_dir(cwd)
         .env("HOME", home)
         .env("USERPROFILE", home)
         .env_remove("TRS_HOME")
@@ -54,4 +58,39 @@ fn doctor_points_a_permission_profile_at_the_line_to_add() {
     let out = trs(h, &["doctor"]);
     assert!(out.contains("compressed but not logged"), "{out}");
     assert!(out.contains("extends = \":workspace\""), "{out}");
+}
+
+/// read-only ignores writable_roots, so a granted root must not read as fixed.
+#[test]
+fn doctor_warns_when_read_only_ignores_the_root() {
+    let home = tempfile::tempdir().unwrap();
+    let h = home.path();
+    std::fs::create_dir_all(h.join(".codex")).unwrap();
+    let cfg = h.join(".codex/config.toml");
+    std::fs::write(&cfg, "sandbox_mode = \"read-only\"\n").unwrap();
+    trs(h, &["init", "codex", "--global"]);
+    assert!(std::fs::read_to_string(&cfg)
+        .unwrap()
+        .contains("writable_roots"));
+    let out = trs(h, &["doctor"]);
+    assert!(out.contains("read-only sandbox blocks"), "{out}");
+}
+
+/// A team's project config can switch to a permission profile.
+#[test]
+fn doctor_reads_the_project_codex_config() {
+    let home = tempfile::tempdir().unwrap();
+    let h = home.path();
+    std::fs::create_dir_all(h.join(".codex")).unwrap();
+    trs(h, &["init", "codex", "--global"]);
+    assert!(trs(h, &["doctor"]).contains("agent sandbox can write the trs history"));
+    let proj = h.join("proj");
+    std::fs::create_dir_all(proj.join(".codex")).unwrap();
+    std::fs::write(
+        proj.join(".codex/config.toml"),
+        "default_permissions = \":workspace\"\n",
+    )
+    .unwrap();
+    let out = trs_in(h, &proj, &["doctor"]);
+    assert!(out.contains("compressed but not logged"), "{out}");
 }
