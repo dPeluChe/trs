@@ -77,6 +77,14 @@ pub(crate) fn rewrite_hook_available() -> bool {
     detect_version().is_some_and(rewrite_hook_supported)
 }
 
+/// `$CODEX_HOME`, else `<home>/.codex`: Codex reads config, hooks and AGENTS.md there.
+pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
+    std::env::var_os("CODEX_HOME")
+        .filter(|v| !v.is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| home.join(".codex"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

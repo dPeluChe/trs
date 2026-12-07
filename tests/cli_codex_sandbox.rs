@@ -99,3 +99,46 @@ fn doctor_reads_the_project_codex_config() {
     let out = trs_in(h, &proj, &["doctor"]);
     assert!(out.contains("compressed but not logged"), "{out}");
 }
+
+/// With `$CODEX_HOME` set, the rules block, the hook and the sandbox grant all
+/// land there, and uninstall finds them there.
+#[test]
+fn codex_home_is_honored_everywhere() {
+    let home = tempfile::tempdir().unwrap();
+    let h = home.path();
+    let custom = h.join("custom-codex");
+    std::fs::create_dir_all(&custom).unwrap();
+    let run = |args: &[&str]| {
+        let out = Command::cargo_bin("trs")
+            .unwrap()
+            .args(args)
+            .current_dir(h)
+            .env("HOME", h)
+            .env("USERPROFILE", h)
+            .env("CODEX_HOME", &custom)
+            .env_remove("TRS_HOME")
+            .env_remove("CODEX_SANDBOX")
+            .env_remove("CURSOR_SANDBOX")
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    run(&["init", "codex", "--global"]);
+    assert!(
+        !h.join(".codex").exists(),
+        "wrote to ~/.codex despite CODEX_HOME"
+    );
+    let agents = std::fs::read_to_string(custom.join("AGENTS.md")).unwrap();
+    assert!(agents.contains("Terminal Output Optimization"));
+    assert!(std::fs::read_to_string(custom.join("config.toml"))
+        .unwrap()
+        .contains("writable_roots"));
+    assert!(run(&["doctor"]).contains("agent sandbox can write the trs history"));
+
+    run(&["uninstall", "codex", "--yes"]);
+    let left = std::fs::read_to_string(custom.join("AGENTS.md")).unwrap_or_default();
+    assert!(!left.contains("Terminal Output Optimization"), "{left}");
+    assert!(!std::fs::read_to_string(custom.join("config.toml"))
+        .unwrap_or_default()
+        .contains("writable_roots"));
+}

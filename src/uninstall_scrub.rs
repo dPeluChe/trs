@@ -139,7 +139,10 @@ pub(crate) fn has_output_saver_installed(agent_id: &str) -> bool {
         }
     }
     let inline_paths: Vec<PathBuf> = match agent_id {
-        "codex" => vec![home.join(".codex/AGENTS.md"), PathBuf::from("AGENTS.md")],
+        "codex" => vec![
+            crate::codex::dir(&home).join("AGENTS.md"),
+            PathBuf::from("AGENTS.md"),
+        ],
         "cursor" => vec![home.join(".cursor/.cursorrules")],
         "devin" => vec![
             PathBuf::from(".devin/rules/trs.md"),

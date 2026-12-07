@@ -333,7 +333,7 @@ pub(crate) fn check_tool(tool: &AiTool) -> bool {
                 return true;
             }
             if let Ok(home) = home_dir() {
-                if has_any_trs_marker_at_path(&home.join(".codex").join("AGENTS.md")) {
+                if has_any_trs_marker_at_path(&crate::codex::dir(&home).join("AGENTS.md")) {
                     return true;
                 }
             }
@@ -406,7 +406,7 @@ pub(crate) fn check_tool_in_scope(tool: &AiTool, global: bool) -> bool {
     if matches!(tool, AiTool::Codex) {
         return if global {
             home_dir()
-                .map(|h| has_any_trs_marker_at_path(&h.join(".codex").join("AGENTS.md")))
+                .map(|h| has_any_trs_marker_at_path(&crate::codex::dir(&h).join("AGENTS.md")))
                 .unwrap_or(false)
         } else {
             has_any_trs_marker_at("AGENTS.md")
