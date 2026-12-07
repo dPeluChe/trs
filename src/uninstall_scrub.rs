@@ -129,8 +129,8 @@ pub(crate) fn has_output_saver_installed(agent_id: &str) -> bool {
         return false;
     };
     let sidecar_path = match agent_id {
-        "claude" => Some(home.join(".claude/trs.md")),
-        "gemini" => Some(home.join(".gemini/trs.md")),
+        "claude" => Some(crate::agent_home::path(&home, ".claude/trs.md")),
+        "gemini" => Some(crate::agent_home::path(&home, ".gemini/trs.md")),
         _ => None,
     };
     if let Some(p) = sidecar_path {

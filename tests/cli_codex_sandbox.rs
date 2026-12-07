@@ -2,6 +2,8 @@
 //! `trs init codex --global` adds the trs dir to `writable_roots`, and
 //! uninstall takes it back out.
 
+mod support;
+
 use assert_cmd::Command;
 use std::path::Path;
 
@@ -10,14 +12,12 @@ fn trs(home: &Path, args: &[&str]) -> String {
 }
 
 fn trs_in(home: &Path, cwd: &Path, args: &[&str]) -> String {
-    let out = Command::cargo_bin("trs")
-        .unwrap()
+    let out = support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
         .args(args)
         .current_dir(cwd)
         .env("HOME", home)
         .env("USERPROFILE", home)
         .env_remove("TRS_HOME")
-        .env_remove("CODEX_HOME")
         .env_remove("CODEX_SANDBOX")
         .env_remove("CURSOR_SANDBOX")
         .output()
@@ -109,8 +109,7 @@ fn codex_home_is_honored_everywhere() {
     let custom = h.join("custom-codex");
     std::fs::create_dir_all(&custom).unwrap();
     let run = |args: &[&str]| {
-        let out = Command::cargo_bin("trs")
-            .unwrap()
+        let out = support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
             .args(args)
             .current_dir(h)
             .env("HOME", h)

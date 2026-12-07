@@ -262,7 +262,7 @@ fn candidate_paths(tool: &AiTool) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = Vec::new();
     let mut push_home = |rel: &str| {
         if let Some(h) = &home {
-            v.push(h.join(rel));
+            v.push(crate::agent_home::path(h, rel));
         }
     };
     match tool {
@@ -315,10 +315,17 @@ fn candidate_paths(tool: &AiTool) -> Vec<PathBuf> {
             //     (aliased to Gemini's harness — also never fired)
             //   - pre-v0.6.4 `.agent/rules/antigravity-trs-rules.md`
             //     per-project rules file
-            push_home(".gemini/GEMINI.md");
-            push_home(".gemini/antigravity-ide/hooks.json");
-            push_home(".gemini/antigravity-cli/hooks.json");
-            push_home(".gemini/settings.json");
+            // Antigravity reads ~/.gemini even when GEMINI_CLI_HOME moved Gemini.
+            if let Some(h) = &home {
+                for rel in [
+                    ".gemini/GEMINI.md",
+                    ".gemini/antigravity-ide/hooks.json",
+                    ".gemini/antigravity-cli/hooks.json",
+                    ".gemini/settings.json",
+                ] {
+                    v.push(h.join(rel));
+                }
+            }
             v.push(PathBuf::from(".gemini/antigravity-ide/hooks.json"));
             v.push(PathBuf::from(".gemini/antigravity-cli/hooks.json"));
             v.push(PathBuf::from(".gemini/settings.json"));

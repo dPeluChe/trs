@@ -152,7 +152,7 @@ const HOME_NOT_SET: Target = Target::NotSupported {
 /// parallel tests don't race on `std::env::set_var("HOME", …)`;
 /// production wrappers pass `env("HOME")` directly.
 pub(crate) fn resolve_target_with_home(agent_id: &str, home: Option<&std::path::Path>) -> Target {
-    let push_home = |rel: &str| home.map(|h| h.join(rel));
+    let push_home = |rel: &str| home.map(|h| crate::agent_home::path(h, rel));
 
     match agent_id {
         "claude" => push_home(".claude")
@@ -215,7 +215,8 @@ pub(crate) fn resolve_target_with_home(agent_id: &str, home: Option<&std::path::
         // `~/.gemini/GEMINI.md` (shared with Gemini CLI). install_agent
         // is idempotent — if Gemini already installed, the import line
         // is detected and not re-added.
-        "antigravity" | "antigravity-cli" => push_home(".gemini")
+        "antigravity" | "antigravity-cli" => home
+            .map(|h| h.join(".gemini"))
             .map(|dir| Target::Imported {
                 dir,
                 root_file: "GEMINI.md".into(),
@@ -223,9 +224,7 @@ pub(crate) fn resolve_target_with_home(agent_id: &str, home: Option<&std::path::
             .unwrap_or(HOME_NOT_SET),
         // Copilot CLI moves its whole home with COPILOT_HOME; VS Code reads
         // `~/.copilot/instructions` either way.
-        "copilot" => std::env::var_os("COPILOT_HOME")
-            .map(PathBuf::from)
-            .or_else(|| push_home(".copilot"))
+        "copilot" => push_home(".copilot")
             .map(|dir| Target::RulesDir {
                 path: dir.join("instructions/trs.instructions.md"),
                 header: COPILOT_HEADER,
@@ -233,9 +232,7 @@ pub(crate) fn resolve_target_with_home(agent_id: &str, home: Option<&std::path::
             .unwrap_or(HOME_NOT_SET),
         // Paths below follow each agent's docs; no real binary has confirmed
         // they load (docs/development/agent-integrations.md).
-        "grok" => std::env::var_os("GROK_HOME")
-            .map(PathBuf::from)
-            .or_else(|| push_home(".grok"))
+        "grok" => push_home(".grok")
             .map(|dir| Target::InlineFile {
                 path: dir.join("AGENTS.md"),
             })

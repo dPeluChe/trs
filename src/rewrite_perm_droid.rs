@@ -141,7 +141,11 @@ fn load(roots: &Roots, cwd: Option<&str>) -> Option<Lists> {
     };
     if let Some(home) = &roots.user_home {
         for name in ["settings.json", "settings.local.json"] {
-            merge(&mut lists, &read(&home.join(".factory").join(name))?, false)?;
+            merge(
+                &mut lists,
+                &read(&crate::agent_home::path(home, ".factory").join(name))?,
+                false,
+            )?;
         }
     }
     if let Some(path) = &roots.managed {
@@ -152,7 +156,10 @@ fn load(roots: &Roots, cwd: Option<&str>) -> Option<Lists> {
     }
     // Org settings Droid fetched from its API and cached locally.
     if let Some(home) = &roots.user_home {
-        let cache = read(&home.join(".factory/org-managed-settings.cache.json"))?;
+        let cache = read(&crate::agent_home::path(
+            home,
+            ".factory/org-managed-settings.cache.json",
+        ))?;
         merge(
             &mut lists,
             cache.get("managedSettings").unwrap_or(&cache),

@@ -5,6 +5,29 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// Vars that move an agent's config dir (src/agent_home.rs). A test with a
+/// temp HOME clears them so trs never writes to the runner's real dirs.
+pub const AGENT_HOME_VARS: &[&str] = &[
+    "CLAUDE_CONFIG_DIR",
+    "CODEX_HOME",
+    "GEMINI_CLI_HOME",
+    "COPILOT_HOME",
+    "GROK_HOME",
+    "FACTORY_HOME_OVERRIDE",
+    "OPENCODE_CONFIG_DIR",
+    "KILO_CONFIG_DIR",
+    "XDG_CONFIG_HOME",
+    "PI_CODING_AGENT_DIR",
+    "KIRO_HOME",
+];
+
+pub fn clear_agent_homes(c: &mut assert_cmd::Command) -> &mut assert_cmd::Command {
+    for v in AGENT_HOME_VARS {
+        c.env_remove(v);
+    }
+    c
+}
+
 /// Fixed input for search, so results depend on no real source.
 pub fn search_tree() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/search_tree")
@@ -108,9 +131,9 @@ pub fn run_hook_with(
     cwd: Option<&Path>,
 ) -> Option<serde_json::Value> {
     let mut c = assert_cmd::Command::cargo_bin("trs").unwrap();
+    clear_agent_homes(&mut c);
     c.env("HOME", home)
         .env("USERPROFILE", home)
-        .env_remove("CODEX_HOME")
         .env("TRS_HOME", home.join("trs"))
         .arg("rewrite")
         .args(flags)

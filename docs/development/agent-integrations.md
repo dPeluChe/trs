@@ -545,6 +545,33 @@ The log tells you:
 - Has STDIN and STDOUT → we're responding but the agent is ignoring us
   (format mismatch, compare against the table above)
 
+## Moved config dirs
+
+Most agents let an env var move their user config, and the agent then reads
+its hooks and rules only from the new place. Every user-level path trs
+touches goes through `src/agent_home.rs::path(home, rel)`, which applies this
+table (checked 2026-12-07 against each agent's docs or shipped bundle):
+
+| Agent | Var | Moves | Source |
+|---|---|---|---|
+| Claude Code | `CLAUDE_CONFIG_DIR` | `~/.claude` (and `~/.claude.json` into it) | docs |
+| Codex | `CODEX_HOME` | `~/.codex` | docs |
+| Gemini CLI | `GEMINI_CLI_HOME` | `$HOME`, so `~/.gemini` becomes `$GEMINI_CLI_HOME/.gemini` | docs + bundle |
+| Copilot CLI | `COPILOT_HOME` | `~/.copilot` (VS Code still reads `~/.copilot/hooks`) | docs |
+| Grok CLI | `GROK_HOME` | `~/.grok` | docs in the binary |
+| Factory Droid | `FACTORY_HOME_OVERRIDE` | `$HOME` | binary only, undocumented |
+| OpenCode | `OPENCODE_CONFIG_DIR`, else `XDG_CONFIG_HOME` | `~/.config/opencode` | binary (v2.4.5) |
+| Kilo | `KILO_CONFIG_DIR`, else `XDG_CONFIG_HOME` | `~/.config/kilo` | binary |
+| Pi | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | source |
+| Kiro | `KIRO_HOME` | `~/.kiro` | docs |
+
+Not moved: Cursor's `CURSOR_CONFIG_DIR` covers only `cli-config.json`
+(hooks.json and sandbox.json stay in `~/.cursor`), and Antigravity has no
+var: it reads `~/.gemini/...` even when Gemini CLI moved, so those paths are
+pinned. A relative value, or one at or above `$HOME`, is ignored. Unit tests
+never read these vars, and CLI tests clear them with
+`support::clear_agent_homes`.
+
 ## Adding a new agent
 
 1. **Classify**: hook, plugin, or rules? Read the agent's hook/plugin
@@ -560,7 +587,8 @@ The log tells you:
 5. **Add a dispatch arm** in `src/rewrite.rs::HookEvent::parse` if the
    output envelope differs from existing clients.
 6. **Add the install spec** in `src/init.rs::spec()` with correct
-   `global_dir` (often `.config/<agent>/<subdir>`).
+   `global_dir` (often `.config/<agent>/<subdir>`). If the agent can move
+   its config with an env var, add a row to `src/agent_home.rs`.
 7. **Test with the debug wrapper** before declaring success. Self-reports
    from the agent can hallucinate.
 8. **Document here**: add an entry to the per-agent table.
