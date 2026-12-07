@@ -19,6 +19,7 @@ fn trs_in(home: &Path, cwd: &Path, args: &[&str]) -> String {
         .env("USERPROFILE", home)
         .env_remove("TRS_HOME")
         .env_remove("CURSOR_SANDBOX")
+        .env_remove("CODEX_HOME")
         .output()
         .unwrap();
     String::from_utf8_lossy(&out.stdout).into_owned()

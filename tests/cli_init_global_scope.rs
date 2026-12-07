@@ -11,6 +11,7 @@ fn trs(home: &Path, args: &[&str]) -> String {
         .current_dir(home)
         .env("HOME", home)
         .env("USERPROFILE", home)
+        .env_remove("CODEX_HOME")
         .output()
         .unwrap();
     String::from_utf8_lossy(&out.stdout).into_owned()

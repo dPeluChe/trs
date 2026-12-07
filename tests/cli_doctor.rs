@@ -8,6 +8,7 @@ fn doctor(args: &[&str]) -> String {
         .args(args)
         .env("HOME", home.path())
         .env("USERPROFILE", home.path())
+        .env_remove("CODEX_HOME")
         .env("TRS_HOME", home.path())
         .output()
         .unwrap();

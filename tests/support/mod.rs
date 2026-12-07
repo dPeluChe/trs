@@ -134,6 +134,7 @@ pub fn run_hook_with(
     clear_agent_homes(&mut c);
     c.env("HOME", home)
         .env("USERPROFILE", home)
+        .env_remove("CODEX_HOME")
         .env("TRS_HOME", home.join("trs"))
         .arg("rewrite")
         .args(flags)
