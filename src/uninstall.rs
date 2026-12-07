@@ -209,15 +209,10 @@ fn uninstall_one(tool: &AiTool, opts: UninstallOpts) {
     }
 
     if matches!(tool, AiTool::Cursor) {
-        if let (Ok(home), Some(dir)) = (
-            crate::init::home_dir(),
-            crate::cursor_sandbox::trs_dir_str(),
-        ) {
-            match crate::cursor_sandbox::remove_trs_dir(&home, &dir, opts.dry_run) {
-                Ok(Some(msg)) => actions.push(msg),
-                Ok(None) => {}
-                Err(e) => errors.push(format!("sandbox.json: {}", e)),
-            }
+        match crate::cursor_sandbox::on_uninstall(opts.dry_run) {
+            Some(Ok(msg)) => actions.push(msg),
+            Some(Err(e)) => errors.push(format!("sandbox.json: {}", e)),
+            None => {}
         }
     }
 
