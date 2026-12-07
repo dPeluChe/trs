@@ -80,7 +80,7 @@ fn tokenize(seg: &str) -> Vec<String> {
 }
 
 /// `$CODEX_HOME` or `~/.codex`.
-fn codex_home() -> Option<PathBuf> {
+pub(crate) fn codex_home() -> Option<PathBuf> {
     if !crate::rewrite_rules::reads_host_config() {
         return None;
     }

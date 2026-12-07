@@ -178,6 +178,11 @@ install scope.
   and commands rewrite automatically. On older builds (or an untrusted
   hook) it falls back to a rules block in `~/.codex/AGENTS.md`
   recommending manual `trs <cmd>` prefixes.
+- **Sandbox:** Codex's workspace sandbox can only write inside the project,
+  so sandboxed runs were not logged. `trs init codex --global` adds `~/.trs`
+  to `writable_roots` in `~/.codex/config.toml` (your settings and comments
+  stay). If you use a permission profile, trs leaves it alone and
+  `trs doctor` shows the line to add.
 - **Caveat:** `codex exec` (non-interactive) doesn't dispatch
   `PreToolUse`; the hook fires in interactive sessions only.
 - **Attribution:** `codex` when the hook is active (the hook command

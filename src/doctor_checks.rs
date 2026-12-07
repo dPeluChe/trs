@@ -443,13 +443,15 @@ pub(crate) fn check_history_writable() -> Check {
                 Check::pass("history", "history writable (no history yet)")
             }
         }
-        Err(e) if crate::cursor_sandbox::inside_sandbox() => Check::fail(
-            "history",
-            format!("Cursor's agent sandbox blocks ~/.trs/: {}", e),
-        )
-        .with_hint(crate::cursor_sandbox::HINT),
-        Err(e) => Check::fail("history", format!("~/.trs/ not writable: {}", e))
-            .with_hint("check permissions on ~/.trs/"),
+        Err(e) => match crate::sandbox_grant::blocking_agent() {
+            Some((agent, hint)) => Check::fail(
+                "history",
+                format!("{}'s agent sandbox blocks ~/.trs/: {}", agent, e),
+            )
+            .with_hint(hint),
+            None => Check::fail("history", format!("~/.trs/ not writable: {}", e))
+                .with_hint("check permissions on ~/.trs/"),
+        },
     }
 }
 

@@ -16,19 +16,13 @@ const KEY: &str = "additionalReadwritePaths";
 pub(crate) const HINT: &str =
     "trs init cursor --global (adds the trs dir to ~/.cursor/sandbox.json)";
 
-/// Set in sandboxed child processes by Cursor / Grok Build.
-pub(crate) fn inside_sandbox() -> bool {
-    std::env::var_os("CURSOR_SANDBOX").is_some()
-}
-
 fn sandbox_file(home: &Path) -> PathBuf {
     home.join(".cursor").join("sandbox.json")
 }
 
 fn target() -> Option<(PathBuf, String)> {
     let home = crate::init::home_dir().ok()?;
-    let dir = crate::tracker::trs_dir()?;
-    Some((home, dir.to_string_lossy().into_owned()))
+    Some((home, crate::sandbox_grant::trs_dir()?))
 }
 
 fn read_object(path: &Path) -> Result<Map<String, Value>, String> {
@@ -41,10 +35,9 @@ fn read_object(path: &Path) -> Result<Map<String, Value>, String> {
     }
 }
 
-/// `/Users/me/.trs/` and `/Users/me/.trs` name the same dir.
 fn is_dir(v: &Value, dir: &str) -> bool {
-    let trim = |s: &str| s.trim_end_matches(['/', '\\']).len();
-    v.as_str().is_some_and(|p| p[..trim(p)] == dir[..trim(dir)])
+    v.as_str()
+        .is_some_and(|p| crate::sandbox_grant::same_dir(p, dir))
 }
 
 fn grants(obj: &Map<String, Value>, dir: &str) -> bool {
@@ -89,16 +82,9 @@ pub(crate) fn allow_trs_dir(
     Ok(Some(format!("sandbox can write {} ({})", dir, shown)))
 }
 
-/// `trs init cursor --global` step; a failure here never fails the hook install.
-pub(crate) fn after_install(dry_run: bool) {
-    let Some((home, dir)) = target() else {
-        return;
-    };
-    match allow_trs_dir(&home, &dir, dry_run) {
-        Ok(Some(msg)) => println!("  {}", msg),
-        Ok(None) => {}
-        Err(e) => eprintln!("  warning: ~/.cursor/sandbox.json: {}", e),
-    }
+pub(crate) fn after_install(dry_run: bool) -> Option<Result<String, String>> {
+    let (home, dir) = target()?;
+    allow_trs_dir(&home, &dir, dry_run).transpose()
 }
 
 /// Undo `allow_trs_dir`. Deletes the file only when nothing else is left in it.
@@ -134,7 +120,6 @@ pub(crate) fn remove_trs_dir(
     Ok(Some(msg))
 }
 
-/// `trs uninstall cursor` step, mirroring `after_install`.
 pub(crate) fn on_uninstall(dry_run: bool) -> Option<Result<String, String>> {
     let (home, dir) = target()?;
     remove_trs_dir(&home, &dir, dry_run).transpose()

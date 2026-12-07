@@ -1,0 +1,101 @@
+//! Codex's workspace sandbox blocks the trs history like Cursor's did:
+//! `trs init codex --global` adds the trs dir to `writable_roots`, and
+//! uninstall takes it back out.
+
+use assert_cmd::Command;
+use std::path::Path;
+
+fn trs(home: &Path, args: &[&str]) -> String {
+    trs_in(home, home, args)
+}
+
+fn trs_in(home: &Path, cwd: &Path, args: &[&str]) -> String {
+    let out = Command::cargo_bin("trs")
+        .unwrap()
+        .args(args)
+        .current_dir(cwd)
+        .env("HOME", home)
+        .env("USERPROFILE", home)
+        .env_remove("TRS_HOME")
+        .env_remove("CODEX_HOME")
+        .env_remove("CODEX_SANDBOX")
+        .env_remove("CURSOR_SANDBOX")
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+#[test]
+fn init_and_uninstall_manage_writable_roots() {
+    let home = tempfile::tempdir().unwrap();
+    let h = home.path();
+    std::fs::create_dir_all(h.join(".codex")).unwrap();
+    let cfg = h.join(".codex/config.toml");
+    std::fs::write(&cfg, "model = \"gpt-5\"\n").unwrap();
+    let dir = h.join(".trs").to_string_lossy().into_owned();
+
+    trs(h, &["init", "codex", "--global"]);
+    let text = std::fs::read_to_string(&cfg).unwrap();
+    assert!(text.contains("[sandbox_workspace_write]"), "{text}");
+    let parsed: toml::Table = text.parse().unwrap();
+    assert_eq!(
+        parsed["sandbox_workspace_write"]["writable_roots"][0].as_str(),
+        Some(dir.as_str()),
+        "{text}"
+    );
+    assert!(trs(h, &["doctor"]).contains("agent sandbox can write the trs history"));
+
+    trs(h, &["uninstall", "codex", "--yes"]);
+    assert_eq!(
+        std::fs::read_to_string(&cfg).unwrap().trim(),
+        "model = \"gpt-5\""
+    );
+}
+
+#[test]
+fn doctor_points_a_permission_profile_at_the_line_to_add() {
+    let home = tempfile::tempdir().unwrap();
+    let h = home.path();
+    std::fs::create_dir_all(h.join(".codex")).unwrap();
+    let cfg = h.join(".codex/config.toml");
+    trs(h, &["init", "codex", "--global"]);
+    std::fs::write(&cfg, "default_permissions = \":workspace\"\n").unwrap();
+    let out = trs(h, &["doctor"]);
+    assert!(out.contains("compressed but not logged"), "{out}");
+    assert!(out.contains("extends = \":workspace\""), "{out}");
+}
+
+/// read-only ignores writable_roots, so a granted root must not read as fixed.
+#[test]
+fn doctor_warns_when_read_only_ignores_the_root() {
+    let home = tempfile::tempdir().unwrap();
+    let h = home.path();
+    std::fs::create_dir_all(h.join(".codex")).unwrap();
+    let cfg = h.join(".codex/config.toml");
+    std::fs::write(&cfg, "sandbox_mode = \"read-only\"\n").unwrap();
+    trs(h, &["init", "codex", "--global"]);
+    assert!(std::fs::read_to_string(&cfg)
+        .unwrap()
+        .contains("writable_roots"));
+    let out = trs(h, &["doctor"]);
+    assert!(out.contains("read-only sandbox blocks"), "{out}");
+}
+
+/// A team's project config can switch to a permission profile.
+#[test]
+fn doctor_reads_the_project_codex_config() {
+    let home = tempfile::tempdir().unwrap();
+    let h = home.path();
+    std::fs::create_dir_all(h.join(".codex")).unwrap();
+    trs(h, &["init", "codex", "--global"]);
+    assert!(trs(h, &["doctor"]).contains("agent sandbox can write the trs history"));
+    let proj = h.join("proj");
+    std::fs::create_dir_all(proj.join(".codex")).unwrap();
+    std::fs::write(
+        proj.join(".codex/config.toml"),
+        "default_permissions = \":workspace\"\n",
+    )
+    .unwrap();
+    let out = trs_in(h, &proj, &["doctor"]);
+    assert!(out.contains("compressed but not logged"), "{out}");
+}

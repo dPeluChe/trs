@@ -305,6 +305,20 @@ a segment that already calls `trs`. Every agent's permission rules are
 matched with that leading `trs` dropped, so a `git push` rule still stops
 `trs git push` instead of the hook approving it.
 
+**Sandbox.** Codex's workspace sandbox (`codex sandbox -P :workspace` on
+0.174, macOS seatbelt, `CODEX_SANDBOX` set) blocks writes to the trs dir,
+so a sandboxed run was compressed but never logged. `trs init codex --global`
+adds the trs dir to `[sandbox_workspace_write] writable_roots` in
+`config.toml` (edited with `toml_edit`, comments kept); uninstall removes it
+and drops the table if trs left it empty. Permission profiles
+(`default_permissions`) ignore that table and are never edited: `trs doctor`
+prints the profile entry to add. Doctor also reads the repo's
+`.codex/config.toml` (it outranks the user file) and warns on
+`sandbox_mode = "read-only"`, which ignores `writable_roots`; a `-p` profile
+picked at run time is not visible to it. Verified live: `:workspace` blocks, a profile
+extending it with `"~/.trs" = "write"` allows. The legacy `writable_roots`
+path follows the Codex docs and was not run live (`codex sandbox` needs `-P`).
+
 **Caveat.** `codex exec` dispatches `PreToolUse` too (verified on 0.166),
 but only once the hook is trusted (`[hooks.state]` in `config.toml`, or
 `--dangerously-bypass-hook-trust`); an untrusted hook silently does not run.

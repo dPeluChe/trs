@@ -26,6 +26,7 @@ ureq = { version = "3", features = ["rustls-webpki-roots"] }
 toml = "1.1"
 time = { version = "0.3", features = ["local-offset"] }
 tempfile = "3"
+toml_edit = { version = "0.25.21", default-features = false, features = ["parse", "display"] }
 
 [profile.release]
 strip = true
