@@ -5,6 +5,45 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.11.0] - 2026-12-08
+
+### Features
+
+- **diff:** Print a moved block once (#313)
+- **site:** Fix the UI friction found in the landing review (#326)
+- **site:** One item leads in each card group; finish the polish findings (#327)
+- **codex:** Let the workspace sandbox write the trs history (#335)
+
+### Bug Fixes
+
+- **go-test:** Keep each failure message with its own test (#323)
+- **site:** Add the main landmark, underline footer links, fix robots.txt (#325)
+- **site:** Center the footer and close the gap above the last CTA (#330)
+- **cursor:** Let the agent sandbox write the trs history (#333)
+- **rewrite:** Keep the agent label on commands already prefixed with trs (#334)
+- **codex:** Honor CODEX_HOME for every Codex path (#336)
+- **init:** Follow each agent's config-dir env var (#337)
+
+### Refactor
+
+- **tests:** Move the verbatim-gate tests next to command_verbatim.rs (#319)
+
+### Documentation
+
+- Mark the registry split and ExecutionPipeline done (#311) (#312)
+- **benchmarks:** Rerun on 0.10.6; pin rtk to its clone build (#314)
+- **brand:** Add a brand identity manual (#321)
+- **site:** Drop em dashes from the prose and fix the agent count (#322)
+- **copy:** Make every surface state the same facts (#324)
+- **tasks:** Update the Exegol items and track the Cursor to Grok Build rename (#332)
+- Rename Cursor to Grok Build app, grok to Grok Build CLI (#338)
+- Announce v0.12.0 drops pre-v0.7 upgrade migrations; publish the Exegol line (#340)
+
+### Dependencies
+
+- **deps:** Bump the cargo-minor group across 1 directory with 2 updates (#328)
+- **deps:** Bump htmd from 0.5.6 to 0.7.0 (#329)
+
 ## [0.10.6] - 2026-11-30
 
 ### Bug Fixes
