@@ -104,7 +104,7 @@ any work. If it works, MCP JSON (~6% of tool text) is the target, with trs's
 existing JSON compaction, plus Read repeats from idea A. Lossy summaries are out: the replacement is the only
 copy kept in the transcript.
 
-### D. Cache-aware savings in `trs gain` (presentation)
+### D. Cache-aware savings in `trs stats` (presentation)
 
 Weight each saved token by the read multiplier measured from the user's own
 transcripts instead of 1x. Does not save anything; makes the reported saving
