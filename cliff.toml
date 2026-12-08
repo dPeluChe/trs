@@ -41,19 +41,23 @@ commit_preprocessors = [
   { pattern = '\((\w+\s)?#([0-9]+)\)', replace = "(#${2})" },
 ]
 commit_parsers = [
-  { message = "^feat", group = "<!-- 0 -->Features" },
-  { message = "^fix", group = "<!-- 1 -->Bug Fixes" },
-  { message = "^perf", group = "<!-- 2 -->Performance" },
-  { message = "^refactor", group = "<!-- 3 -->Refactor" },
-  { message = "^doc", group = "<!-- 4 -->Documentation" },
-  { message = "^test", group = "<!-- 5 -->Testing" },
-  { message = "^ci|^build", group = "<!-- 6 -->CI / Build" },
+  # Landing changes are not tool features or fixes; keep them out of those groups.
+  { message = "^\\w+\\(site\\)", group = "<!-- 07 -->Website" },
+  # #339 removed dead code but merged as chore, which is skipped.
+  { sha = "683f2c8faf715938f9de001e40ff863abbae4e5a", group = "<!-- 03 -->Refactor" },
+  { message = "^feat", group = "<!-- 00 -->Features" },
+  { message = "^fix", group = "<!-- 01 -->Bug Fixes" },
+  { message = "^perf", group = "<!-- 02 -->Performance" },
+  { message = "^refactor", group = "<!-- 03 -->Refactor" },
+  { message = "^doc", group = "<!-- 04 -->Documentation" },
+  { message = "^test", group = "<!-- 05 -->Testing" },
+  { message = "^ci|^build", group = "<!-- 06 -->CI / Build" },
   { message = "^chore\\(release\\)", skip = true },
   { message = "^release", skip = true },
-  { message = "^chore\\(deps\\)", group = "<!-- 7 -->Dependencies" },
+  { message = "^chore\\(deps\\)", group = "<!-- 08 -->Dependencies" },
   { message = "^chore", skip = true },
-  { body = ".*security", group = "<!-- 8 -->Security" },
-  { message = ".*", group = "<!-- 9 -->Other" },
+  { body = ".*security", group = "<!-- 09 -->Security" },
+  { message = ".*", group = "<!-- 10 -->Other" },
 ]
 protect_breaking_commits = true
 tag_pattern = "v[0-9].*"

@@ -10,15 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Features
 
 - **diff:** Print a moved block once (#313)
-- **site:** Fix the UI friction found in the landing review (#326)
-- **site:** One item leads in each card group; finish the polish findings (#327)
 - **codex:** Let the workspace sandbox write the trs history (#335)
 
 ### Bug Fixes
 
 - **go-test:** Keep each failure message with its own test (#323)
-- **site:** Add the main landmark, underline footer links, fix robots.txt (#325)
-- **site:** Center the footer and close the gap above the last CTA (#330)
 - **cursor:** Let the agent sandbox write the trs history (#333)
 - **rewrite:** Keep the agent label on commands already prefixed with trs (#334)
 - **codex:** Honor CODEX_HOME for every Codex path (#336)
@@ -27,17 +23,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Refactor
 
 - **tests:** Move the verbatim-gate tests next to command_verbatim.rs (#319)
+- **codex:** Drop the dead None branch of the hook version gate (#339)
 
 ### Documentation
 
 - Mark the registry split and ExecutionPipeline done (#311) (#312)
 - **benchmarks:** Rerun on 0.10.6; pin rtk to its clone build (#314)
 - **brand:** Add a brand identity manual (#321)
-- **site:** Drop em dashes from the prose and fix the agent count (#322)
 - **copy:** Make every surface state the same facts (#324)
 - **tasks:** Update the Exegol items and track the Cursor to Grok Build rename (#332)
 - Rename Cursor to Grok Build app, grok to Grok Build CLI (#338)
 - Announce v0.12.0 drops pre-v0.7 upgrade migrations; publish the Exegol line (#340)
+
+### Website
+
+- **site:** Drop em dashes from the prose and fix the agent count (#322)
+- **site:** Add the main landmark, underline footer links, fix robots.txt (#325)
+- **site:** Fix the UI friction found in the landing review (#326)
+- **site:** One item leads in each card group; finish the polish findings (#327)
+- **site:** Center the footer and close the gap above the last CTA (#330)
 
 ### Dependencies
 
@@ -349,11 +353,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Documentation
 
 - **benchmarks:** Trs against six similar tools, scored for what survives (#165)
-- **site:** Publish measured numbers instead of best cases (#168)
 
 ### CI / Build
 
 - Make the Tenki tier opt-in, the GitHub gate runs alone by default (#164)
+
+### Website
+
+- **site:** Publish measured numbers instead of best cases (#168)
 
 ### Dependencies
 
