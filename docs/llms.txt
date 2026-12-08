@@ -12,7 +12,7 @@
 
 ## Features
 
-- [trs init](https://usetrs.dev/features/init.md): agent hook installer with collision detection, `--global` / `--dry-run` modes, transparent-prefix support for `time`/`docker exec`/`poetry run` wrappers; follows each agent's config-dir env var (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME`, ...) and lets the Grok Build app and Codex sandboxes write the trs history
+- [trs init](https://usetrs.dev/features/init.md): agent hook installer with collision detection, `--global` / `--dry-run` modes, transparent-prefix support for `time`/`docker exec`/`poetry run` wrappers; follows each agent's config-dir env var (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME`, ...) and lets the Grok Build app and Codex sandboxes write the trs history; in Claude Code a repeated identical output comes back as one `[trs] unchanged` line
 - [trs uninstall](https://usetrs.dev/features/uninstall.md): symmetric removal, interactive menu or `<tool>` / `--all` / `--output-saver` / `--dry-run`
 - [trs stats](https://usetrs.dev/features/stats.md): token savings analytics, per-command and per-agent breakdowns
 - [trs diff](https://usetrs.dev/features/diff.md): run any command raw vs compressed, see the savings and audit exactly which lines were dropped

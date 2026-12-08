@@ -33,6 +33,9 @@ pub(crate) fn execute_and_parse(cmd: &str, args: &[String], ctx: &CommandContext
     // Publish the real exit status so summarizing parsers can state the
     // verdict as fact instead of inferring it from text.
     crate::router::handlers::common::set_child_exit(p.code());
+    if p.repeated() {
+        return;
+    }
 
     // Everything below routes by the program's name (`/usr/bin/git`, `./mvnw`)
     // and its real subcommand (`git -C dir push`); only the spawn needs `cmd`.

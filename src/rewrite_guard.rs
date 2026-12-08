@@ -202,12 +202,10 @@ fn is_operator(w: &str) -> bool {
     matches!(w, "&&" | "||" | ";" | "|" | "&" | "|&")
 }
 
-fn is_agent_tag(w: &str) -> bool {
-    w.strip_prefix("TRS_AGENT=").is_some_and(|l| {
-        !l.is_empty()
-            && l.chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-    })
+fn is_trs_tag(w: &str) -> bool {
+    use crate::repeat_output::{valid_id, valid_key};
+    w.strip_prefix("TRS_AGENT=").is_some_and(valid_id)
+        || w.strip_prefix("TRS_CTX=").is_some_and(valid_key)
 }
 
 /// The hook's last word on a rewrite: sound, or exactly the opt-in pipefail
@@ -218,7 +216,7 @@ pub(crate) fn accepted(original: &str, rewritten: &str) -> bool {
 }
 
 /// True when `rewritten` is `original` plus only `trs` before a command and
-/// `TRS_AGENT=<agent>` at the head of a segment. Any other difference (the
+/// `TRS_AGENT=<agent>` / `TRS_CTX=<key>` at the head of a segment. Any other difference (the
 /// incident's `S=x trs && ...`, a changed word, a wrapped `rm`) rejects it.
 pub(crate) fn rewrite_is_sound(original: &str, rewritten: &str) -> bool {
     let trs = crate::rewrite_decide::trs_bin();
@@ -235,8 +233,8 @@ pub(crate) fn rewrite_is_sound(original: &str, rewritten: &str) -> bool {
             .rposition(|w| is_operator(w))
             .map_or(0, |k| k + 1);
         let next = new.get(i + 1).copied().unwrap_or("");
-        let inserted = if is_agent_tag(w) {
-            seg_start == i
+        let inserted = if is_trs_tag(w) {
+            new[seg_start..i].iter().all(|w| is_trs_tag(w))
         } else {
             // Only env words and wrappers may precede trs: `git trs status` is not a wrap.
             let head = new[seg_start..i].join(" ");

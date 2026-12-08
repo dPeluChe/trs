@@ -27,6 +27,9 @@ pub(crate) struct AgentPolicy {
     /// installed without `--caller` is still told apart from Claude's own.
     tool: Option<&'static str>,
     gate: GateFn,
+    /// The envelope names the session and subagent and the transcript logs
+    /// compactions, so a repeated output can be a marker (repeat_output.rs).
+    pub context: bool,
 }
 
 /// Rules this hook cannot read (flags, IDE settings) or an agent not verified
@@ -47,12 +50,18 @@ const fn row(label: &'static str, from_env: bool, gate: GateFn) -> AgentPolicy {
         from_env,
         tool: None,
         gate,
+        context: false,
     }
 }
 
 impl AgentPolicy {
     const fn tool(mut self, name: &'static str) -> Self {
         self.tool = Some(name);
+        self
+    }
+
+    const fn context(mut self) -> Self {
+        self.context = true;
         self
     }
 }
@@ -64,7 +73,8 @@ static AGENTS: &[AgentPolicy] = &[
     row("claude", false, |c, d, _| {
         crate::rewrite_permissions::gate(c, d)
     })
-    .tool("Bash"),
+    .tool("Bash")
+    .context(),
     row("gemini", false, |c, d, _| {
         crate::rewrite_perm_gemini::gate(c, d)
     }),

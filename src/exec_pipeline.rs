@@ -71,6 +71,26 @@ impl<'a> Pipeline<'a> {
         }
     }
 
+    /// Output identical to one already shown in this agent context: one line
+    /// instead, and the run ends. Only the default format; a machine format
+    /// is an answer the caller asked for.
+    pub(crate) fn repeated(&self) -> bool {
+        let r = &self.run;
+        if !matches!(self.ctx.format, crate::OutputFormat::Compact) {
+            return false;
+        }
+        let Some(e) = crate::repeat_output::earlier_copy(&r.fcmd, r.stdout, r.stderr, r.code)
+        else {
+            return false;
+        };
+        // A failure's footer already carries the path.
+        let saved = r.status.success().then(|| e.full_text(|| self.save_raw()));
+        let line = crate::repeat_output::marker(e.at, saved.flatten().as_deref());
+        print!("{line}");
+        self.done(line.len());
+        true
+    }
+
     /// Prints `text` unchanged and ends the run.
     pub(crate) fn as_is(&self, text: &str) {
         self.finish(text, false);

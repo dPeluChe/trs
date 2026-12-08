@@ -216,12 +216,16 @@ fn build_hook_response(
         return None;
     }
 
+    // The repeated-output marker needs the session; no env prefix on Windows.
+    let ctx = crate::rewrite_gate::policy(label)
+        .filter(|p| p.context && !cfg!(windows))
+        .and_then(|_| crate::repeat_output::enter_context(json));
     // Cheap decisions first: the gate below reads the agent's settings files.
     // An agent that types `trs` itself (Codex, told to by AGENTS.md) got no
     // rewrite, so its runs lost their label; tag them anyway.
-    let rewritten = match maybe_rewrite(cmd) {
+    let rewritten = match crate::rewrite_decide::maybe_rewrite_with(cmd, ctx.is_some()) {
         Some(r) => r,
-        None if tag_with_agent(cmd, label) != cmd => cmd.to_string(),
+        None if tag_with_agent(cmd, label, None) != cmd => cmd.to_string(),
         None => return None,
     };
     if git_in_claude_worktree(json.get("cwd").and_then(|v| v.as_str()), cmd) {
@@ -239,7 +243,7 @@ fn build_hook_response(
     } else {
         gate
     };
-    let rewritten = tag_with_agent(&rewritten, label);
+    let rewritten = tag_with_agent(&rewritten, label, ctx.as_deref());
     if !crate::rewrite_guard::accepted(cmd, &rewritten) {
         return None;
     }
@@ -345,18 +349,27 @@ fn cmd_bypasses_trs(cmd: &str) -> bool {
     }
 }
 
-/// Prefix `cmd` with `TRS_AGENT=<label>` so the downstream `trs <cmd>`
+/// Prefix `cmd` with `TRS_AGENT=<label>` (and `TRS_CTX=<key>`) so the downstream `trs <cmd>`
 /// execution can attribute the run. POSIX shells strip the leading
 /// `VAR=value` assignment before exec; PowerShell/cmd do NOT — they treat
 /// `TRS_AGENT=opencode` as a command name (issue #53). So on Windows we emit
 /// the bare `trs <cmd>` (attribution is lost there, but the command runs).
-fn tag_with_agent(cmd: &str, agent: &str) -> String {
-    tag_with_agent_for(cmd, agent, cfg!(windows))
+fn tag_with_agent(cmd: &str, agent: &str, ctx: Option<&str>) -> String {
+    let tags = match ctx {
+        Some(key) => format!("TRS_AGENT={agent} {}={key}", crate::repeat_output::CTX_ENV),
+        None => format!("TRS_AGENT={agent}"),
+    };
+    tag_segments(cmd, &tags, cfg!(windows))
 }
 
 /// Pure core of `tag_with_agent` — `is_windows` passed explicitly so both
 /// branches are testable on any platform.
+#[cfg(test)]
 pub(crate) fn tag_with_agent_for(cmd: &str, agent: &str, is_windows: bool) -> String {
+    tag_segments(cmd, &format!("TRS_AGENT={agent}"), is_windows)
+}
+
+fn tag_segments(cmd: &str, tags: &str, is_windows: bool) -> String {
     if is_windows {
         return cmd.to_string();
     }
@@ -372,7 +385,7 @@ pub(crate) fn tag_with_agent_for(cmd: &str, agent: &str, is_windows: bool) -> St
         .map(|seg| {
             let invokes_trs = crate::rewrite_guard::words(seg).contains(&trs.as_str());
             if invokes_trs && !seg.starts_with("TRS_AGENT=") {
-                format!("TRS_AGENT={} {}", agent, seg)
+                format!("{tags} {seg}")
             } else {
                 seg.to_string()
             }
@@ -384,3 +397,7 @@ pub(crate) fn tag_with_agent_for(cmd: &str, agent: &str, is_windows: bool) -> St
 #[cfg(test)]
 #[path = "rewrite_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "rewrite_ctx_tests.rs"]
+mod ctx_tests;

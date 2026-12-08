@@ -160,7 +160,7 @@ Measured on this version (`trs output-saver --print`, and the file `trs init
 | What | Bytes | Tokens (bytes / 4, an estimate) |
 | --- | --- | --- |
 | The rules block (`--print`, inline installs) | 698 | ~175 |
-| `~/.claude/trs.md` (block plus the "Shell output" introduction) | 1,726 | ~430 |
+| `~/.claude/trs.md` (block plus the "Shell output" introduction) | 1,992 | ~500 |
 
 Earlier versions of this page said ~300 tokens; that was wrong for both. A
 unit test (`the_block_stays_inside_the_size_the_doc_quotes`) now fails when
