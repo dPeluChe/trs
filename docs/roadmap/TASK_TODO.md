@@ -309,7 +309,7 @@ tests wrote 3,276 runs into the real `~/.trs` history in a month.
   **Done:** Done on the trs side: `trs ingest --print --budget 32k` prints the digest. The rest is Exegol work.
 - [x] Exegol: show savings per agent from `trs stats --by-agent --json --days N` (#305; `--by-command --json` fixed too, each prints its own rows), and a `trs doctor` / `trs init --all --global` action.
   **Done:** Fixed the trs side in #305: `trs stats --by-agent --json` now carries a `by_agent` array. The doctor/init action is Exegol work.
-- [ ] Publish the staged Exegol line (commented out in `docs/index.html`, `README.md`, `README.es.md`); waiting on the owner's call. Checked 2026-12-07 on Exegol v0.6.0: the `trs digest` call is gone and its tests use a temp `TRS_HOME`, but nothing calls `trs stats --by-agent` yet, so publish without the last sentence ("Exegol shows how much each agent saved"). Before publishing, confirm the four agents it names run in Exegol. `added: 2026-10-21`
+- [x] Publish the Exegol line in `docs/index.html`, `README.md`, `README.es.md`, without the per-agent savings sentence: Exegol v0.6.0 has the `trs ingest` fix but no savings view yet. Add the sentence back when it does.
 - [ ] Agents Exegol launches that trs has no input hook for: Aider, Goose, Amp, Crush. Kiro gets the output-saver block (no hook), so it is covered for replies only. The other 8 of its 14 CLIs have hooks. New integrations: rank against the backlog before starting.
 - [x] `trs stats`: a failed command with empty output counts as 100% saved; leave failed runs out of the percentages.
   **Done:** Done in #209: `counts_toward_totals` leaves failed runs out (same as the Phase 2.9 P1 item). `--history` still shows the raw `saved_pct`.
@@ -324,7 +324,7 @@ updated, `cursor-agent` still the legacy CLI (2026.10.22), and `agent` already a
 link to `grok` 1.0.104 (since 2026-12-04).
 
 - [ ] Desktop app on macOS after the update: check the bundle name in `/Applications` (detection uses `cursor` on PATH, `Cursor.app` and `~/.cursor`), that `~/.cursor/hooks.json` still fires `trs rewrite`, and that history attributes the run to the right agent. Write-ups say `~/.cursor`, the `cursor` launcher and the hooks file stay the same. `added: 2026-12-07`
-- [ ] `cursor-agent update --channel grok` swaps the Cursor CLI for the Grok Build CLI, which reads `~/.grok` (config, hooks, `AGENTS.md`) and `*.md` rules in `.grok/rules/`, `.cursor/rules/`, `.claude/rules/` (not `.mdc`). After the switch the CLI loses the Cursor hook and gets only the Grok output-saver block. Decide what `trs init cursor` says and installs for each side. `added: 2026-12-07`
+- [ ] Switching the Cursor CLI to the Grok Build CLI: the docs describe `cursor-agent update --channel grok`, but cursor-agent 2026.10.22 has no `--channel` (checked 2026-12-07). The Grok Build CLI reads `~/.grok` (config, hooks, `AGENTS.md`) and `*.md` rules in `.grok/rules/`, `.cursor/rules/`, `.claude/rules/` (not `.mdc`), so a switched CLI loses the Cursor hook and keeps only the Grok output-saver block. Waiting until the switch reaches the owner's machine; then decide what `trs init cursor` says and installs for each side. `added: 2026-12-07`
 - [ ] Re-test a Grok input hook on Grok Build CLI 2.x. It was left out on 1.0.70 because the rewrite bypassed deny rules and tripped its auto-mode classifier (`docs/development/agent-integrations.md`); 2.x runs a different harness. If it is safe now, Grok gets a hook and an `AGENTS` row in `src/rewrite_gate.rs`. `added: 2026-12-07`
 - [x] Sandboxed runs were compressed but never logged: the desktop agent's sandbox (3.33.23) blocks writes outside the workspace and trs drops history errors silently. Seen 2026-12-07 on the owner's Mac (`trs doctor` failed in the sandbox, passed on the agent's unsandboxed retry).
   **Done:** `trs init cursor --global` adds the trs dir to `~/.cursor/sandbox.json` `additionalReadwritePaths`, uninstall removes it, `trs doctor` warns when it is missing and names the sandbox when run inside it. The Grok Build CLI uses `[sandbox]` in `~/.grok/config.toml` instead: not covered yet.
@@ -856,3 +856,7 @@ already build**, no new deps.
 - Chain-aware rewrite for `cd X && git Y` (v0.5.5)
 - npm publish (`@dpeluche/trs`)
 - First GitHub Release (v0.1.0)
+
+## v0.12.0
+
+- [ ] Drop the upgrade migrations announced in v0.11.0 (`docs/support/install.md`, "Upgrading from a very old install"): the `TARS CLI` marker check, the Antigravity v0.6.4/v0.6.5 hook scrubs, and the codex-cli < 0.134 rules-only fallback with its orphan scrub and doctor check. `added: 2026-12-07`
