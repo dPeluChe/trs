@@ -296,7 +296,6 @@ fn candidate_paths(tool: &AiTool) -> Vec<PathBuf> {
             v.push(PathBuf::from(".pi/extensions/trs.ts"));
         }
         AiTool::Codex => {
-            // hooks.json holds the rewrite hook (codex >= 0.134) or a legacy orphan.
             if let Some(h) = &home {
                 let dir = crate::codex::dir(h);
                 v.push(dir.join("AGENTS.md"));
@@ -305,31 +304,10 @@ fn candidate_paths(tool: &AiTool) -> Vec<PathBuf> {
             v.push(PathBuf::from("AGENTS.md"));
         }
         AiTool::Antigravity | AiTool::AntigravityCLI => {
-            // v0.6.6 reclassified Antigravity to rules-only. Sweep covers
-            // every install variant that previous trs versions wrote, so
-            // upgrades produce a clean state:
-            //   - v0.6.6+ rules block in `~/.gemini/GEMINI.md` (current)
-            //   - v0.6.5  `~/.gemini/antigravity-{cli,ide}/hooks.json`
-            //     (jetski PreToolUse — never actually fired)
-            //   - v0.6.4  BeforeTool entry in `~/.gemini/settings.json`
-            //     (aliased to Gemini's harness — also never fired)
-            //   - pre-v0.6.4 `.agent/rules/antigravity-trs-rules.md`
-            //     per-project rules file
             // Antigravity reads ~/.gemini even when GEMINI_CLI_HOME moved Gemini.
             if let Some(h) = &home {
-                for rel in [
-                    ".gemini/GEMINI.md",
-                    ".gemini/antigravity-ide/hooks.json",
-                    ".gemini/antigravity-cli/hooks.json",
-                    ".gemini/settings.json",
-                ] {
-                    v.push(h.join(rel));
-                }
+                v.push(h.join(".gemini/GEMINI.md"));
             }
-            v.push(PathBuf::from(".gemini/antigravity-ide/hooks.json"));
-            v.push(PathBuf::from(".gemini/antigravity-cli/hooks.json"));
-            v.push(PathBuf::from(".gemini/settings.json"));
-            v.push(PathBuf::from(".agent/rules/antigravity-trs-rules.md"));
         }
         AiTool::Devin => {
             v.push(PathBuf::from(".devin/rules/trs.md"));

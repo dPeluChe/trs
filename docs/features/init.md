@@ -47,15 +47,14 @@ inside Zed via ACP (Claude Code, Codex CLI, Gemini CLI, OpenCode) are
 the real CLIs, their own trs hooks fire transitively and runs are
 attributed to the backend agent's label, not Zed.
 
-Codex is version-gated. On **codex-cli ≥ 0.134** (which implements
-programmatic command rewriting via the `PreToolUse` hook's
-`hookSpecificOutput.updatedInput.command` field), `trs init codex
---global` installs a real `PreToolUse` hook merged into
-`~/.codex/hooks.json`, approve it once via Codex's `/hooks` prompt and
-commands get rewritten automatically, no `trs` prefix needed. On older
-codex builds (or when the hook isn't trusted), trs falls back to
-rules-only: the `~/.codex/AGENTS.md` block tells the model to prefix
-shell commands with `trs`. Note `codex exec` (non-interactive) does not
+Codex needs **codex-cli ≥ 0.134**, the first release that applies the
+`PreToolUse` hook's `hookSpecificOutput.updatedInput.command`. `trs init
+codex --global` merges a `PreToolUse` hook into `~/.codex/hooks.json`;
+approve it once via Codex's `/hooks` prompt and commands get rewritten
+automatically, no `trs` prefix needed. Until the hook is trusted, the
+`~/.codex/AGENTS.md` block tells the model to prefix shell commands with
+`trs`. Older codex builds reject the hook ("unsupported updatedInput"):
+upgrade codex-cli. Note `codex exec` (non-interactive) does not
 dispatch `PreToolUse`, so the hook only fires in interactive sessions.
 
 ## Preview with `--dry-run`
@@ -211,8 +210,8 @@ Labels per agent:
 - `pi`: Pi Coding Agent (set via `TRS_AGENT=pi` in the extension's
   `spawnHook` env)
 - `codex`: Codex when the `PreToolUse` hook is active (codex-cli
-  ≥ 0.134); the hook command carries `--caller codex`. Rules-only
-  fallback (older builds / untrusted hook) is still `(untagged)`.
+  ≥ 0.134); the hook command carries `--caller codex`. Commands the
+  model prefixes itself, before the hook is trusted, are `(untagged)`.
 - `vscode`: VS Code Copilot via the agent hooks (preview); the hook
   command carries `--caller vscode`.
 - `copilot-cli`: GitHub Copilot CLI, which loads the same hook file and

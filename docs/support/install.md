@@ -103,11 +103,12 @@ command. See [`docs/features/upgrade.md`](../features/upgrade.md) for
 the detection table, pre-refresh guards, and caveats for
 source builds and Homebrew installs (not auto-upgradable).
 
-**Upgrading from a very old install:** v0.13.0 drops the cleanup trs runs for
+**Upgrading from a very old install:** since v0.12.1 trs no longer cleans up
 installs older than v0.7.0 (the `TARS CLI` rules marker and the Antigravity
-hooks from v0.6.4 and v0.6.5) and its rules-only fallback for codex-cli older
-than 0.134 (first announced for v0.12.0, which still ships them). If you are
-on one of those, run `trs upgrade` on v0.12.x first, or upgrade codex-cli.
+hooks from v0.6.4 and v0.6.5), and `trs init codex` installs the hook without
+checking the codex-cli version (it needs 0.134 or newer). If you are on one of
+those, upgrade to v0.12.0 and run `trs init` once before going further, or
+upgrade codex-cli.
 
 ## Shadowed installs (multi-channel)
 

@@ -15,25 +15,14 @@ use crate::init_templates::{
     CODEX_AGENTS_SECTION, CODEX_AGENTS_SENTINEL_END, CODEX_AGENTS_SENTINEL_START, CODEX_HOOKS,
 };
 
-use crate::init_install::{
-    ensure_parent, merge_json_hook, remove_hookspec_at, scrub_legacy_codex_hook,
-};
+use crate::init_install::{ensure_parent, merge_json_hook};
 
 /// The heading a pre-sentinel trs rules block opens with. Specific enough to
 /// tell an old block apart from a file that merely mentions trs.
 const LEGACY_RULES_HEADING: &str = "## Terminal Output Optimization";
 
-/// Append the trs rules block to `AGENTS.md`. `--global` targets
-/// `~/.codex/AGENTS.md` (Codex reads it globally); otherwise project root.
-/// Idempotent against the trs sentinel + markers.
-///
-/// Also defensively scrubs legacy `trs rewrite` entries from
-/// `~/.codex/hooks.json` — pre-v0.6.x installs wrote a PreToolUse hook
-/// there, but Codex versions vary in `updatedInput` support so orphans
-/// cause "unsupported updatedInput" errors on every tool call. Scrub
-/// runs only on `--global` since that's where the orphan lives.
-/// Global-only step after the AGENTS.md row: the PreToolUse rewrite hook on
-/// codex >= 0.134, else a scrub of an orphan trs entry older codex rejects.
+/// Global-only step after the AGENTS.md row: the PreToolUse rewrite hook
+/// (applied by codex-cli 0.134 and newer).
 pub(crate) fn install_codex_hook(opts: InstallOpts) {
     match codex_hook_step(opts) {
         Some(Ok(msg)) => crate::init::detail_row(&msg),
@@ -45,16 +34,11 @@ pub(crate) fn install_codex_hook(opts: InstallOpts) {
 fn codex_hook_step(opts: InstallOpts) -> Option<Result<String, String>> {
     let codex_dir = crate::codex::dir(&home_dir().ok()?);
     let hooks_path = codex_dir.join("hooks.json");
-    if crate::codex::rewrite_hook_available() {
-        return Some(
-            merge_json_hook(&codex_dir, &hooks_path, CODEX_HOOKS, opts)
-                .map(|msg| format!("hook {}", msg))
-                .map_err(|e| format!("could not install codex hook: {}", e)),
-        );
-    }
-    scrub_legacy_codex_hook(&hooks_path, opts.dry_run)
-        .err()
-        .map(|e| Err(format!("could not scrub {}: {}", hooks_path.display(), e)))
+    Some(
+        merge_json_hook(&codex_dir, &hooks_path, CODEX_HOOKS, opts)
+            .map(|msg| format!("hook {}", msg))
+            .map_err(|e| format!("could not install codex hook: {}", e)),
+    )
 }
 
 pub(crate) fn install_codex_agents(opts: InstallOpts) -> Result<String, String> {
@@ -196,26 +180,7 @@ pub(crate) fn install_zed_agents(opts: InstallOpts) -> Result<String, String> {
 /// both Antigravity IDE and Antigravity CLI (`agy`) — same target file.
 ///
 /// Idempotent against the antigravity rules sentinel + general trs marker.
-/// Also defensively scrubs orphaned v0.6.5 jetski hook entries from
-/// `~/.gemini/antigravity-{cli,ide}/hooks.json`, installs that never fired
-/// (see docs/development/antigravity-hooks-research.md). It must not touch
-/// `~/.gemini/settings.json`: the v0.6.4 entry there is identical to Gemini
-/// CLI's own hook, and scrubbing it removed Gemini's in every `init --all`.
 pub(crate) fn install_antigravity_rules(opts: InstallOpts) -> Result<String, String> {
-    if let Ok(home) = home_dir() {
-        // Best-effort: don't fail the rules install if a scrub hits an FS
-        // edge case; log and continue. These files might not exist at all
-        // (user is on a fresh machine), which is also a no-op.
-        let _ = remove_hookspec_at(
-            &home.join(".gemini/antigravity-cli/hooks.json"),
-            opts.dry_run,
-        );
-        let _ = remove_hookspec_at(
-            &home.join(".gemini/antigravity-ide/hooks.json"),
-            opts.dry_run,
-        );
-    }
-
     let path = home_dir()?.join(".gemini").join("GEMINI.md");
 
     if path.exists() {

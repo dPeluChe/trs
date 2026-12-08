@@ -46,26 +46,6 @@ pub(crate) fn install_from_spec(spec: &HookSpec, opts: InstallOpts) -> Result<St
     write_hook(&dir, &path, spec.content, opts)
 }
 
-/// Remove the trs JSON hook file outright if it exists AND only contains
-/// our trs-rewrite entry. Used by the Antigravity v0.6.5 → v0.6.6
-/// migration: the file we shipped was never fired, so it's safe to drop.
-pub(crate) fn remove_hookspec_at(path: &Path, dry_run: bool) -> Result<(), String> {
-    if !path.exists() {
-        return Ok(());
-    }
-    let content = fs::read_to_string(path).map_err(|e| e.to_string())?;
-    if !content.contains("trs rewrite") {
-        return Ok(());
-    }
-    if dry_run {
-        println!("  would remove orphaned {}", path.display());
-        return Ok(());
-    }
-    fs::remove_file(path).map_err(|e| e.to_string())?;
-    println!("  removed orphaned {}", path.display());
-    Ok(())
-}
-
 pub(crate) fn ensure_parent(path: &Path) -> Result<(), String> {
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         fs::create_dir_all(parent)
@@ -282,66 +262,6 @@ pub(crate) fn contains_trs_rewrite(val: &serde_json::Value) -> bool {
         serde_json::Value::Array(a) => a.iter().any(contains_trs_rewrite),
         _ => false,
     }
-}
-
-/// Remove any `trs rewrite` entries from `~/.codex/hooks.json` while
-/// preserving user-added hooks. Returns `Some(msg)` if anything changed.
-/// No-op when the file is missing or already clean.
-pub(crate) fn scrub_legacy_codex_hook(
-    path: &Path,
-    dry_run: bool,
-) -> Result<Option<String>, String> {
-    if !path.exists() {
-        return Ok(None);
-    }
-    let content = fs::read_to_string(path).map_err(|e| e.to_string())?;
-    if !content.contains("trs rewrite") {
-        return Ok(None);
-    }
-    let mut val: serde_json::Value =
-        serde_json::from_str(&content).map_err(|e| format!("not valid JSON: {}", e))?;
-    let mut removed = 0usize;
-    let mut empty_events: Vec<String> = Vec::new();
-    if let Some(hooks) = val.get_mut("hooks").and_then(|h| h.as_object_mut()) {
-        for (event, event_val) in hooks.iter_mut() {
-            if let Some(arr) = event_val.as_array_mut() {
-                let before = arr.len();
-                arr.retain(|e| !contains_trs_rewrite(e));
-                removed += before - arr.len();
-                if arr.is_empty() && before > 0 {
-                    empty_events.push(event.clone());
-                }
-            }
-        }
-        // Drop event keys that we emptied — leaves a tidier file for
-        // users who only had the trs entry (and matches what they'd
-        // expect after "uninstall").
-        for k in &empty_events {
-            hooks.remove(k);
-        }
-    }
-    if removed == 0 {
-        return Ok(None);
-    }
-    if dry_run {
-        return Ok(Some(format!(
-            "would scrub {} legacy trs entry/entries from {}",
-            removed,
-            path.display()
-        )));
-    }
-    let pretty = serde_json::to_string_pretty(&val).map_err(|e| e.to_string())?;
-    crate::fs_atomic::write_atomic(path, &format!("{}\n", pretty)).map_err(|e| e.to_string())?;
-    println!(
-        "    scrubbed {} legacy trs entry/entries from {}",
-        removed,
-        crate::path_display::tilde(&path.display().to_string())
-    );
-    Ok(Some(format!(
-        "scrubbed {} from {}",
-        removed,
-        path.display()
-    )))
 }
 
 #[cfg(test)]

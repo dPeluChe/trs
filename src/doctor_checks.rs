@@ -8,55 +8,6 @@ use super::doctor::Check;
 
 use crate::init::AiTool;
 
-/// Validate the `~/.codex/hooks.json` trs entry against the codex version.
-/// On codex-cli >= 0.134 the `trs rewrite` PreToolUse hook is the real,
-/// working integration (passes). On older builds `updatedInput` is rejected
-/// ("unsupported updatedInput" on every tool call), so a trs entry there is
-/// an orphan — warn and point at `trs uninstall codex`.
-pub(crate) fn check_codex_hooks_orphan() -> Check {
-    use std::fs;
-    let Ok(home) = crate::init::home_dir() else {
-        return Check::pass("codex hooks.json", "no HOME, skipped".to_string());
-    };
-    let path = crate::codex::dir(&home).join("hooks.json");
-    if !path.exists() {
-        return Check::pass("codex hooks.json", "no orphan trs entry".to_string());
-    }
-    let content = match fs::read_to_string(&path) {
-        Ok(c) => c,
-        Err(_) => return Check::pass("codex hooks.json", "unreadable, skipped".to_string()),
-    };
-    if !content.contains("trs rewrite") {
-        return Check::pass("codex hooks.json", "no trs entry".to_string());
-    }
-    let version = crate::codex::detect_version();
-    let ver_label = version
-        .map(|(a, b, c)| format!("codex-cli {a}.{b}.{c}"))
-        .unwrap_or_else(|| "version unknown".to_string());
-    // On 0.134+ the trs PreToolUse hook is the real, working integration —
-    // not an orphan. Only flag it on builds that reject `updatedInput`.
-    if version.is_some_and(crate::codex::rewrite_hook_supported) {
-        return Check::pass(
-            "codex hooks.json",
-            format!("trs rewrite hook active ({ver_label})"),
-        );
-    }
-    Check::warn(
-        "codex hooks.json",
-        format!(
-            "`trs rewrite` entry in {} but {}",
-            path.display(),
-            ver_label
-        ),
-    )
-    .with_hint(
-        "This codex build doesn't apply PreToolUse `updatedInput` rewrites \
-         (needs >= 0.134), so the hook errors with \"unsupported \
-         updatedInput\". Update codex, or run `trs uninstall codex` to scrub \
-         and fall back to AGENTS.md rules.",
-    )
-}
-
 /// Report the Devin CLI trs hook. Unlike Codex there's no version→feature
 /// map to gate on, so this can't confirm the runtime honors
 /// `updatedInput` — it only surfaces that the hook is wired and flags that

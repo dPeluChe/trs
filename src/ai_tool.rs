@@ -135,7 +135,7 @@ pub(crate) const TOOLS: &[AiToolSpec] = &[
         cli_name: "codex",
         aliases: &["codex"],
         display: "Codex",
-        target_label: "hooks → ~/.codex/hooks.json (before 0.134: rules → AGENTS.md)",
+        target_label: "hooks → ~/.codex/hooks.json + rules → AGENTS.md",
     },
     AiToolSpec {
         variant: AiTool::OpenCode,
