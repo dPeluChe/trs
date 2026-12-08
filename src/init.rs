@@ -330,11 +330,7 @@ fn is_trs_in_path() -> bool {
 
 /// Check if a tool has trs hooks installed (local or global).
 ///
-/// Checks for either the legacy `trs (TARS CLI)` marker (installs from
-/// v0.5.8 and earlier) or the current `trs (Token-Reducing Shell)`
-/// marker. Keeping the legacy string here means users with an existing
-/// install don't get flagged as "not configured" until they re-run
-/// `trs init --force` to update the template.
+/// Looks for any trs marker (`file_has_any_trs_marker`).
 pub(crate) fn check_tool(tool: &AiTool) -> bool {
     match tool {
         AiTool::Codex => {
@@ -448,7 +444,7 @@ pub(crate) fn has_trs_marker(content: &str) -> bool {
     file_has_any_trs_marker(content)
 }
 
-/// Modern marker, legacy `TARS CLI` marker (v0.5.8 and earlier),
+/// The trs marker,
 /// `trs rewrite` hook-command, and the Codex sentinel (needed because the
 /// codex rules block prose uses `` `trs` `` with backticks).
 pub(crate) fn file_has_any_trs_marker(content: &str) -> bool {
@@ -457,7 +453,6 @@ pub(crate) fn file_has_any_trs_marker(content: &str) -> bool {
     // appended to an AGENTS.md that already had one.
     content.contains("trs (Token-Reducing Shell)")
         || content.contains("`trs` (Token-Reducing Shell)")
-        || content.contains("trs (TARS CLI)")
         || content.contains("trs rewrite")
         || content.contains(crate::init_templates::CODEX_AGENTS_SENTINEL_START)
 }

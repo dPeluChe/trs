@@ -857,7 +857,3 @@ already build**, no new deps.
 - Chain-aware rewrite for `cd X && git Y` (v0.5.5)
 - npm publish (`@dpeluche/trs`)
 - First GitHub Release (v0.1.0)
-
-## v0.13.0
-
-- [ ] Drop the upgrade migrations announced in v0.11.0 (moved from v0.12.0, which shipped without the drop) (`docs/support/install.md`, "Upgrading from a very old install"): the `TARS CLI` marker check, the Antigravity v0.6.4/v0.6.5 hook scrubs, and the codex-cli < 0.134 rules-only fallback with its orphan scrub and doctor check. `added: 2026-12-07`

@@ -173,15 +173,14 @@ The Cursor desktop app was renamed Grok Build on 2026-11-30. It still uses
 
 ### Codex CLI
 
-- **Install mechanism:** version-gated. On **codex-cli ≥ 0.134**
-  (which implements `hookSpecificOutput.updatedInput.command` in its
-  `PreToolUse` hook), `trs init codex --global` merges a real
-  `PreToolUse` hook (matcher `"Bash"`, command
-  `trs rewrite --caller codex`) into `~/.codex/hooks.json`, preserving
-  the user's other hooks. Approve it once via Codex's `/hooks` prompt
-  and commands rewrite automatically. On older builds (or an untrusted
-  hook) it falls back to a rules block in `~/.codex/AGENTS.md`
-  recommending manual `trs <cmd>` prefixes.
+- **Install mechanism:** needs **codex-cli ≥ 0.134** (the first release
+  that applies `hookSpecificOutput.updatedInput.command` in its
+  `PreToolUse` hook). `trs init codex --global` merges a `PreToolUse`
+  hook (matcher `"Bash"`, command `trs rewrite --caller codex`) into
+  `~/.codex/hooks.json`, preserving the user's other hooks. Approve it
+  once via Codex's `/hooks` prompt and commands rewrite automatically.
+  Until then, a rules block in `~/.codex/AGENTS.md` recommends manual
+  `trs <cmd>` prefixes. Older builds reject the hook: upgrade codex-cli.
 - **Sandbox:** Codex's workspace sandbox can only write inside the project,
   so sandboxed runs were not logged. `trs init codex --global` adds `~/.trs`
   to `writable_roots` in `~/.codex/config.toml` (your settings and comments
