@@ -177,6 +177,7 @@ pub(crate) fn print_report(checks: &[Check]) {
 
     println!();
     println!("  More: https://github.com/dPeluChe/trs/blob/main/docs/features/doctor.md");
+    crate::update_check::print_notice();
 }
 
 /// Print doctor results in JSON format.

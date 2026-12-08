@@ -69,6 +69,10 @@ pub(crate) fn run_upgrade(check_only: bool, skip_confirm: bool, binary_only: boo
         println!("  current binary: {}", p.display());
     }
     println!("  current version: {}", env!("CARGO_PKG_VERSION"));
+    match crate::update_check::latest_release() {
+        Some(v) => println!("  latest release:  {}", v),
+        None => println!("  latest release:  unknown (could not reach GitHub)"),
+    }
     println!("  detected method: {}", method.label());
     println!();
 
