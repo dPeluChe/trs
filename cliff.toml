@@ -45,6 +45,8 @@ commit_parsers = [
   { message = "^\\w+\\(site\\)", group = "<!-- 07 -->Website" },
   # #339 removed dead code but merged as chore, which is skipped.
   { sha = "683f2c8faf715938f9de001e40ff863abbae4e5a", group = "<!-- 03 -->Refactor" },
+  # #349 dropped user-visible migrations and merged as chore.
+  { sha = "c73ccaa6ddb593e70e63b5d5d6c2640031569576", group = "<!-- 03 -->Refactor" },
   { message = "^feat", group = "<!-- 00 -->Features" },
   { message = "^fix", group = "<!-- 01 -->Bug Fixes" },
   { message = "^perf", group = "<!-- 02 -->Performance" },
