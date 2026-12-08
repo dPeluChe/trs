@@ -10,7 +10,8 @@ use crate::init_collision;
 use crate::init_install::{install_from_spec, Outcome};
 use crate::init_install_plugins::{install_hermes_plugin, install_openclaw_plugin};
 use crate::init_install_rules::{
-    install_antigravity_rules, install_codex_agents, install_rules, install_zed_agents,
+    install_antigravity_rules, install_codex_agents, install_codex_hook, install_rules,
+    install_zed_agents,
 };
 use crate::init_templates::{DEVIN_RULE, WINDSURF_RULES};
 
@@ -36,6 +37,13 @@ const AGENT_COL: usize = 20;
 /// up, no repeated boilerplate.
 fn agent_row(sym: char, name: &str, detail: &str) {
     println!("  {} {:<width$}  {}", sym, name, detail, width = AGENT_COL);
+}
+
+/// A second line for the agent above, aligned under its detail column.
+pub(crate) fn detail_row(detail: &str) {
+    let detail: Vec<String> = detail.split(' ').map(crate::path_display::tilde).collect();
+    let detail = detail.join(" ");
+    println!("    {:<width$}  {}", "", detail, width = AGENT_COL);
 }
 
 /// Install hooks for the specified tool. `batch` = true when called from
@@ -186,6 +194,9 @@ pub(crate) fn install_hook(tool: &AiTool, opts: InstallOpts, batch: bool) -> Out
             Outcome::Failed
         }
     };
+    if opts.global && matches!(tool, AiTool::Codex) {
+        install_codex_hook(opts);
+    }
     if outcome != Outcome::Failed && opts.global {
         crate::sandbox_grant::after_install(tool, opts.dry_run);
     }

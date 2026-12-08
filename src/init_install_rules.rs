@@ -32,27 +32,32 @@ const LEGACY_RULES_HEADING: &str = "## Terminal Output Optimization";
 /// there, but Codex versions vary in `updatedInput` support so orphans
 /// cause "unsupported updatedInput" errors on every tool call. Scrub
 /// runs only on `--global` since that's where the orphan lives.
-pub(crate) fn install_codex_agents(opts: InstallOpts) -> Result<String, String> {
-    if opts.global {
-        if let Ok(home) = home_dir() {
-            let codex_dir = crate::codex::dir(&home);
-            let hooks_path = codex_dir.join("hooks.json");
-            if crate::codex::rewrite_hook_available() {
-                // codex >= 0.134 honors updatedInput — install the real
-                // PreToolUse rewrite hook (merge preserves the user's other
-                // hooks; idempotent).
-                match merge_json_hook(&codex_dir, &hooks_path, CODEX_HOOKS, opts) {
-                    Ok(msg) => println!("  codex hook: {}", msg),
-                    Err(e) => eprintln!("  warning: could not install codex hook: {}", e),
-                }
-            } else if let Err(e) = scrub_legacy_codex_hook(&hooks_path, opts.dry_run) {
-                // Older/undetectable codex rejects updatedInput — scrub any
-                // orphan trs entry so it doesn't error on every tool call.
-                eprintln!("  warning: could not scrub {}: {}", hooks_path.display(), e);
-            }
-        }
+/// Global-only step after the AGENTS.md row: the PreToolUse rewrite hook on
+/// codex >= 0.134, else a scrub of an orphan trs entry older codex rejects.
+pub(crate) fn install_codex_hook(opts: InstallOpts) {
+    match codex_hook_step(opts) {
+        Some(Ok(msg)) => crate::init::detail_row(&msg),
+        Some(Err(e)) => eprintln!("  warning: {}", e),
+        None => {}
     }
+}
 
+fn codex_hook_step(opts: InstallOpts) -> Option<Result<String, String>> {
+    let codex_dir = crate::codex::dir(&home_dir().ok()?);
+    let hooks_path = codex_dir.join("hooks.json");
+    if crate::codex::rewrite_hook_available() {
+        return Some(
+            merge_json_hook(&codex_dir, &hooks_path, CODEX_HOOKS, opts)
+                .map(|msg| format!("hook {}", msg))
+                .map_err(|e| format!("could not install codex hook: {}", e)),
+        );
+    }
+    scrub_legacy_codex_hook(&hooks_path, opts.dry_run)
+        .err()
+        .map(|e| Err(format!("could not scrub {}: {}", hooks_path.display(), e)))
+}
+
+pub(crate) fn install_codex_agents(opts: InstallOpts) -> Result<String, String> {
     let path = if opts.global {
         crate::codex::dir(&home_dir()?).join("AGENTS.md")
     } else {

@@ -299,8 +299,18 @@ fn run_scan(targets: &[&str]) {
     println!("More: https://github.com/dPeluChe/trs/blob/main/docs/features/output-saver.md");
 }
 
+/// Antigravity IDE and CLI share ~/.gemini/trs.md: name the file once.
+fn once(seen: &mut Vec<(String, String)>, display: &str, msg: String) -> String {
+    if let Some((_, first)) = seen.iter().find(|(m, _)| *m == msg) {
+        return format!("same file as {}", first);
+    }
+    seen.push((msg.clone(), display.to_string()));
+    msg
+}
+
 fn run_install(targets: &[&str]) {
     println!("trs output-saver: install\n");
+    let mut seen = Vec::new();
     let mut wrote = 0;
     let mut skipped = 0;
     for id in targets {
@@ -320,7 +330,7 @@ fn run_install(targets: &[&str]) {
         }
         match install_agent(id) {
             Ok(msg) => {
-                println!("  + {:<18}  {}", display, msg);
+                println!("  + {:<18}  {}", display, once(&mut seen, display, msg));
                 wrote += 1;
             }
             Err(e) => {
@@ -344,6 +354,7 @@ fn run_install(targets: &[&str]) {
 /// without adding the block to agents the user never opted in for.
 fn run_refresh(targets: &[&str]) {
     println!("trs output-saver: refresh\n");
+    let mut seen = Vec::new();
     let mut refreshed = 0;
     let mut skipped_not_present = 0;
     let mut skipped_unsupported = 0;
@@ -353,7 +364,7 @@ fn run_refresh(targets: &[&str]) {
         match scan_agent(id) {
             Status::AlreadyInstalled => match install_agent(id) {
                 Ok(msg) => {
-                    println!("  + {:<18}  {}", display, msg);
+                    println!("  + {:<18}  {}", display, once(&mut seen, display, msg));
                     refreshed += 1;
                 }
                 Err(e) => {
@@ -408,4 +419,24 @@ fn run_remove(targets: &[&str]) {
     }
     println!();
     println!("  {} removed, {} skipped", removed, skipped);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::once;
+
+    #[test]
+    fn a_shared_file_is_named_once() {
+        let mut seen = Vec::new();
+        let msg = || "wrote ~/.gemini/trs.md".to_string();
+        assert_eq!(once(&mut seen, "Gemini CLI", msg()), msg());
+        assert_eq!(
+            once(&mut seen, "Antigravity IDE", msg()),
+            "same file as Gemini CLI"
+        );
+        assert_eq!(
+            once(&mut seen, "Codex", "updated ~/.codex/AGENTS.md".into()),
+            "updated ~/.codex/AGENTS.md"
+        );
+    }
 }

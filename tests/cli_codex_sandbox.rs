@@ -43,7 +43,7 @@ fn init_and_uninstall_manage_writable_roots() {
         Some(dir.as_str()),
         "{text}"
     );
-    assert!(trs(h, &["doctor"]).contains("agent sandbox can write the trs history"));
+    assert!(trs(h, &["doctor"]).contains("the Codex sandbox can write the trs history"));
 
     trs(h, &["uninstall", "codex", "--yes"]);
     assert_eq!(
@@ -88,7 +88,7 @@ fn doctor_reads_the_project_codex_config() {
     let h = home.path();
     std::fs::create_dir_all(h.join(".codex")).unwrap();
     trs(h, &["init", "codex", "--global"]);
-    assert!(trs(h, &["doctor"]).contains("agent sandbox can write the trs history"));
+    assert!(trs(h, &["doctor"]).contains("the Codex sandbox can write the trs history"));
     let proj = h.join("proj");
     std::fs::create_dir_all(proj.join(".codex")).unwrap();
     std::fs::write(
@@ -132,7 +132,7 @@ fn codex_home_is_honored_everywhere() {
     assert!(std::fs::read_to_string(custom.join("config.toml"))
         .unwrap()
         .contains("writable_roots"));
-    assert!(run(&["doctor"]).contains("agent sandbox can write the trs history"));
+    assert!(run(&["doctor"]).contains("the Codex sandbox can write the trs history"));
 
     run(&["uninstall", "codex", "--yes"]);
     let left = std::fs::read_to_string(custom.join("AGENTS.md")).unwrap_or_default();

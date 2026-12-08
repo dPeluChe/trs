@@ -170,7 +170,12 @@ pub(crate) fn check() -> Option<Check> {
         .and_then(|p| read_doc(&p).ok());
     let docs: Vec<&DocumentMut> = project.iter().chain([&user]).collect();
     let key = |k: &str| docs.iter().find_map(|d| str_key(d, k));
-    let pass = || Check::pass("codex sandbox", "agent sandbox can write the trs history");
+    let pass = || {
+        Check::pass(
+            "codex sandbox",
+            "the Codex sandbox can write the trs history",
+        )
+    };
     let profile = key("default_permissions");
     let mode = key("sandbox_mode");
     if profile == Some(":danger-full-access")

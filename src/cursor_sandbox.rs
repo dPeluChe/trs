@@ -142,7 +142,10 @@ pub(crate) fn check() -> Option<Check> {
     .iter()
     .any(|f| read_object(f).is_ok_and(|o| grants(&o, &dir)));
     Some(if allowed {
-        Check::pass("cursor sandbox", "agent sandbox can write the trs history")
+        Check::pass(
+            "cursor sandbox",
+            "the Grok Build app sandbox can write the trs history",
+        )
     } else {
         Check::warn(
             "cursor sandbox",

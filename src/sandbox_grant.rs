@@ -23,7 +23,7 @@ pub(crate) fn after_install(tool: &AiTool, dry_run: bool) {
         _ => None,
     };
     match res {
-        Some(Ok(msg)) => println!("  {}", msg),
+        Some(Ok(msg)) => crate::init::detail_row(&msg),
         Some(Err(e)) => eprintln!("  warning: sandbox: {}", e),
         None => {}
     }

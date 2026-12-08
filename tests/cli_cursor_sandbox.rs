@@ -40,7 +40,7 @@ fn init_and_uninstall_manage_the_sandbox_write_path() {
         v["additionalReadwritePaths"],
         serde_json::json!([trs_dir.clone()])
     );
-    assert!(trs(h, &["doctor"]).contains("agent sandbox can write the trs history"));
+    assert!(trs(h, &["doctor"]).contains("the Grok Build app sandbox can write the trs history"));
 
     trs(h, &["uninstall", "cursor", "--yes"]);
     assert!(!sandbox.exists(), "uninstall left trs in sandbox.json");
