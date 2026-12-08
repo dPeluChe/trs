@@ -50,25 +50,32 @@ fn now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-/// Hook side: a compaction since the last call drops what the session saw, so
-/// its records go. Reads only the transcript bytes added since then.
+/// Hook side: a compaction since the last call drops what a context saw, so
+/// its records go. Reads only the transcript bytes added since then; a
+/// subagent's own transcript sits at `<session>/subagents/agent-<id>.jsonl`.
 pub(crate) fn sync_compaction(json: &serde_json::Value) {
     let (Some(session), Some(transcript), Some(dir)) = (
         json["session_id"].as_str().filter(|s| valid_id(s)),
-        json["transcript_path"].as_str(),
+        json["transcript_path"].as_str().map(Path::new),
         seen_dir(),
     ) else {
         return;
     };
-    sync_in(&dir, session, Path::new(transcript));
+    sync_in(&dir, session, transcript);
+    if let Some(agent) = json["agent_id"].as_str().filter(|s| valid_id(s)) {
+        let own = transcript.with_extension("").join("subagents");
+        let own = own.join(format!("agent-{agent}.jsonl"));
+        sync_in(&dir, &format!("{session}.{agent}"), &own);
+    }
 }
 
-fn sync_in(dir: &Path, session: &str, transcript: &Path) {
+/// `key` is a session (its subagents go with it) or `session.agent`.
+fn sync_in(dir: &Path, key: &str, transcript: &Path) {
     let Ok(mut file) = std::fs::File::open(transcript) else {
         return;
     };
     let len = file.metadata().map_or(0, |m| m.len());
-    let mark = dir.join(format!("{session}.offset"));
+    let mark = dir.join(format!("{key}.offset"));
     let from = std::fs::read_to_string(&mark)
         .ok()
         .and_then(|s| s.trim().parse::<u64>().ok());
@@ -78,20 +85,20 @@ fn sync_in(dir: &Path, session: &str, transcript: &Path) {
             .seek(SeekFrom::Start(from))
             .and_then(|_| file.take(len - from).read_to_end(&mut added));
         if read.is_ok() && added.windows(COMPACTED.len()).any(|w| w == COMPACTED) {
-            forget_session(dir, session);
+            forget(dir, key);
         }
     }
     let _ = std::fs::create_dir_all(dir);
     let _ = std::fs::write(&mark, len.to_string());
 }
 
-fn forget_session(dir: &Path, session: &str) {
+fn forget(dir: &Path, key: &str) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
     for e in entries.flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
-        let records = name == session || name.starts_with(&format!("{session}."));
+        let records = name == key || name.starts_with(&format!("{key}."));
         if records && !name.ends_with(".offset") {
             let _ = std::fs::remove_file(e.path());
         }
@@ -231,6 +238,15 @@ mod tests {
         // The boundary is only read once.
         sync_in(&dir, "s1", &transcript);
         assert_eq!(check_in(&dir, "s1", &p, 3), Some(2));
+        // A subagent's own compaction forgets only that subagent.
+        let own = dir.join("own.jsonl");
+        std::fs::write(&own, "{}\n").unwrap();
+        sync_in(&dir, "s1.agent7", &own);
+        check_in(&dir, "s1.agent7", &p, 4);
+        std::fs::write(&own, "{}\n{\"subtype\":\"compact_boundary\"}\n").unwrap();
+        sync_in(&dir, "s1.agent7", &own);
+        assert_eq!(check_in(&dir, "s1.agent7", &p, 5), None);
+        assert_eq!(check_in(&dir, "s1", &p, 5), Some(2));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

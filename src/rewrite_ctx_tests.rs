@@ -29,11 +29,15 @@ fn a_claude_session_tags_the_command_and_wraps_file_reads() {
     );
     assert_eq!(
         rewritten(
-            claude("cd src && sed -n 1,9p a.rs", session),
+            claude("cd src && sed -n 1,9p a.rs", session.clone()),
             Some("claude")
         )
         .as_deref(),
         Some("cd src && TRS_AGENT=claude TRS_CTX=s-1 trs sed -n 1,9p a.rs")
+    );
+    assert_eq!(
+        rewritten(claude("git status && TRS_AGENT=claude cat a.rs", session.clone()), Some("claude")).as_deref(),
+        Some("TRS_AGENT=claude TRS_CTX=s-1 trs git status && TRS_AGENT=claude TRS_CTX=s-1 trs cat a.rs")
     );
     let sub = serde_json::json!({"session_id": "s-1", "agent_id": "a7"});
     assert_eq!(

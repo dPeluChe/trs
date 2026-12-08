@@ -261,11 +261,11 @@ context, trs prints one line instead:
   always. A failure keeps its `[trs] exit N` line.
 - **Per context.** A subagent never saw its parent's outputs, so it has
   its own records. A compaction drops what the session saw: the hook reads
-  the transcript lines added since its last call and starts over when it
-  finds one. Records older than two days are deleted
+  the transcript lines added since its last call (the subagent's own
+  transcript too) and starts over when it finds one. Records older than two days are deleted
   (`~/.trs/seen/`).
 - **File reads.** With a session, `cat`, `head`, `sed`, `nl` and `awk` on
-  their own (no pipe, no redirect) also go through trs, which still hands
+  their own or in an `&&` chain (no pipe, no redirect) also go through trs, which still hands
   them back byte for byte; the only change is the marker on a repeat.
 - **Other agents** get no tag: they do not tell the hook which session or
   subagent a command belongs to, nor when the context was compacted.

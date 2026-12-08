@@ -228,10 +228,10 @@ fn build_hook_response(
     if ctx.is_some() {
         crate::repeat_output::sync_compaction(json);
     }
-    let wrapped = maybe_rewrite(cmd).or_else(|| {
-        ctx.as_ref()
-            .and_then(|_| crate::rewrite_decide::maybe_rewrite_reads(cmd))
-    });
+    let wrapped = match ctx {
+        Some(_) => crate::rewrite_decide::maybe_rewrite_reads(cmd),
+        None => maybe_rewrite(cmd),
+    };
     let rewritten = match wrapped {
         Some(r) => r,
         None if tag_with_agent(cmd, label) != cmd => cmd.to_string(),
