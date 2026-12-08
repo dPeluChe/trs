@@ -19,7 +19,7 @@
 - [trs ingest](https://usetrs.dev/features/ingest.md): token-budget-aware project digest (structure, key files, signatures, dependency graph) for an agent's context
 - [trs output-saver](https://usetrs.dev/features/output-saver.md): installs Markdown rules blocks that keep agent replies concise
 - [trs doctor](https://usetrs.dev/features/doctor.md): diagnose hook, PATH and history-write issues, including an agent sandbox that blocks the history
-- [trs upgrade](https://usetrs.dev/features/upgrade.md): self-update the binary in place
+- [trs upgrade](https://usetrs.dev/features/upgrade.md): self-update the binary in place; `trs --version` and `trs doctor` say when a newer release is out (once a day, terminal only, `TRS_NO_UPDATE_CHECK=1` turns it off)
 - [trs audit-docs](https://usetrs.dev/features/audit-docs.md): scan documentation files for bloat and redundancy
 
 ## Safety and configuration

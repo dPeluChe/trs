@@ -101,6 +101,7 @@ mod text_util;
 pub(crate) mod tracker;
 mod uninstall;
 mod uninstall_scrub;
+mod update_check;
 mod upgrade;
 
 pub use cli::{Cli, OutputFormat};
@@ -154,6 +155,11 @@ fn parse_cli(args: &[String]) -> Cli {
         if e.use_stderr() && flags.into_iter().any(|arg| arg == "--json") {
             let message = e.to_string();
             crate::exec_verdict::exit_with_error(OutputFormat::Json, message.trim(), e.exit_code())
+        }
+        if e.kind() == clap::error::ErrorKind::DisplayVersion {
+            let _ = e.print();
+            crate::update_check::print_notice();
+            std::process::exit(0)
         }
         e.exit()
     })

@@ -11,7 +11,7 @@ Added in v0.5.8.
 ```bash
 trs upgrade                # detect + confirm + binary + refresh configs
 trs upgrade -y             # skip confirmation (useful for scripts / cron)
-trs upgrade --check        # dry-run: show detection + planned commands
+trs upgrade --check        # dry-run: latest release, detection, planned commands
 trs upgrade --binary-only  # upgrade only the binary, skip config refresh
 ```
 
@@ -107,6 +107,23 @@ Proceed? [y/N]
 
 Pass `-y` / `--yes` to skip the prompt. Pass `--check` to see what
 would run without executing.
+
+## New version notice
+
+When you run `trs --version` or `trs doctor` in a terminal, trs checks
+GitHub's latest release at most once a day and prints one line when it
+is newer than yours:
+
+```
+trs 0.11.1 is available (you have 0.11.0): trs upgrade
+```
+
+The check is one request to `api.github.com` (User-Agent `trs/<version>`,
+nothing else sent), with a 2 s timeout, cached in
+`~/.trs/update-check.json`. It never runs when the output is captured, so
+agents, pipes and scripts never see the line or wait on the network, and
+it is off when `CI` is set. Set `TRS_NO_UPDATE_CHECK=1` to turn it off.
+`trs upgrade --check` always asks GitHub and shows the latest release.
 
 ## Roadmap
 

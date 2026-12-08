@@ -22,6 +22,12 @@ trs's own `.cargo/config.toml` sets it to `target/test-trs-home` for
 `cargo test` and `cargo run`, so developing trs never writes your real
 history.
 
+### Update check
+
+`trs --version` and `trs doctor` in a terminal check for a new release at
+most once a day (see [upgrade](upgrade.md#new-version-notice)). Set
+`TRS_NO_UPDATE_CHECK=1` to turn it off.
+
 ## Tunable limits
 
 ```toml
