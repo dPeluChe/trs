@@ -52,20 +52,20 @@ Set `TRS_VERSION` before running the installer to pin rather than
 taking the latest release:
 
 ```bash
-TRS_VERSION=v0.11.1 curl -fsSL https://usetrs.dev/install.sh | sh
+TRS_VERSION=v0.12.0 curl -fsSL https://usetrs.dev/install.sh | sh
 ```
 
 For Windows:
 
 ```powershell
-$env:TRS_VERSION = 'v0.11.1'
+$env:TRS_VERSION = 'v0.12.0'
 irm https://usetrs.dev/install.ps1 | iex
 ```
 
 For npm, use the standard tag syntax:
 
 ```bash
-npm install -g @dpeluche/trs@0.11.1
+npm install -g @dpeluche/trs@0.12.0
 ```
 
 ## Custom install directory
@@ -103,11 +103,11 @@ command. See [`docs/features/upgrade.md`](../features/upgrade.md) for
 the detection table, pre-refresh guards, and caveats for
 source builds and Homebrew installs (not auto-upgradable).
 
-**Upgrading from a very old install:** v0.12.0 drops the cleanup trs runs for
+**Upgrading from a very old install:** v0.13.0 drops the cleanup trs runs for
 installs older than v0.7.0 (the `TARS CLI` rules marker and the Antigravity
 hooks from v0.6.4 and v0.6.5) and its rules-only fallback for codex-cli older
-than 0.134. If you are on one of those, run `trs upgrade` on v0.11.x first, or
-upgrade codex-cli.
+than 0.134 (first announced for v0.12.0, which still ships them). If you are
+on one of those, run `trs upgrade` on v0.12.x first, or upgrade codex-cli.
 
 ## Shadowed installs (multi-channel)
 
