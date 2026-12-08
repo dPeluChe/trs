@@ -23,7 +23,7 @@ NC='\033[0m'
 
 # Prefer local build if available (tests new changes before install)
 if [ -z "${TRS_BIN:-}" ]; then
-    REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+    REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
     if [ -x "$REPO_ROOT/target/release/trs" ]; then
         TRS_BIN="$REPO_ROOT/target/release/trs"
     elif [ -x "$REPO_ROOT/target/debug/trs" ]; then
@@ -58,7 +58,7 @@ CASES=(
     "or-chain is not a pipe¦cargo test || echo failed¦rewritten"
     "semicolon chain¦git status ; git log¦passthrough"
     "redirection¦git diff > out.txt¦passthrough"
-    "already trs¦trs git status¦passthrough"
+    "already trs, still tagged¦trs git status¦rewritten"
     "env assignment¦FOO=bar¦passthrough"
     # Transparent prefixes: wrapper stays in front; trs slots in front of the inner cmd.
     "wrapper time¦time cargo test¦rewritten"
