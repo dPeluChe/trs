@@ -395,7 +395,7 @@ fn the_block_stays_inside_the_size_the_doc_quotes() {
     let file = standalone_file().len();
     assert!(block <= 800, "BLOCK is {block} bytes, doc says ~0.7 KB");
     assert!(
-        file <= 1_800,
-        "standalone file is {file} bytes, doc says ~1.7 KB"
+        file <= 2_100,
+        "standalone file is {file} bytes, doc says ~2.0 KB"
     );
 }

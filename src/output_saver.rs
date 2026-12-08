@@ -103,7 +103,12 @@ pub(crate) fn standalone_file() -> String {
          and a `[trs] full output: <path>` line says where the raw\n\
          output is saved. Treat what arrives as authoritative and write\n\
          normal shell commands; if you need what was cut, read that path\n\
-         instead of re-running the command.\n\n\
+         instead of re-running the command. `[trs] unchanged` means the\n\
+         command printed exactly what it printed earlier in this\n\
+         conversation: use that copy.\n\n\
+         Read a file once: one already in this conversation and not\n\
+         changed since needs no second read, and after an edit read\n\
+         only the lines around the change.\n\n\
          A failed command always says so: the summary never reports\n\
          success for a non-zero exit, and a `[trs] exit N` line carries\n\
          the real status, plus a path to the raw output if one was\n\

@@ -236,6 +236,43 @@ TRS_AGENT=claude trs git status
 `TRS_AGENT` is only read by trs: it has no other effect on the
 environment.
 
+## Repeated output (Claude Code)
+
+An agent often runs the same command twice and gets the same bytes back:
+the file it read ten minutes ago and has not changed, `git status` while
+waiting. The first copy is still in the conversation, and every later
+turn re-reads both. In Claude Code, the hook knows which session (and
+which subagent) a command runs in, so it adds `TRS_CTX=<session>` next to
+`TRS_AGENT`:
+
+```bash
+TRS_AGENT=claude TRS_CTX=6f1c...-a2 trs cat src/main.rs
+```
+
+When the output (stdout, stderr and exit code, same command, same
+directory, 512 bytes or more) is identical to one already shown in that
+context, trs prints one line instead:
+
+```
+[trs] unchanged: same output as 4 min ago, still earlier in this conversation; full text: ~/.trs/tee/…
+```
+
+- **Only identical output.** One changed byte prints the whole output, as
+  always. A failure keeps its `[trs] exit N` line.
+- **Per context.** A subagent never saw its parent's outputs, so it has
+  its own records. A compaction drops what the session saw: the hook reads
+  the transcript lines added since its last call and starts over when it
+  finds one. Records older than two days are deleted
+  (`~/.trs/seen/`).
+- **File reads.** With a session, `cat`, `head`, `sed`, `nl` and `awk` on
+  their own (no pipe, no redirect) also go through trs, which still hands
+  them back byte for byte; the only change is the marker on a repeat.
+- **Other agents** get no tag: they do not tell the hook which session or
+  subagent a command belongs to, nor when the context was compacted.
+
+The `trs.md` instructions explain the marker and ask the agent to read a
+file once and, after an edit, only the lines around the change.
+
 ## Uninstalling
 
 Use [`trs uninstall`](uninstall.md). It's symmetric to `trs init`, 

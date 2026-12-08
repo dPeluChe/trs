@@ -76,6 +76,7 @@ mod path_display;
 mod pointer_recall;
 mod process;
 mod prompt;
+mod repeat_output;
 mod report;
 mod rerun_rate;
 mod rewrite;

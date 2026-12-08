@@ -42,6 +42,11 @@ that from happening.
   when called directly, at any output size. The same holds through a
   shell wrapper (`bash -c "cut -c1-20 x.py"`); a compound script
   (`cd x && awk …`) is the known gap, only its first command is seen.
+  One exception, in Claude Code only: a file read (`cat`, `head`,
+  `sed`, `nl`, `awk`) that prints exactly what it printed earlier in
+  the same conversation comes back as one `[trs] unchanged` line, with
+  the path to the full text. Any other output, including the first
+  read, is byte for byte. See [Repeated output](../features/init.md#repeated-output-claude-code).
 
 ## Failure recovery
 

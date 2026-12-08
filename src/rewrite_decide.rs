@@ -2,7 +2,7 @@
 //! command should be wrapped with `trs` and produces the rewritten string.
 //! Wire-format envelopes (Claude / Gemini / Cursor) live in `rewrite.rs`.
 
-/// Commands not worth wrapping. Builtins, interactive programs (`ssh`) and
+/// Commands not worth wrapping, except to mark a repeated read. Builtins, interactive programs (`ssh`) and
 /// trs's own subcommand names are refused earlier, by `rewrite_guard::never_wrap`.
 const SKIP_PREFIXES: &[&str] = &["cat ", "head "];
 
@@ -42,6 +42,17 @@ pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
 }
 
 pub(crate) fn decide(cmd: &str) -> Option<String> {
+    decide_in(cmd, false)
+}
+
+/// Also wraps plain file reads (`cat`, `sed -n`, ...) when trs can tell their
+/// output repeats in the agent's context; their bytes still pass untouched.
+pub(crate) fn maybe_rewrite_reads(cmd: &str) -> Option<String> {
+    let rewritten = decide_in(cmd, true)?;
+    crate::rewrite_guard::accepted(cmd, &rewritten).then_some(rewritten)
+}
+
+fn decide_in(cmd: &str, reads: bool) -> Option<String> {
     let trimmed = cmd.trim();
 
     if trimmed.is_empty() {
@@ -57,7 +68,7 @@ pub(crate) fn decide(cmd: &str) -> Option<String> {
     if !trimmed.contains('\n') {
         if let Some(at) = comment_start(trimmed) {
             let (head, comment) = trimmed.split_at(at);
-            return decide(head).map(|r| format!("{} {}", r.trim_end(), comment));
+            return decide_in(head, reads).map(|r| format!("{} {}", r.trim_end(), comment));
         }
     }
 
@@ -104,7 +115,7 @@ pub(crate) fn decide(cmd: &str) -> Option<String> {
         let mut any_changed = false;
         let mut rewritten: Vec<String> = Vec::with_capacity(segments.len());
         for seg in &segments {
-            match decide(seg) {
+            match decide_in(seg, reads) {
                 Some(r) => {
                     any_changed = true;
                     rewritten.push(r);
@@ -121,7 +132,7 @@ pub(crate) fn decide(cmd: &str) -> Option<String> {
     // Env-var prefix stays attached to the wrapped command so the shell
     // applies it to the real program, not to trs.
     if let Some((env_prefix, body)) = split_env_prefix(trimmed) {
-        return decide(body).map(|r| format!("{} {}", env_prefix, r));
+        return decide_in(body, reads).map(|r| format!("{} {}", env_prefix, r));
     }
 
     // Transparent wrapper: `time cargo test` → `time trs cargo test`.
@@ -129,7 +140,7 @@ pub(crate) fn decide(cmd: &str) -> Option<String> {
     if let Some((wrapper, body)) = strip_transparent_prefix(trimmed) {
         // `uv run --with x y` and `time -p y`: an option belongs to the wrapper.
         match (body.starts_with('-'), wrapper.ends_with(" run")) {
-            (false, _) => return decide(body).map(|r| format!("{} {}", wrapper, r)),
+            (false, _) => return decide_in(body, reads).map(|r| format!("{} {}", wrapper, r)),
             (true, false) => return None,
             (true, true) => {}
         }
@@ -140,7 +151,7 @@ pub(crate) fn decide(cmd: &str) -> Option<String> {
     }
 
     for skip in SKIP_PREFIXES {
-        if trimmed.starts_with(skip) || trimmed == skip.trim() {
+        if !reads && (trimmed.starts_with(skip) || trimmed == skip.trim()) {
             return None;
         }
     }
@@ -179,7 +190,8 @@ pub(crate) fn decide(cmd: &str) -> Option<String> {
     // `column` falls back to 80 columns before anything downstream can help.
     let rest = &trimmed[first.len()..];
     if crate::command_registry::is_verbatim_invocation(first, rest) {
-        return None;
+        let read = matches!(first, "cat" | "head" | "sed" | "nl" | "awk");
+        return (reads && read).then(|| format!("{} {trimmed}", trs_bin()));
     }
     if crate::classifier_args::is_help_request(first, &rest.split_whitespace().collect::<Vec<_>>())
     {

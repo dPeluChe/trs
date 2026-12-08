@@ -219,7 +219,20 @@ fn build_hook_response(
     // Cheap decisions first: the gate below reads the agent's settings files.
     // An agent that types `trs` itself (Codex, told to by AGENTS.md) got no
     // rewrite, so its runs lost their label; tag them anyway.
-    let rewritten = match maybe_rewrite(cmd) {
+    // Claude Code names the session and subagent a command runs in, which the
+    // repeated-output marker needs (repeat_output.rs).
+    let ctx = (label == "claude" && !cfg!(windows))
+        .then(|| crate::repeat_output::context_key(json))
+        .flatten();
+    // Writes only with a transcript_path, which no test envelope carries.
+    if ctx.is_some() {
+        crate::repeat_output::sync_compaction(json);
+    }
+    let wrapped = maybe_rewrite(cmd).or_else(|| {
+        ctx.as_ref()
+            .and_then(|_| crate::rewrite_decide::maybe_rewrite_reads(cmd))
+    });
+    let rewritten = match wrapped {
         Some(r) => r,
         None if tag_with_agent(cmd, label) != cmd => cmd.to_string(),
         None => return None,
@@ -240,6 +253,10 @@ fn build_hook_response(
         gate
     };
     let rewritten = tag_with_agent(&rewritten, label);
+    let rewritten = match &ctx {
+        Some(key) => tag_with_ctx(&rewritten, key),
+        None => rewritten,
+    };
     if !crate::rewrite_guard::accepted(cmd, &rewritten) {
         return None;
     }
@@ -381,6 +398,24 @@ pub(crate) fn tag_with_agent_for(cmd: &str, agent: &str, is_windows: bool) -> St
         .join(" && ")
 }
 
+/// `TRS_CTX=<key>` after the agent tag, on every segment that carries one.
+fn tag_with_ctx(cmd: &str, key: &str) -> String {
+    crate::rewrite_decide::split_and_chain(cmd)
+        .into_iter()
+        .map(|seg| match seg.split_once(' ') {
+            Some((tag, rest)) if tag.starts_with("TRS_AGENT=") => {
+                format!("{tag} {}={key} {rest}", crate::repeat_output::CTX_ENV)
+            }
+            _ => seg.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(" && ")
+}
+
 #[cfg(test)]
 #[path = "rewrite_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "rewrite_ctx_tests.rs"]
+mod ctx_tests;
