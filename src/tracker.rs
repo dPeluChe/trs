@@ -195,7 +195,7 @@ fn month_key_from_ts(ts: u64) -> String {
 /// Open a user-private file for append-create. On Unix, sets mode 0600 on
 /// first create so a different user on the same machine can't read
 /// command lines (which may carry tokens, basic-auth, API keys).
-fn open_user_only(path: &Path) -> std::io::Result<fs::File> {
+pub(crate) fn open_user_only(path: &Path) -> std::io::Result<fs::File> {
     let mut opts = OpenOptions::new();
     opts.create(true).append(true);
     #[cfg(unix)]

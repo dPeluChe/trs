@@ -2,10 +2,6 @@
 //! command should be wrapped with `trs` and produces the rewritten string.
 //! Wire-format envelopes (Claude / Gemini / Cursor) live in `rewrite.rs`.
 
-/// Commands not worth wrapping, except to mark a repeated read. Builtins, interactive programs (`ssh`) and
-/// trs's own subcommand names are refused earlier, by `rewrite_guard::never_wrap`.
-const SKIP_PREFIXES: &[&str] = &["cat ", "head "];
-
 /// Always-on wrappers stripped before routing and re-prepended on the
 /// rewrite. Two groups:
 ///
@@ -37,19 +33,19 @@ const TRANSPARENT_PREFIX_BUILTINS: &[&str] = &[
 /// `Some(rewritten)` or `None` (leave unchanged). A rewrite that changes more
 /// than where `trs` goes is dropped: the command then runs as written.
 pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
-    let rewritten = decide(cmd)?;
+    maybe_rewrite_with(cmd, false)
+}
+
+/// `reads` also wraps plain file reads (`cat`, `sed -n`, ...), for when trs can
+/// tell their output repeats in the agent's context; bytes still pass untouched.
+pub(crate) fn maybe_rewrite_with(cmd: &str, reads: bool) -> Option<String> {
+    let rewritten = decide_in(cmd, reads)?;
     crate::rewrite_guard::accepted(cmd, &rewritten).then_some(rewritten)
 }
 
+#[cfg(test)]
 pub(crate) fn decide(cmd: &str) -> Option<String> {
     decide_in(cmd, false)
-}
-
-/// Also wraps plain file reads (`cat`, `sed -n`, ...) when trs can tell their
-/// output repeats in the agent's context; their bytes still pass untouched.
-pub(crate) fn maybe_rewrite_reads(cmd: &str) -> Option<String> {
-    let rewritten = decide_in(cmd, true)?;
-    crate::rewrite_guard::accepted(cmd, &rewritten).then_some(rewritten)
 }
 
 fn decide_in(cmd: &str, reads: bool) -> Option<String> {
@@ -106,8 +102,8 @@ fn decide_in(cmd: &str, reads: bool) -> Option<String> {
         .iter()
         .any(|b| matches!(b, b'&' | b'|' | b'>' | b'<' | b';'));
 
-    // `&&` chains: rewrite each segment independently. Checked BEFORE
-    // SKIP_PREFIXES so `cd X && git Y` doesn't get short-circuited by `cd`.
+    // `&&` chains: rewrite each segment independently, so `cd X && git Y`
+    // is not short-circuited by `cd`.
     // The split is quote-aware: a ` && ` inside `-m "fix a && b"` is text the
     // user is passing along, not an operator to slice on.
     if has_shell_op && find_unquoted_str(trimmed, " && ").is_some() {
@@ -150,12 +146,6 @@ fn decide_in(cmd: &str, reads: bool) -> Option<String> {
         return None;
     }
 
-    for skip in SKIP_PREFIXES {
-        if !reads && (trimmed.starts_with(skip) || trimmed == skip.trim()) {
-            return None;
-        }
-    }
-
     // A project-local program (`./deploy.sh`, `.git/hooks/x`) may be
     // interactive; wrap it only when it is a tool trs parses (`./mvnw`,
     // `./gradlew`, `.venv/bin/pytest`).
@@ -190,7 +180,7 @@ fn decide_in(cmd: &str, reads: bool) -> Option<String> {
     // `column` falls back to 80 columns before anything downstream can help.
     let rest = &trimmed[first.len()..];
     if crate::command_registry::is_verbatim_invocation(first, rest) {
-        let read = matches!(first, "cat" | "head" | "sed" | "nl" | "awk");
+        let read = crate::command_registry::is_file_read(first);
         return (reads && read).then(|| format!("{} {trimmed}", trs_bin()));
     }
     if crate::classifier_args::is_help_request(first, &rest.split_whitespace().collect::<Vec<_>>())

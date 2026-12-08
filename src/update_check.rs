@@ -40,7 +40,7 @@ fn cache_path() -> Option<PathBuf> {
     crate::tracker::trs_dir().map(|d| d.join("update-check.json"))
 }
 
-fn now() -> u64 {
+pub(crate) fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())

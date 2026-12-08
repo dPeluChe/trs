@@ -79,13 +79,13 @@ impl<'a> Pipeline<'a> {
         if !matches!(self.ctx.format, crate::OutputFormat::Compact) {
             return false;
         }
-        let Some(first) = crate::repeat_output::earlier_copy(&r.fcmd, r.stdout, r.stderr, r.code)
+        let Some(e) = crate::repeat_output::earlier_copy(&r.fcmd, r.stdout, r.stderr, r.code)
         else {
             return false;
         };
         // A failure's footer already carries the path.
-        let saved = r.status.success().then(|| self.save_raw()).flatten();
-        let line = crate::repeat_output::marker(first, saved.as_deref());
+        let saved = r.status.success().then(|| e.full_text(|| self.save_raw()));
+        let line = crate::repeat_output::marker(e.at, saved.flatten().as_deref());
         print!("{line}");
         self.done(line.len());
         true

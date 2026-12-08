@@ -7,9 +7,9 @@
 /// of their input, where runs of spaces and blank lines carry meaning. Generic
 /// compression collapses exactly those, so `awk 'NR<=4' x.py` came back with
 /// every indent flattened to one space, which is broken Python, not a terser
-/// rendering of it. trs passes these through untouched: no rewrite, and no
-/// compression when invoked directly. Same reasoning that already keeps
-/// `cat`/`head`/`echo` out of the hook's rewrite list.
+/// rendering of it. trs passes these through untouched: no rewrite (except
+/// `FILE_READERS`, for the repeat marker), and no compression when invoked
+/// directly.
 ///
 /// Referenced by the `REGISTRY` row in command_registry.rs, so the list lives in one place.
 pub(crate) const VERBATIM_COMMANDS: &[&str] = &[
@@ -17,6 +17,14 @@ pub(crate) const VERBATIM_COMMANDS: &[&str] = &[
     "iconv", "join", "jq", "nl", "od", "paste", "printf", "rev", "sed", "sort", "strings", "tac",
     "tr", "unexpand", "uniq", "xxd", "yq",
 ];
+
+/// Verbatim commands that read files: wrapped only to mark a repeated read
+/// (repeat_output.rs). Not `tail`, whose follow mode never ends.
+const FILE_READERS: &[&str] = &["cat", "head", "sed", "nl", "awk", "tac"];
+
+pub(crate) fn is_file_read(cmd: &str) -> bool {
+    FILE_READERS.contains(&cmd)
+}
 
 /// Whether trs must hand this command's output back byte for byte.
 pub(crate) fn is_verbatim_command(cmd: &str) -> bool {

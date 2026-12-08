@@ -36,7 +36,7 @@ fn a_claude_session_tags_the_command_and_wraps_file_reads() {
         Some("cd src && TRS_AGENT=claude TRS_CTX=s-1 trs sed -n 1,9p a.rs")
     );
     assert_eq!(
-        rewritten(claude("git status && TRS_AGENT=claude cat a.rs", session.clone()), Some("claude")).as_deref(),
+        rewritten(claude("git status && cat a.rs", session.clone()), Some("claude")).as_deref(),
         Some("TRS_AGENT=claude TRS_CTX=s-1 trs git status && TRS_AGENT=claude TRS_CTX=s-1 trs cat a.rs")
     );
     let sub = serde_json::json!({"session_id": "s-1", "agent_id": "a7"});
@@ -44,6 +44,18 @@ fn a_claude_session_tags_the_command_and_wraps_file_reads() {
         rewritten(claude("cat a.rs", sub), Some("claude")).as_deref(),
         Some("TRS_AGENT=claude TRS_CTX=s-1.a7 trs cat a.rs")
     );
+}
+
+#[test]
+#[cfg(not(windows))]
+fn a_read_with_its_stderr_folded_or_dropped_is_still_wrapped() {
+    let session = serde_json::json!({"session_id": "s-1"});
+    for tail in ["2>&1", "2>/dev/null"] {
+        let cmd = format!("cat a.rs {tail}");
+        let want = format!("TRS_AGENT=claude TRS_CTX=s-1 trs cat a.rs {tail}");
+        let got = rewritten(claude(&cmd, session.clone()), Some("claude"));
+        assert_eq!(got.as_deref(), Some(want.as_str()));
+    }
 }
 
 #[test]

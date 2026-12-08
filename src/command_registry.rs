@@ -356,7 +356,7 @@ pub(crate) fn combine_stderr(cmd: &str, subcmd: &str) -> bool {
 }
 
 pub(crate) use crate::command_verbatim::{
-    is_shell_command_flag, is_verbatim_invocation, VERBATIM_COMMANDS,
+    is_file_read, is_shell_command_flag, is_verbatim_invocation, VERBATIM_COMMANDS,
 };
 
 /// Binaries trs knows how to handle (compresses output beyond ANSI stripping).

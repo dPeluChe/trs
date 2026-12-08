@@ -269,6 +269,10 @@ context, trs prints one line instead:
   them back byte for byte; the only change is the marker on a repeat.
 - **Other agents** get no tag: they do not tell the hook which session or
   subagent a command belongs to, nor when the context was compacted.
+- **Rewind is not seen.** `/rewind` drops later messages without a marker
+  trs can tell apart from ordinary parallel tool calls in the transcript.
+  An output first shown in a rewound turn can come back as the marker; its
+  full-text path is one read away.
 
 The `trs.md` instructions explain the marker and ask the agent to read a
 file once and, after an edit, only the lines around the change.
