@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.12.2] - 2026-12-16
+
+### Features
+
+- **output-saver:** Drop "never invent" after its pre-registered test (#352)
+- **output-saver:** Keep replies simple and check references before naming them (#354)
+
+### Other
+
+- **output-saver:** Verify-before-answering A/B; drop never-invent from the repo's Devin rules (#353)
+
 ## [0.12.1] - 2026-12-08
 
 ### Refactor
