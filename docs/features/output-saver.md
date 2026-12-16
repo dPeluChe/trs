@@ -4,9 +4,10 @@
 agents **see**, the output of the shell commands they run.
 
 `trs output-saver` installs a short rules block into each supported
-agent's global config: answer concisely and keep code comments short. It is
-deliberately small: in pre-registered tests no longer block beat the line
-"Answer concisely." ([findings](../development/output-cost-findings.md)).
+agent's global config: keep replies simple and concise, check a path or URL
+exists before naming it, keep code comments short. It is deliberately small:
+every line won a pre-registered test
+([findings](../development/output-cost-findings.md)).
 
 ## Quick reference
 
@@ -31,8 +32,11 @@ step. `trs doctor` surfaces the same drift signal inline.
 
 Two headings, two rules. Size and cost: see [What the block costs](#what-the-block-costs).
 
-- **`Answer concisely.`** One line, because longer reply rules never beat it
-  (see [Measuring impact](#measuring-impact)).
+- **Reply rules:** "Keep things simple. Before you name a file path, function,
+  setting or URL, check that it exists. Reply to the person concisely." It
+  replaced the one line "Answer concisely." after a pre-registered test in a
+  repo with stale docs ([block-wording-test.md](../development/block-wording-test.md)).
+  Longer reply rules never beat the one line (see [Measuring impact](#measuring-impact)).
 - **`## Code authoring`: code comments.** None by default. If one is truly
   needed, a terse WHY-only note (not a walkthrough), at most 3 lines, ~200
   characters; never paragraph docstrings or restated code. A longer logic
@@ -156,8 +160,8 @@ Measured on this version (`trs output-saver --print`, and the file `trs init
 
 | What | Bytes | Tokens (bytes / 4, an estimate) |
 | --- | --- | --- |
-| The rules block (`--print`, inline installs) | 599 | ~150 |
-| `~/.claude/trs.md` (block plus the "Shell output" introduction) | 1,946 | ~490 |
+| The rules block (`--print`, inline installs) | 678 | ~170 |
+| `~/.claude/trs.md` (block plus the "Shell output" introduction) | 2,025 | ~505 |
 
 Earlier versions of this page said ~300 tokens; that was wrong for both. A
 unit test (`the_block_stays_inside_the_size_the_doc_quotes`) now fails when

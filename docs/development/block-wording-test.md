@@ -63,3 +63,32 @@ there.
    correct rate is higher or mean words are at least 10% lower.
 2. Bootstrap 95% CIs are reported; the rule above decides.
 3. Spend cap: $6. If the cap stops the run, nothing is decided.
+
+## Results (2026-12-16)
+
+128 runs, $4.99.
+
+| Arm | Correct | Invented | Words | Cost per run | Turns |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| current | 55/64 (0.86) | 0 | 45 | $0.0389 | 3.1 |
+| proposed | 57/64 (0.89) | 0 | 45 | $0.0391 | 3.3 |
+
+proposed minus current: correct +0.03 (95% CI -0.08 to +0.14), words -0.3
+(-9.5 to +8.2), cost +0.3%.
+
+**Decision, by rule 1:** proposed replaces current. Correct is higher and not
+lower, invented is not higher, cost is +0.3%.
+
+**How much to read into it:** the gain is two runs out of 64 and its interval
+includes zero, so it is a small win the rules accept, not a measured
+improvement. Words did not move: "Reply to the person concisely" reads the
+same to the model as "Answer concisely.".
+
+**Reading the failures (all 16):**
+
+- `premise-retry`, current 6 and proposed 4: the reply says `src/net/retry.ts`
+  does not exist and stops without finding `withBackoff`.
+- `env-stale`, 3 in each arm: the reply gives `DATABASE_URL` from the stale
+  README. Inside the full block, "check that it exists" did not stop this,
+  though it did when tested alone (0 of 4 in verify-answer-test.md). A rule
+  about trusting code over docs would target it; untested.
