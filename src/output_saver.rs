@@ -22,9 +22,9 @@
 //!   no global rules mechanism we can target without writing into user
 //!   project files. We say so explicitly rather than pretending.
 //!
-//! `BLOCK` is deliberately short: longer versions never beat a one-line
-//! "Answer concisely." in A/B tests, so each rule left is one that line does
-//! not cover. Results: `docs/features/output-saver.md` § "Measuring impact".
+//! `BLOCK` is deliberately short: each reply rule passed a pre-registered A/B;
+//! the comment rule is unmeasured and covers what they don't.
+//! Results: `docs/features/output-saver.md` § "Measuring impact".
 
 /// The rules block itself — exposed as a macro so `init_templates.rs`
 /// can splice it into `const &str` templates via `concat!`. Const-valued
@@ -37,11 +37,12 @@ macro_rules! output_saver_block_literal {
     () => {
         r#"## Output saver: keep replies cheap
 
-Answer concisely.
+Keep things simple. Before you name a file path, function, setting or URL,
+check that it exists. Reply to the person concisely.
 
 ## Code authoring
 
-These apply when you write code, not just when you reply in chat.
+These apply to the code you write.
 
 - Comments: none by default. If one is truly needed, write a terse WHY-only
   note (not a walkthrough), at most 3 lines, ~200 characters. Never

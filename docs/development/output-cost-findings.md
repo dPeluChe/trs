@@ -14,8 +14,12 @@ public claims live in [the output-saver doc](../features/output-saver.md#measuri
 - Output is a small part of the bill. Turns and context size are the lever.
 - The model already reads the code. Telling it to verify changed nothing we
   could measure.
-- So the block is now 599 bytes: the one line and the comment rule. "Never
-  invent" was removed 2026-12-16 after its own test ([reply-rules-test.md](reply-rules-test.md)).
+- So the block is now 678 bytes: three reply sentences and the comment rule.
+  "Never invent" was removed 2026-12-16 after its own test
+  ([reply-rules-test.md](reply-rules-test.md)); the same day "Answer
+  concisely." became "Keep things simple. Before you name a file path,
+  function, setting or URL, check that it exists. Reply to the person
+  concisely." ([block-wording-test.md](block-wording-test.md)).
 
 ## Where the money goes
 
