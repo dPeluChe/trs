@@ -6,7 +6,8 @@ agents **see**, the output of the shell commands they run.
 `trs output-saver` installs a short rules block into each supported
 agent's global config: keep replies simple and concise, check a path or URL
 exists before naming it, keep code comments short. It is deliberately small:
-every line won a pre-registered test
+each reply rule passed a pre-registered test, and the comment rule, never
+measured, covers what they don't
 ([findings](../development/output-cost-findings.md)).
 
 ## Quick reference

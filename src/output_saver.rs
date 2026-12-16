@@ -22,7 +22,8 @@
 //!   no global rules mechanism we can target without writing into user
 //!   project files. We say so explicitly rather than pretending.
 //!
-//! `BLOCK` is deliberately short: every line in it won a pre-registered A/B.
+//! `BLOCK` is deliberately short: each reply rule passed a pre-registered A/B;
+//! the comment rule is unmeasured and covers what they don't.
 //! Results: `docs/features/output-saver.md` § "Measuring impact".
 
 /// The rules block itself — exposed as a macro so `init_templates.rs`
