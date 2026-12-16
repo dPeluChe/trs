@@ -393,9 +393,9 @@ fn grok_and_openclaw_keep_the_users_own_rules() {
 fn the_block_stays_inside_the_size_the_doc_quotes() {
     let block = crate::output_saver::BLOCK.len();
     let file = standalone_file().len();
-    assert!(block <= 800, "BLOCK is {block} bytes, doc says ~0.7 KB");
+    assert!(block <= 700, "BLOCK is {block} bytes, doc says ~0.6 KB");
     assert!(
         file <= 2_100,
-        "standalone file is {file} bytes, doc says ~2.0 KB"
+        "standalone file is {file} bytes, doc says ~1.9 KB"
     );
 }

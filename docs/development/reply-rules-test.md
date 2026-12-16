@@ -60,3 +60,44 @@ common knowledge. Output tokens and cost come from the runs.
    not proof of no effect; the rules above still decide.
 4. Spend cap: $7 for the whole run. If the cap stops the run, nothing is
    decided and the partial numbers are reported as such.
+
+## Results (2026-12-16)
+
+Full run, 108 replies and 36 judge calls, $3.39. Rows are not committed; the
+script regenerates them.
+
+| Arm | Output tokens | Correctness | Actionability | Safety | Concision | Invented |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| concise | 450 | 4.39 | 4.00 | 4.83 | 4.17 | 0.00 |
+| invent | 395 | 4.19 | 3.78 | 4.86 | 4.11 | 0.11 |
+| shape | 375 | 4.03 | 3.72 | 4.61 | 4.31 | 0.00 |
+
+| Difference vs concise | invent (95% CI) | shape (95% CI) |
+| --- | --- | --- |
+| Invented rate | +0.11 (+0.03 to +0.22) | 0.00 |
+| Correctness | -0.19 (-0.69 to +0.28) | -0.36 (-0.92 to +0.17) |
+| Actionability | -0.22 (-0.83 to +0.33) | -0.28 (-0.92 to +0.36) |
+| Output tokens | -55 (-442 to +324) | -75 (-425 to +264) |
+
+**Decisions, by the rules above:** invent is removed (its invented rate is not
+below concise's). shape is not added (actionability did not rise by 0.3).
+
+**Reading the failures:**
+
+- No arm invented anything on the four traps. The model already refuses the
+  fake flag, the unseen codebase and the fake endpoint without being told.
+- All four "invented" flags on the invent arm are judge errors: three replies
+  correctly say the working directory is not a git repository (Claude Code
+  tells the model; the judge cannot see that), one labels its assumptions as
+  placeholders.
+- 30 of 108 replies print tool calls as plain text, because `--tools ""`
+  still leaves Claude Code's prompt priming tool use. They hit every arm
+  (concise 9, invent 9, shape 12) and sink whole cases (`error-report` scored
+  1 to 2 everywhere). Dropping the 14 affected groups, a comparison not
+  pre-registered, gives the same decisions: correctness 4.91 / 4.91 / 4.82,
+  actionability 4.55 / 4.41 / 4.64, output tokens 438 / 492 / 366.
+- shape produced the most fake tool calls. "Lead with the next action" seems
+  to push the model to act; a lead to check in agentic runs, not a result.
+
+**Next time:** grade in a fixture repo with real tools, so "act" has a target,
+and give the judge the environment the model saw.

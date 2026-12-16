@@ -14,7 +14,8 @@ public claims live in [the output-saver doc](../features/output-saver.md#measuri
 - Output is a small part of the bill. Turns and context size are the lever.
 - The model already reads the code. Telling it to verify changed nothing we
   could measure.
-- So the block is now 698 bytes: the one line, "never invent", the comment rule.
+- So the block is now 599 bytes: the one line and the comment rule. "Never
+  invent" was removed 2026-12-16 after its own test ([reply-rules-test.md](reply-rules-test.md)).
 
 ## Where the money goes
 
@@ -64,7 +65,10 @@ bold" runs repeat the gap over none: cost -$0.003 (CI -$0.005 to -$0.000), turns
 
 Rules tried and dropped, none with a measured gain: word budgets, shape and
 style rules, "fewer turns" (batching, bounded reads, no polling), "read once",
-"verify against code", "prefer the newest source", "be thorough", "be bold". The "fewer turns" rules
+"verify against code", "prefer the newest source", "be thorough", "be bold".
+"Never invent paths, names or API fields" and "lead with the answer, number
+the steps" lost too, on reply quality graded blind
+([reply-rules-test.md](reply-rules-test.md)). The "fewer turns" rules
 moved turns by +0.25 (CI -0.67 to +1.13).
 
 ## What we don't know
@@ -80,9 +84,8 @@ moved turns by +0.25 (CI -0.67 to +1.13).
   untested on what it promises. Rerunning these suites can't settle it.
 - The shipped 698-byte block was not itself rerun. Its rules are a subset of
   the tested block plus the control line.
-- The comment rule and "never invent" have never been measured. They stay
-  because they cover what the one line doesn't, and the comment limits are
-  mirrored by other configs.
+- The comment rule has never been measured. It stays because it covers what
+  the one line doesn't, and its limits are mirrored by other configs.
 
 ## How to run the next test
 
