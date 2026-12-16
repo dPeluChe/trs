@@ -1333,8 +1333,8 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
       <code class="inline">trs rewrite</code> compresses what agents
       <em>see</em>. <code class="inline">trs output-saver</code> closes
       the other side of the loop by installing a compact rules block
-      for what agents <em>emit</em>: answer concisely, never invent paths or
-      API fields, keep code comments short. It is small on purpose: in
+      for what agents <em>emit</em>: answer concisely and keep code comments
+      short. It is small on purpose: in
       pre-registered tests no longer block beat one line.
     </p>
 
@@ -1344,9 +1344,6 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
         <pre class="rules-block">## Output saver: keep replies cheap
 
 Answer concisely.
-
-Never invent file paths, function names, or API fields. If unknown, say
-&quot;UNKNOWN&quot; or return null.
 
 ## Code authoring
 

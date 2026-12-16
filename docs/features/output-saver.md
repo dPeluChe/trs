@@ -4,10 +4,9 @@
 agents **see**, the output of the shell commands they run.
 
 `trs output-saver` installs a short rules block into each supported
-agent's global config: answer concisely, never invent paths or API
-fields, keep code comments short. It is deliberately small: in
-pre-registered tests no longer block beat the line "Answer concisely."
-([findings](../development/output-cost-findings.md)).
+agent's global config: answer concisely and keep code comments short. It is
+deliberately small: in pre-registered tests no longer block beat the line
+"Answer concisely." ([findings](../development/output-cost-findings.md)).
 
 ## Quick reference
 
@@ -30,12 +29,10 @@ step. `trs doctor` surfaces the same drift signal inline.
 
 ## What the block says
 
-Two headings, three rules. Size and cost: see [What the block costs](#what-the-block-costs).
+Two headings, two rules. Size and cost: see [What the block costs](#what-the-block-costs).
 
 - **`Answer concisely.`** One line, because longer reply rules never beat it
   (see [Measuring impact](#measuring-impact)).
-- **Never invent file paths, function names, or API fields.** If unknown, say
-  `UNKNOWN` or return `null`.
 - **`## Code authoring`: code comments.** None by default. If one is truly
   needed, a terse WHY-only note (not a walkthrough), at most 3 lines, ~200
   characters; never paragraph docstrings or restated code. A longer logic
@@ -159,8 +156,8 @@ Measured on this version (`trs output-saver --print`, and the file `trs init
 
 | What | Bytes | Tokens (bytes / 4, an estimate) |
 | --- | --- | --- |
-| The rules block (`--print`, inline installs) | 698 | ~175 |
-| `~/.claude/trs.md` (block plus the "Shell output" introduction) | 1,992 | ~500 |
+| The rules block (`--print`, inline installs) | 599 | ~150 |
+| `~/.claude/trs.md` (block plus the "Shell output" introduction) | 1,946 | ~490 |
 
 Earlier versions of this page said ~300 tokens; that was wrong for both. A
 unit test (`the_block_stays_inside_the_size_the_doc_quotes`) now fails when
@@ -249,7 +246,9 @@ the runs (2026-11-04): against "Answer concisely.", a 2,334-byte block (word
 budgets, style rules, "read once / verify against code / prefer the newest
 source") had to win on concision or on correct answers, with a 95% CI excluding
 zero, or the block would shrink to the one-line control plus the comment rule
-and the "never invent" rule. That is the block shipped now.
+and the "never invent" rule. It shrank. A later test (2026-12-16,
+[reply-rules-test.md](../development/reply-rules-test.md)) found "never invent"
+did no better than the one line, so it was removed too.
 
 | Test | "Answer concisely." | Longer block | Difference (95% CI) |
 | --- | --- | --- | --- |

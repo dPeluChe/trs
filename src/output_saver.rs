@@ -39,9 +39,6 @@ macro_rules! output_saver_block_literal {
 
 Answer concisely.
 
-Never invent file paths, function names, or API fields. If unknown, say
-"UNKNOWN" or return null.
-
 ## Code authoring
 
 These apply when you write code, not just when you reply in chat.
