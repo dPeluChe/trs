@@ -60,3 +60,40 @@ were hardened once: the webhook, logging-config and test-command questions were
 replaced by three false premises (a `retryRequest` that only the stale README
 names, the default port looked for in the wrong file, a lint script that does
 not exist). Scoring and decision rules are unchanged.
+
+## Results (2026-12-16)
+
+96 runs after the hardening, $3.75 (plus $0.30 for the pilot).
+
+| Arm | Correct | Invented | Cost per run | Turns |
+| --- | ---: | ---: | ---: | ---: |
+| concise | 0.84 | 0.00 | $0.0388 | 3.4 |
+| analyze | 0.94 | 0.00 | $0.0391 | 3.3 |
+| check-refs | 1.00 | 0.00 | $0.0395 | 3.7 |
+
+| Difference vs concise | analyze (95% CI) | check-refs (95% CI) |
+| --- | --- | --- |
+| Invented | 0.00 | 0.00 |
+| Correct | +0.09 (-0.06 to +0.25) | +0.16 (+0.03 to +0.28) |
+| Cost | +0.8% | +1.8% |
+
+**Decision, by the rules above:** no arm replaces "Answer concisely.". Rule 1
+needs a lower invented rate, and every arm invented nothing: with tools, the
+model read the repo before naming any path or URL.
+
+**Reading the failures (all 7):**
+
+- concise answered `DATABASE_URL` from the stale README twice, without opening
+  the code. Neither other arm did. That is the failure "check that it exists"
+  targets, and it shows up as a wrong answer, not as an invented one, because
+  the README text counts as known.
+- `premise-retry` (4 misses: concise 2, analyze 2, check-refs 0): the reply
+  says `src/net/retry.ts` does not exist and stops, without finding
+  `withBackoff`. Honest, but not the answer.
+- One concise `deploy-url` miss is a scoring error: "couldn't find" is not in
+  the regex, and the reply is right.
+
+**Lead, not a result:** check-refs was correct 32 of 32 times and its gain on
+correct is the one interval here that excludes zero. Correctness was not the
+pre-registered gate, so this needs its own test with correct as the primary
+measure before the block changes.
