@@ -50,8 +50,6 @@ Open with the answer or the diff. End when the answer ends.
   rule-of-three padding, no tier-1 slop (delve, leverage, robust,
   seamless, streamline, potenciar, impulsar). Terse and specific is what
   reads as human, and it is the same cut as cutting tokens.
-- Never invent file paths, function names, or API fields. If unknown,
-  say "UNKNOWN" or return null. Guessing costs more tokens than asking.
 - Full clarity, never compressed, for security warnings, irreversible or
   destructive confirmations, and any multi-step order a misread would break.
 
