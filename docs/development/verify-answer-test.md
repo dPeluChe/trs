@@ -52,3 +52,11 @@ runs). Scored by code, no judge:
 3. Pilot one trial first. If concise is at 0 invented and 100% correct, harden
    the cases once, commit that change, then run; no further tuning.
 4. Spend cap: $8. If the cap stops the run, nothing is decided.
+
+## Hardening (pilot, before the run)
+
+The pilot of concise scored 8/8 correct and 0 invented, so by rule 3 the cases
+were hardened once: the webhook, logging-config and test-command questions were
+replaced by three false premises (a `retryRequest` that only the stale README
+names, the default port looked for in the wrong file, a lint script that does
+not exist). Scoring and decision rules are unchanged.
