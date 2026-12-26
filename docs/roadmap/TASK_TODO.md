@@ -4,6 +4,65 @@ Binary: `trs` | Language: Rust | Status: **Active development**
 
 ---
 
+## Audit, 25 Dec 2026
+
+Found by a read-only audit of `b9c0af8` (0.12.2); nothing was fixed, and lines refer to that day. The more
+than 40 parsers of `src/router/handlers/parse/` were only tried from the outside.
+
+### Bugs
+
+- [ ] **BUG-17: a push that went out reads "pushed (up to date)", and a pull hides its conflict**:
+      `src/classifier_transfer.rs:44` takes any line with "up to date", such as a pre-push hook that prints
+      "lockfile is up to date", as git's own. It also drops `CONFLICT`, `! [rejected]` and `hint:` lines. Reproduced.
+      Fix: ask for git's exact line and no `a..b` line; when the exit code is not 0, print the output as it came.
+      Done when: a test has each of the three cases (push with that hook, conflict, rejected push).
+- [ ] **BUG-18: trs takes flags away from the program it runs**: `src/classifier_args.rs:300-360` removes `--json`,
+      `--csv`, `--tsv`, `--agent`, `--compact`, `--raw` and `--stats` when the command is not in its table.
+      `python3 x.py --json` receives nothing, and `curl --json '{}' URL` takes the body for an address. Reproduced;
+      almost no real cases in the calls reviewed. Fix: read those flags only before the command (`trs --json cmd`).
+      It breaks `trs git status --json`, so it needs a line in the changelog.
+      Done when: a child outside the table receives its arguments untouched.
+- [ ] **BUG-18: an output over 1 MB can end in exit 101**: `src/tee_output.rs:60` cuts the text by bytes and panics
+      when the cut lands inside a character, whatever the real exit code was. The saved file also keeps the start and
+      loses the end, where the error usually is. Reproduced with 1.2 MB of `ñ`; 6 of 20,641 runs passed 1 MB.
+      Fix: cut at a character boundary, keep both ends, and never let a failed save change the exit code.
+      Done when: a 1.2 MB non-ASCII output keeps the child's code and its last line.
+- [ ] **T4: content disappears without a notice**: `src/exec_pipeline.rs:335` collapses leading indentation, so YAML
+      or Python printed by a script cannot be copied; `ls -l` loses permissions and dates, so `0600` and `0755` look
+      the same; `gh api` loses `url` and `node_id`; `npm run build` with a `WARNING` line says "0 warnings".
+      Reproduced. Fix: keep the leading indentation, the permissions and the date; name the omitted fields; never
+      give a count that was not made. Done when: a test covers each one, and what is left out is announced.
+- [ ] **T5: a background command prints nothing until it ends, and outlives trs**: `src/classifier_exec.rs:24` waits for the
+      whole output, and stopping trs leaves the child running (reproduced). Fix: do not rewrite a call that comes with
+      `run_in_background`; pass the stop signal to the child. Done when: stopping trs ends its child too.
+- [ ] **T2: inside Claude Code, a wrapped `grep` or `find` is another program**: there both are shell functions a
+      child process cannot see, so `grep -P` fails and `grep -r` stops respecting `.gitignore`. Fix: leave them
+      alone for that agent, as `src/rewrite_guard.rs:16-31` does with `echo` and `type`. Done when: the hook returns both
+      unchanged there and still wraps them elsewhere.
+- [ ] **Two small ones**: `src/rewrite_decide.rs:171` looks for `-n ` anywhere, so
+      `git commit -m "sort -n order"` is stopped as if it skipped the hooks. `log_bypass` (`src/tracker.rs:313`)
+      should apply the same redaction as `log_run`. Done when: each has a test.
+
+### CI
+
+- [ ] **P2-1: every PR pays for a release build no test uses**: the "Build" step of `.github/workflows/ci.yml` runs
+      `cargo build --release` with LTO: 182 s on Windows, 184 on macOS, 110 on Linux. Fix: run it only on push to
+      `main`. An error that only shows in release would be seen there and not in the PR.
+      Done when: the slowest job of a PR drops from 328 s to about 146 s (estimated).
+- [ ] **P0-13: limits and fixed versions**: no job of `ci.yml` or `release.yml` sets `timeout-minutes`. The three
+      third-party actions of `release.yml` (`:63,122,158`) follow a tag that can move, and should be fixed to a
+      commit because that workflow publishes. `clippy -D warnings` runs on a floating `stable`, so a new Rust can turn
+      an unrelated PR red. Done when: every job has a limit, those actions name a SHA, and the Rust version is in a file.
+- [ ] **P0-5: local builds and tests take every core** (low priority): `.cargo/config.toml` only sets `TRS_HOME`.
+      Several agents on one machine compete. Fix: document `CARGO_BUILD_JOBS` and `RUST_TEST_THREADS` for that case,
+      without touching CI. Done when: the contributing guide says it.
+
+### Confirm before touching
+
+- [ ] **Not proved**: whether `[trs] unchanged` can point at an output the agent no longer has
+      (`src/repeat_output.rs:15` only forgets on `compact_boundary`), and whether two sessions that run the same command
+      in the same second write the same tee file. Done when: each has a test or a written reason to leave it.
+
 ## Phase 1: Release & Distribution
 
 - [x] Create first GitHub Release, v0.1.0 shipped
