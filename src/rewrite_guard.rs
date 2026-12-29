@@ -191,6 +191,51 @@ pub(crate) fn words(cmd: &str) -> Vec<&str> {
     out
 }
 
+/// Whether `git commit ...` / `git push ...` skips the hooks: a real
+/// `--no-verify` option, or for commit only the short `-n` (alone or in a
+/// cluster like `-an`). Message and other option values, quoted text and
+/// anything after `--` or a shell operator are not options. `push -n` is
+/// `--dry-run`, which skips nothing.
+pub(crate) fn skips_git_hooks(cmd: &str) -> bool {
+    let ws = words(cmd);
+    let commit = ws.get(1) == Some(&"commit");
+    let (long_val, short_val): (&[&str], &str) = if commit {
+        (
+            &["--message", "--file", "--reuse-message", "--reedit-message"][..],
+            "mFCct",
+        )
+    } else {
+        (&["--push-option", "--repo", "--receive-pack"][..], "o")
+    };
+    let mut it = ws.iter().skip(2);
+    while let Some(w) = it.next() {
+        if *w == "--" || is_operator(w) {
+            return false;
+        }
+        let w = w.trim_matches(['"', '\'']);
+        if w == "--no-verify" {
+            return true;
+        }
+        if long_val.contains(&w) {
+            it.next();
+        } else if w.starts_with('-') && !w.starts_with("--") {
+            for (i, c) in w[1..].char_indices() {
+                if c == 'n' && commit {
+                    return true;
+                }
+                if short_val.contains(c) {
+                    // `-m msg` takes the next word; `-mmsg` carries it.
+                    if i + 2 == w.len() {
+                        it.next();
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    false
+}
+
 /// `>f`, `2>/dev/null`, `3>&1`, `&>f`, `<in`: a word that redirects, not a
 /// program. `exec 2>/dev/null` wrapped as `exec trs 2>/dev/null` ended the shell.
 fn is_redirect(w: &str) -> bool {
