@@ -49,7 +49,7 @@ pub(crate) fn efficiency_since(entries: &[HistoryEntry], now_ts: u64, days: u64)
         .fold((0usize, 0usize), |(i, o), e| {
             (i + e.in_bytes, o + e.out_bytes)
         });
-    (i > 0).then(|| 100.0 * (1.0 - o as f64 / i as f64))
+    (i > 0).then_some(100.0 * (1.0 - o as f64 / i as f64))
 }
 
 /// The efficiency bar, labelled with the window it actually covers. The label
