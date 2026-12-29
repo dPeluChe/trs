@@ -7,7 +7,10 @@
 ///
 ///   "From https://github.com/user/repo.git\n * branch  main -> FETCH_HEAD\nAlready up to date."
 ///   → "pulled (up to date)"
-pub(crate) fn compact_git_transfer(combined: &str, subcmd: &str) -> String {
+///
+/// `failed` (non-zero exit) never yields an ok / up-to-date summary: the
+/// meaningful lines are kept, or the raw output when there are none.
+pub(crate) fn compact_git_transfer(combined: &str, subcmd: &str, failed: bool) -> String {
     let lines: Vec<&str> = combined
         .lines()
         .map(|l| l.trim())
@@ -16,6 +19,10 @@ pub(crate) fn compact_git_transfer(combined: &str, subcmd: &str) -> String {
 
     if lines.is_empty() {
         return format!("{} (no output)\n", subcmd);
+    }
+
+    if failed {
+        return failed_transfer(combined, &lines);
     }
 
     // Check for errors
@@ -40,8 +47,8 @@ pub(crate) fn compact_git_transfer(combined: &str, subcmd: &str) -> String {
         if line.starts_with("To ") || line.starts_with("From ") {
             continue;
         }
-        // Skip "Everything up-to-date"
-        if line.contains("up-to-date") || line.contains("up to date") {
+        // git's own "nothing to do" lines, matched exactly
+        if is_up_to_date(line) {
             return format!("{} (up to date)\n", verb);
         }
         // remote: progress lines — keep only errors, drop counting/compressing/writing
@@ -84,9 +91,54 @@ pub(crate) fn compact_git_transfer(combined: &str, subcmd: &str) -> String {
     }
 }
 
+/// git's exact "nothing to transfer" lines (current and older wording).
+fn is_up_to_date(line: &str) -> bool {
+    matches!(
+        line,
+        "Everything up-to-date" | "Already up to date." | "Already up-to-date."
+    )
+}
+
+/// Lines worth keeping from a failed transfer.
+fn is_failure_line(line: &str) -> bool {
+    let line = line.strip_prefix("remote:").map_or(line, str::trim);
+    [
+        "fatal:",
+        "error:",
+        "hint:",
+        "CONFLICT",
+        "Automatic merge failed",
+        "!",
+    ]
+    .iter()
+    .any(|p| line.starts_with(p))
+        || line.contains("[rejected]")
+        || line.contains("[remote rejected]")
+}
+
+fn failed_transfer(combined: &str, lines: &[&str]) -> String {
+    let kept: Vec<&str> = lines
+        .iter()
+        .copied()
+        .filter(|l| is_failure_line(l))
+        .collect();
+    if kept.is_empty() {
+        let mut raw = combined.to_string();
+        if !raw.ends_with('\n') {
+            raw.push('\n');
+        }
+        return raw;
+    }
+    format!("{}\n", kept.join("\n"))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::compact_git_transfer;
+    use super::compact_git_transfer as compact;
+
+    fn compact_git_transfer(input: &str, subcmd: &str) -> String {
+        compact(input, subcmd, false)
+    }
 
     #[test]
     fn test_push_normal() {
@@ -161,5 +213,39 @@ mod tests {
         let input = "To https://github.com/user/repo.git\nremote: error: refusing to update checked out branch\n";
         let result = compact_git_transfer(input, "push");
         assert!(result.contains("remote:"));
+    }
+
+    #[test]
+    fn test_hook_up_to_date_line_is_not_git_up_to_date() {
+        let input =
+            "lockfile is up to date\nTo github.com:x/y.git\n   abc1234..def5678  main -> main\n";
+        let result = compact_git_transfer(input, "push");
+        assert!(result.starts_with("pushed "));
+        assert!(result.contains("abc1234..def5678"));
+    }
+
+    #[test]
+    fn test_failed_pull_conflict_is_not_ok() {
+        let input = "From github.com:x/y\n * branch main -> FETCH_HEAD\nAuto-merging a.txt\nCONFLICT (content): Merge conflict in a.txt\nAutomatic merge failed; fix conflicts and then commit the result.\n";
+        let result = compact(input, "pull", true);
+        assert!(result.contains("CONFLICT (content): Merge conflict in a.txt"));
+        assert!(result.contains("Automatic merge failed"));
+        assert!(!result.contains("pulled"));
+        assert!(!result.contains("Auto-merging"));
+    }
+
+    #[test]
+    fn test_failed_push_keeps_rejected_line() {
+        let input = "To github.com:x/y.git\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'github.com:x/y.git'\nhint: Updates were rejected\n";
+        let result = compact(input, "push", true);
+        assert!(result.contains("! [rejected]"));
+        assert!(result.contains("error: failed to push"));
+        assert!(result.contains("hint:"));
+    }
+
+    #[test]
+    fn test_failed_without_known_lines_falls_back_to_raw() {
+        let result = compact("Everything up-to-date\nweird\n", "push", true);
+        assert_eq!(result, "Everything up-to-date\nweird\n");
     }
 }
