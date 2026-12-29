@@ -278,6 +278,8 @@ cargo run -- git status        # run locally against the workspace
 | **[Contributing guide →](CONTRIBUTING.md)** | Code style, review process, PR checklist |
 | **[Architecture overview →](AGENTS.md)** | File map and module responsibilities |
 | **[Development internals →](docs/development/)** | Agent wire formats, benchmarks, safety guarantees |
+| **[End-to-end design →](docs/ARCHITECTURE.md)** | How trs works end to end, module map, design decisions |
+| **[Conventions →](docs/CONVENTIONS.md)** | Code, test, error-handling and commit rules |
 | **[Roadmap →](docs/roadmap/TASK_TODO.md)** | Active items and planned work |
 | **[Codebase digest →](docs/development/codebase-digest.md)** | Auto-generated project map for agents |
 | **[Brand →](docs/brand/README.md)** | Logo, color, type, and voice |
