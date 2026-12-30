@@ -134,6 +134,15 @@ pub enum Commands {
         /// Output in JSON format
         #[arg(long)]
         json: bool,
+
+        /// Show what a Claude Code session loads (MCP servers, skills), what
+        /// was never used, and what long pauses cost. Reads local transcripts
+        #[arg(long)]
+        context: bool,
+
+        /// Days of transcripts to look at, with --context
+        #[arg(long, default_value_t = 14, requires = "context", value_parser = clap::value_parser!(u64).range(1..))]
+        days: u64,
     },
 
     /// Bundle version + platform + doctor results + recent history +

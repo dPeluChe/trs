@@ -227,7 +227,7 @@ pub(crate) fn check_agent_docs_health() -> Check {
     }
 }
 
-fn human_k(n: usize) -> String {
+pub(crate) fn human_k(n: usize) -> String {
     if n >= 1000 {
         format!("{:.1}k", n as f64 / 1000.0)
     } else {

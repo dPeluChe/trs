@@ -1,6 +1,6 @@
 # `trs doctor`: installation health check
 
-`trs doctor` runs 10 checks that cover every surface where a trs
+`trs doctor` runs a set of checks that cover every surface where a trs
 install can go wrong: the binary, the PATH, dependencies, the config
 dir, the history file, the hook pipeline, agent integrations, and
 agent-doc budgets. Use it after a fresh install, when an agent hook
@@ -11,6 +11,8 @@ suddenly stops firing, or when debugging CI.
 ```bash
 trs doctor          # human-readable report
 trs doctor --json   # machine-readable; exits non-zero on any Fail
+trs doctor --context            # MCP servers and skills you never use, and long pauses
+trs doctor --context --days 30  # look further back (default 14)
 ```
 
 ## What each check does
@@ -28,6 +30,7 @@ trs doctor --json   # machine-readable; exits non-zero on any Fail
 | `output saver` | Count of agents with the output-saver block installed (see [`trs output-saver`](output-saver.md)). Warns if zero. |
 | `rules blocks` | the rules sections trs splices into `~/.codex/AGENTS.md` and `~/.gemini/GEMINI.md`: current, written by an older trs, duplicated, or from before the sentinels |
 | `agent docs` | Scans CLAUDE.md / AGENTS.md / rules files in cwd and reports total token budget. Warns if any single file exceeds ~5k tokens. |
+| `session context` | How many MCP servers and skills Claude Code carries in this project, with an estimate of their tokens. Shown only where Claude Code has run; see [below](#what-claude-code-carries---context). |
 
 ## Reading the report
 
@@ -63,6 +66,45 @@ Markers:
   with a hint about how to act.
 - `✗` fail: something broken. Exits non-zero in JSON mode so CI
   catches it.
+
+## What Claude Code carries: `--context`
+
+Every MCP server and skill adds its names and descriptions to the context, and
+Claude Code sends that again with each request, used or not. `trs doctor
+--context` lists them for the current project, beside how much you used them:
+
+```
+  MCP servers and skills: ~13.0k tokens, read again with every request.
+
+  MCP servers       tools   tokens  calls in 14 days, all projects
+  tasky                96     ~747  19
+  docs-search          14     ~558  none
+
+  Skills: 80 listed, ~6.2k tokens
+  Not used in 14 days: 69, ~4.2k tokens. Biggest first:
+    seo-review, changelog, ...
+
+  Long pauses: 155 times a session went on after more than an hour, and its whole
+  context was written again: ~4.8% of the cost of 14 days.
+```
+
+- **Where it comes from.** The lists are the ones Claude Code recorded in the
+  newest session of this project since its last compaction. Calls and pauses
+  come from every transcript in `~/.claude/projects` changed in those days. It
+  only reads, and nothing leaves your machine.
+- **Tokens are estimates**, from the text of each list. The share of the cost
+  uses the price ratios in
+  [context-cost-research.md](../development/context-cost-research.md).
+- **What to do.** In Claude Code, `/mcp` turns a server off for one project and
+  keeps its setup, and `/skills` hides a skill. `/skill-doctor` has the cost of
+  each skill. trs changes none of it.
+- **Expect a small saving.** On the machine this was measured on, everything
+  unused was about 1% of the cost; long pauses were 5%. Claude Code caps the
+  skill list at 1% of the context window, so if yours is over the cap, hiding a
+  few skills only makes room for the descriptions of others.
+- Claude Code only: the other agents do not record what they load.
+
+`trs doctor --context --json` gives the same as data, with every unused skill.
 
 ## JSON mode
 

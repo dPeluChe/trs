@@ -41,12 +41,15 @@ mod command_registry;
 mod command_verbatim;
 mod commands;
 pub(crate) mod config;
+mod context_load;
+mod context_usage;
 mod cursor_sandbox;
 mod debug_info;
 mod diff;
 mod discover;
 mod doctor;
 mod doctor_checks;
+mod doctor_context;
 mod doctor_hooks;
 mod exec;
 mod exec_pipeline;
@@ -321,7 +324,14 @@ fn run() {
             };
             uninstall::run_uninstall(tool.as_deref(), opts);
         }
-        Some(Commands::Doctor { json }) => {
+        Some(Commands::Doctor {
+            json,
+            context,
+            days,
+        }) => {
+            if *context {
+                std::process::exit(doctor_context::run(*days, *json));
+            }
             let checks = doctor::run_checks();
             if *json {
                 doctor::print_report_json(&checks);

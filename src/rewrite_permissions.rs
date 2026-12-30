@@ -58,14 +58,7 @@ fn trusted_dirs() -> Vec<PathBuf> {
     if !crate::rewrite_rules::reads_host_config() {
         return Vec::new();
     }
-    let file = match std::env::var_os("CLAUDE_CONFIG_DIR") {
-        Some(dir) => PathBuf::from(dir).join(".claude.json"),
-        None => match crate::init::home_dir() {
-            Ok(home) => home.join(".claude.json"),
-            Err(_) => return Vec::new(),
-        },
-    };
-    let Some(Some(json)) = read_json(&file) else {
+    let Some(Some(json)) = claude_json_path().and_then(|f| read_json(&f)) else {
         return Vec::new();
     };
     json.get("projects")
@@ -75,6 +68,14 @@ fn trusted_dirs() -> Vec<PathBuf> {
         .filter(|(_, v)| v.get("hasTrustDialogAccepted").and_then(|t| t.as_bool()) == Some(true))
         .map(|(k, _)| PathBuf::from(k))
         .collect()
+}
+
+/// Claude Code's own state file: beside `~/.claude`, or inside `CLAUDE_CONFIG_DIR`.
+pub(crate) fn claude_json_path() -> Option<PathBuf> {
+    match std::env::var_os("CLAUDE_CONFIG_DIR") {
+        Some(dir) => Some(PathBuf::from(dir).join(".claude.json")),
+        None => Some(crate::init::home_dir().ok()?.join(".claude.json")),
+    }
 }
 
 /// Settings files in Claude's precedence; the folder is set for project files.
