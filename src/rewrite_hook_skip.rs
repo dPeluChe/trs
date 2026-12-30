@@ -40,16 +40,13 @@ fn command_skips(words: &[&str]) -> bool {
     }
     let program = crate::text_util::cmd_basename(first);
     match program {
-        _ if LEADS.contains(&program) => {
-            let options = args.iter().take_while(|a| a.starts_with('-')).count();
-            command_skips(&args[options..])
-        }
+        _ if LEADS.contains(&program) => command_skips(&args[lead_options(program, args)..]),
         "timeout" | "gtimeout" => crate::classifier_args::timeout_inner_at(args)
             .is_some_and(|inner| command_skips(&args[inner..])),
         "bash" | "sh" | "zsh" | "dash" => args
             .iter()
-            .position(|a| a.starts_with('-') && !a.starts_with("--") && a.ends_with('c'))
-            .and_then(|i| args.get(i + 1))
+            .position(|a| a.starts_with('-') && !a.starts_with("--") && a.contains('c'))
+            .and_then(|i| args[i + 1..].iter().find(|a| !a.starts_with('-')))
             .is_some_and(|script| skips_git_hooks(script)),
         "git" => match crate::rewrite_guard::git_subcommand_at(args).map(|i| args.split_at(i).1) {
             Some(["commit", args @ ..]) => {
@@ -64,6 +61,22 @@ fn command_skips(words: &[&str]) -> bool {
         },
         _ => false,
     }
+}
+
+/// How many words the lead's own options take (`sudo -u root git ...`).
+fn lead_options(program: &str, args: &[&str]) -> usize {
+    let with_value: &[&str] = match program {
+        "sudo" => &["-u", "-g", "-h", "-p", "-C", "-D", "-R", "-T", "-U"],
+        "env" => &["-u", "-C"],
+        "exec" => &["-a"],
+        "time" => &["-f", "-o"],
+        _ => &[],
+    };
+    let mut at = 0;
+    while let Some(option) = args.get(at).filter(|a| a.starts_with('-')) {
+        at += 1 + usize::from(with_value.contains(option));
+    }
+    at.min(args.len())
 }
 
 /// `long` and `short` name the options whose value is the next word.
