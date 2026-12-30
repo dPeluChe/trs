@@ -215,6 +215,7 @@ fn build_hook_response(
         crate::tracker::log_bypass(cmd, Some(label));
         return None;
     }
+    crate::rewrite_hook_skip::block(cmd);
     // trs prints once the command ends; a background one is read while it runs.
     if json["tool_input"]["run_in_background"] == true {
         return None;

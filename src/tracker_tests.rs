@@ -93,56 +93,6 @@ fn maybe_rotate_active_is_noop_in_same_month() {
 }
 
 #[test]
-fn redact_curl_basic_auth() {
-    assert_eq!(
-        redact_secrets("curl -u admin:hunter2 https://api.example.com"),
-        "curl -u admin:[REDACTED] https://api.example.com"
-    );
-}
-
-#[test]
-fn redact_url_basic_auth() {
-    assert_eq!(
-        redact_secrets("git push https://oauth2:ghp_AAA@github.com/user/repo"),
-        "git push https://oauth2:[REDACTED]@github.com/user/repo"
-    );
-}
-
-#[test]
-fn redact_password_flag() {
-    assert_eq!(
-        redact_secrets("mysql --password=hunter2 -h localhost"),
-        "mysql --password=[REDACTED] -h localhost"
-    );
-    assert_eq!(
-        redact_secrets("foo --api-key=AKIA1234567890ABCDEF"),
-        "foo --api-key=[REDACTED]"
-    );
-}
-
-#[test]
-fn redact_authorization_header() {
-    assert_eq!(
-        redact_secrets("curl -H 'Authorization: Bearer ghp_AAAAAAAAAAAAAAAAAAAA1234' x"),
-        "curl -H 'Authorization: Bearer [REDACTED]' x"
-    );
-}
-
-#[test]
-fn redact_token_shapes() {
-    let out = redact_secrets("echo ghp_AAAAAAAAAAAAAAAAAAAA1234 sk-test_AAAAAAAAAAAAAAAAAAAA");
-    assert!(out.contains("ghp_[REDACTED]"));
-    assert!(out.contains("sk-[REDACTED]"));
-    assert!(!out.contains("ghp_AAAAAAAAAAAAAAAAAAAA1234"));
-}
-
-#[test]
-fn redact_leaves_normal_commands_alone() {
-    let plain = "git log --oneline main..HEAD";
-    assert_eq!(redact_secrets(plain), plain);
-}
-
-#[test]
 fn test_format_bytes_human() {
     assert_eq!(format_bytes_human(0), "0");
     assert_eq!(format_bytes_human(500), "500");

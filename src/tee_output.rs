@@ -7,6 +7,11 @@ pub(crate) fn save_tee_output(cmd: &str, stdout: &str, stderr: &str) -> Option<S
 
     // Create tee directory if needed
     std::fs::create_dir_all(&tee_dir).ok()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&tee_dir, std::fs::Permissions::from_mode(0o700));
+    }
 
     // Clean old tee files (keep last N from config)
     let max_files = crate::config::config().limits.tee_max_files;
@@ -28,7 +33,7 @@ pub(crate) fn save_tee_output(cmd: &str, stdout: &str, stderr: &str) -> Option<S
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs();
-    let safe_cmd = cmd
+    let safe_cmd = crate::redact::redact_secrets(cmd)
         .chars()
         .take(40)
         .map(|c| {
@@ -106,6 +111,16 @@ fn write_user_only(path: &std::path::Path, content: &[u8]) -> std::io::Result<()
 #[cfg(test)]
 mod tests {
     use super::truncate_middle;
+
+    #[test]
+    fn a_secret_in_the_command_is_not_in_the_file_name() {
+        let path = super::save_tee_output("mysql --password=hunter2 admin", "out", "").unwrap();
+        assert!(
+            !path.contains("hunter2") && path.contains("admin"),
+            "{path}"
+        );
+        let _ = std::fs::remove_file(path);
+    }
 
     #[test]
     fn under_limit_is_unchanged() {

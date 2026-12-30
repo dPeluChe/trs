@@ -9,7 +9,9 @@ that from happening.
 
 - **`--no-verify` blocked on `git commit` / `git push`.** Pre-commit
   and pre-push hooks are there for a reason, agents that default to
-  bypassing them can ship broken code. trs refuses the bypass; users
+  bypassing them can ship broken code. trs refuses the bypass anywhere
+  in the command (after a newline or `;`, in `$(...)`, before a pipe,
+  with `git -C dir`, and for `git commit -n`); users
   who explicitly want it can still invoke git directly (`TRS_SKIP=1`).
 - **`--json` / `--porcelain` passthrough.** When the wrapped tool
   already has a structured mode, trs doesn't re-parse its output, 

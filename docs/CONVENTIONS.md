@@ -20,6 +20,10 @@ cargo test --no-fail-fast
 - Zero warnings. `cargo fmt` before committing, no exceptions.
 - `--no-fail-fast` so one failing suite does not hide the others.
 - Activate the hooks once: `git config core.hooksPath .githooks`.
+- Several agents building on one machine: cap each one with
+  `CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4`. CI keeps the defaults.
+- Workflows pin third-party actions by commit SHA with the version in a
+  comment; GitHub's own (`actions/*`) stay on their major tag.
 - `allow(dead_code)` and `allow(unused)` are not allowed in shipped code:
   delete what is unused (`tests/no_dead_code_allows.rs`).
 - No fixed-byte slices of user text (`&msg[..77]`): they panic on a multibyte

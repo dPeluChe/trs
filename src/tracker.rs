@@ -243,7 +243,7 @@ pub fn log_run(cmd: &str, in_bytes: usize, out_bytes: usize, duration_ms: u64, o
 
     append_history_entry(&HistoryEntry {
         ts,
-        cmd: redact_secrets(cmd),
+        cmd: crate::redact::redact_secrets(cmd),
         in_bytes,
         out_bytes,
         saved_pct,
@@ -255,53 +255,6 @@ pub fn log_run(cmd: &str, in_bytes: usize, out_bytes: usize, duration_ms: u64, o
         // A failure's footer points at the raw output but prints after this line is written.
         ptr: (crate::pointer_recall::printed() || !ok).then_some(true),
     });
-}
-
-/// Replace common credential patterns in a command string with `[REDACTED]`
-/// so they don't land in history.jsonl. Patterns covered:
-///
-/// - `-u user:pass` / `--user user:pass` (curl basic auth) — replace pass.
-/// - `--password=...` / `-p ...` (only when followed by non-flag value).
-/// - `--token=...`, `--api-key=...`, `--secret-access-key=...`.
-/// - Bearer / Basic in inline `Authorization:` headers.
-/// - Basic-auth in URLs: `https://user:pass@host`.
-/// - Common token prefixes inline: `ghp_`, `gho_`, `ghu_`, `ghs_`, `xoxb-`,
-///   `sk-` (OpenAI-shape), `AKIA` (AWS access key id).
-///
-/// Deliberately conservative — false positives mangle the cmd but never
-/// drop signal. False negatives are acceptable (heuristic; not a vault).
-pub(crate) fn redact_secrets(cmd: &str) -> String {
-    use std::sync::OnceLock;
-    static RULES: OnceLock<Vec<(regex::Regex, &'static str)>> = OnceLock::new();
-    let rules = RULES.get_or_init(|| {
-        let raw: &[(&str, &str)] = &[
-            // -u user:pass (curl basic auth) — preserve user, redact pass.
-            // Stops at whitespace OR quote chars so trailing `'` / `"`
-            // from shell-quoted args isn't swallowed.
-            (r#"((?:^|\s)-u\s+[^\s:]+:)[^\s'"]+"#, "$1[REDACTED]"),
-            (r#"(--user[= ][^\s:]+:)[^\s'"]+"#, "$1[REDACTED]"),
-            (
-                r#"(--(?:password|token|api[-_]?key|secret[-_]?access[-_]?key|access[-_]?token|client[-_]?secret)[= ])[^\s'"]+"#,
-                "$1[REDACTED]",
-            ),
-            (r#"(?i)(authorization:\s*(?:bearer|basic)\s+)[^\s'"]+"#, "$1[REDACTED]"),
-            // Basic-auth embedded in URLs: scheme://user:pass@host.
-            (r"(://[^/\s:]+:)[^@\s]+(@)", "$1[REDACTED]$2"),
-            // Known token shapes by prefix — opaque secret part only.
-            (r"\b(ghp_|gho_|ghu_|ghs_|ghr_)[A-Za-z0-9]{20,}\b", "${1}[REDACTED]"),
-            (r"\bsk-[A-Za-z0-9_-]{20,}\b", "sk-[REDACTED]"),
-            (r"\bAKIA[0-9A-Z]{16}\b", "AKIA[REDACTED]"),
-            (r"\b(xox[baprs])-[A-Za-z0-9-]{10,}\b", "$1-[REDACTED]"),
-        ];
-        raw.iter()
-            .filter_map(|(pat, repl)| regex::Regex::new(pat).ok().map(|r| (r, *repl)))
-            .collect()
-    });
-    let mut out = cmd.to_string();
-    for (re, repl) in rules.iter() {
-        out = re.replace_all(&out, *repl).into_owned();
-    }
-    out
 }
 
 /// Log a bypass observation: the caller prefixed `TRS_SKIP=1` so the
@@ -322,7 +275,7 @@ pub fn log_bypass(cmd: &str, agent: Option<&str>) {
 
     append_history_entry(&HistoryEntry {
         ts,
-        cmd: redact_secrets(cmd),
+        cmd: crate::redact::redact_secrets(cmd),
         in_bytes: 0,
         out_bytes: 0,
         saved_pct: 0,

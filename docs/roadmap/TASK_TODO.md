@@ -20,19 +20,14 @@ than 40 parsers of `src/router/handlers/parse/` were only tried from the outside
       and two sessions never share a tee file (#373)
 - [x] In Claude Code, `grep`, `find`, `rg` and background commands run as written (#374)
 - [x] `trs python3 x.py --json` and `trs curl --json` reach the program whole; `trs git status --json` is unchanged (#375)
-
-### Open
-
-- [ ] **The `--no-verify` check misses three shapes**: a command after a newline or a glued `;`, one with `$(...)` in
-      it, and `git -C dir commit -n`. The hook returns before the check for the first two, and the check looks for
-      `git commit` literally. Fix with one shell-aware segmenter; it would also give multi-line commands their agent
-      label back, lost in #370. Done when: a test has each shape, and a heredoc body never triggers it.
-- [ ] **P0-5: local builds and tests take every core** (low priority): `.cargo/config.toml` only sets `TRS_HOME`.
-      Several agents on one machine compete. Fix: document `CARGO_BUILD_JOBS` and `RUST_TEST_THREADS` for that case,
-      without touching CI. Done when: the contributing guide says it.
+- [x] **The `--no-verify` check reads the whole command** (`src/shell_lex.rs`, `src/rewrite_hook_skip.rs`): newlines, glued
+      `;`, `$(...)`, pipes, `git -C dir`, `bash -c`. A heredoc body, a comment or a quoted text never triggers it.
+- [x] **P0-5: local builds and tests take every core**: `docs/CONVENTIONS.md` says how to cap them.
 
 ### Decided to leave
 
+- Multi-line commands keep no agent label in `trs stats`: only matters when the agent types `trs` itself, and editing
+  multi-line text is what corrupted heredoc bodies (#370).
 - `gh api` drops `url` and `node_id`: stdout must stay valid JSON, and `trs diff gh api <path>` shows what went.
 - `[trs] unchanged` may outlive the earlier output if an agent drops it without a compaction: the marker names the
   saved copy.
