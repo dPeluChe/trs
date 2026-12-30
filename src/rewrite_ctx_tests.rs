@@ -97,3 +97,30 @@ fn the_guard_accepts_the_tag_only_at_a_segment_head() {
         "trs TRS_CTX=s-1 git status"
     ));
 }
+
+#[test]
+fn claude_searches_run_unwrapped_because_its_shell_defines_them() {
+    let run = |cmd: &str, caller: &str| {
+        rewritten(claude(cmd, serde_json::json!({})), Some(caller))
+            .is_some_and(|r| r.contains("trs grep") || r.contains("trs find"))
+    };
+    for cmd in [
+        "grep -rP foo src",
+        "find . -name a.rs",
+        "cd src && grep -r foo .",
+    ] {
+        assert!(!run(cmd, "claude"), "{cmd}");
+        assert!(run(cmd, "codex"), "{cmd}");
+    }
+    let mixed = claude("git status && grep -r foo .", serde_json::json!({}));
+    let mixed = rewritten(mixed, Some("claude")).unwrap();
+    assert!(mixed.contains("trs git status") && mixed.ends_with("&& grep -r foo ."));
+}
+
+#[test]
+fn a_background_command_runs_as_written() {
+    let mut call = claude("cargo test", serde_json::json!({}));
+    assert!(rewritten(call.clone(), Some("claude")).is_some());
+    call["tool_input"]["run_in_background"] = true.into();
+    assert_eq!(rewritten(call, Some("claude")), None);
+}

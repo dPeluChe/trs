@@ -54,7 +54,8 @@ CASES=(
     # `| grep` would search trs's summary, `> file` would save it.
     "pure pipe¦git log | grep fix¦passthrough"
     "pipe into counter¦find src -name '*.rs' | wc -l¦passthrough"
-    "quoted bar is not a pipe¦grep -n \"a|b\" src/main.rs¦rewritten"
+    "quoted bar is not a pipe¦git grep -n \"a|b\" src/main.rs¦rewritten"
+    "claude defines grep¦grep -rn foo src¦passthrough"
     "or-chain is not a pipe¦cargo test || echo failed¦rewritten"
     "semicolon chain¦git status ; git log¦passthrough"
     "redirection¦git diff > out.txt¦passthrough"

@@ -411,8 +411,7 @@ fn git_inside_a_claude_worktree_is_left_unwrapped() {
     assert!(!git_in_claude_worktree(None, "git status"));
 }
 
-/// Checked on real Claude Code: with `command` alone, a `run_in_background`
-/// call ran in the foreground.
+/// Checked on real Claude Code: with `command` alone, the other fields were lost.
 #[test]
 fn a_rewrite_keeps_every_other_input_field() {
     let input = serde_json::json!({
@@ -422,7 +421,7 @@ fn a_rewrite_keeps_every_other_input_field() {
             "command": "git status",
             "description": "check",
             "timeout": 5000,
-            "run_in_background": true
+            "run_in_background": false
         }
     });
     let out = build_hook_response(&input, Some("claude")).unwrap();
@@ -430,7 +429,7 @@ fn a_rewrite_keeps_every_other_input_field() {
     assert_eq!(updated["command"], agent_cmd("claude", "trs git status"));
     assert_eq!(updated["description"], "check");
     assert_eq!(updated["timeout"], 5000);
-    assert_eq!(updated["run_in_background"], true);
+    assert_eq!(updated["run_in_background"], false);
 }
 
 #[test]

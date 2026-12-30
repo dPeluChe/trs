@@ -33,22 +33,31 @@ const TRANSPARENT_PREFIX_BUILTINS: &[&str] = &[
 /// `Some(rewritten)` or `None` (leave unchanged). A rewrite that changes more
 /// than where `trs` goes is dropped: the command then runs as written.
 pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
-    maybe_rewrite_with(cmd, false)
+    maybe_rewrite_with(cmd, Caller::default())
 }
 
-/// `reads` also wraps plain file reads (`cat`, `sed -n`, ...), for when trs can
-/// tell their output repeats in the agent's context; bytes still pass untouched.
-pub(crate) fn maybe_rewrite_with(cmd: &str, reads: bool) -> Option<String> {
-    let rewritten = decide_in(cmd, reads)?;
+/// What the calling agent changes about the decision.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Caller {
+    /// Also wrap plain file reads (`cat`, `sed -n`, ...), for when trs can tell
+    /// their output repeats in the agent's context; bytes still pass untouched.
+    pub reads: bool,
+    /// `grep`, `find` and `rg` are functions of this agent's shell. A child
+    /// process cannot see them, so wrapping would run another program.
+    pub search_is_function: bool,
+}
+
+pub(crate) fn maybe_rewrite_with(cmd: &str, caller: Caller) -> Option<String> {
+    let rewritten = decide_in(cmd, caller)?;
     crate::rewrite_guard::accepted(cmd, &rewritten).then_some(rewritten)
 }
 
 #[cfg(test)]
 pub(crate) fn decide(cmd: &str) -> Option<String> {
-    decide_in(cmd, false)
+    decide_in(cmd, Caller::default())
 }
 
-fn decide_in(cmd: &str, reads: bool) -> Option<String> {
+fn decide_in(cmd: &str, caller: Caller) -> Option<String> {
     let trimmed = cmd.trim();
 
     if trimmed.is_empty() {
@@ -64,7 +73,7 @@ fn decide_in(cmd: &str, reads: bool) -> Option<String> {
     if !trimmed.contains('\n') {
         if let Some(at) = comment_start(trimmed) {
             let (head, comment) = trimmed.split_at(at);
-            return decide_in(head, reads).map(|r| format!("{} {}", r.trim_end(), comment));
+            return decide_in(head, caller).map(|r| format!("{} {}", r.trim_end(), comment));
         }
     }
 
@@ -111,7 +120,7 @@ fn decide_in(cmd: &str, reads: bool) -> Option<String> {
         let mut any_changed = false;
         let mut rewritten: Vec<String> = Vec::with_capacity(segments.len());
         for seg in &segments {
-            match decide_in(seg, reads) {
+            match decide_in(seg, caller) {
                 Some(r) => {
                     any_changed = true;
                     rewritten.push(r);
@@ -128,7 +137,7 @@ fn decide_in(cmd: &str, reads: bool) -> Option<String> {
     // Env-var prefix stays attached to the wrapped command so the shell
     // applies it to the real program, not to trs.
     if let Some((env_prefix, body)) = split_env_prefix(trimmed) {
-        return decide_in(body, reads).map(|r| format!("{} {}", env_prefix, r));
+        return decide_in(body, caller).map(|r| format!("{} {}", env_prefix, r));
     }
 
     // Transparent wrapper: `time cargo test` → `time trs cargo test`.
@@ -136,13 +145,15 @@ fn decide_in(cmd: &str, reads: bool) -> Option<String> {
     if let Some((wrapper, body)) = strip_transparent_prefix(trimmed) {
         // `uv run --with x y` and `time -p y`: an option belongs to the wrapper.
         match (body.starts_with('-'), wrapper.ends_with(" run")) {
-            (false, _) => return decide_in(body, reads).map(|r| format!("{} {}", wrapper, r)),
+            (false, _) => return decide_in(body, caller).map(|r| format!("{} {}", wrapper, r)),
             (true, false) => return None,
             (true, true) => {}
         }
     }
 
-    if crate::rewrite_guard::never_wrap(trimmed) {
+    if crate::rewrite_guard::never_wrap(trimmed)
+        || (caller.search_is_function && matches!(first, "grep" | "find" | "rg"))
+    {
         return None;
     }
 
@@ -181,7 +192,7 @@ fn decide_in(cmd: &str, reads: bool) -> Option<String> {
     let rest = &trimmed[first.len()..];
     if crate::command_registry::is_verbatim_invocation(first, rest) {
         let read = crate::command_registry::is_file_read(first);
-        return (reads && read).then(|| format!("{} {trimmed}", trs_bin()));
+        return (caller.reads && read).then(|| format!("{} {trimmed}", trs_bin()));
     }
     if crate::classifier_args::is_help_request(first, &rest.split_whitespace().collect::<Vec<_>>())
     {
