@@ -50,7 +50,7 @@ fn deny_and_ask_rules_stop_the_rewrite() {
 
 #[test]
 fn an_explicit_allow_rule_or_a_read_only_command_is_approved() {
-    for cmd in ["cargo test --lib", "git status", "cd x && git log -3"] {
+    for cmd in ["cargo test --lib", "git status", "cd x && cargo test"] {
         let v = hook(Some(RULES), cmd, "claude").unwrap_or_else(|| panic!("{cmd}"));
         assert_eq!(decision(&v), Some("allow"), "{cmd}");
         assert!(
@@ -65,7 +65,13 @@ fn an_explicit_allow_rule_or_a_read_only_command_is_approved() {
 
 #[test]
 fn everything_else_is_rewritten_but_left_to_claudes_own_prompt() {
-    for cmd in ["cargo build", "git branch -D old"] {
+    for cmd in [
+        "cargo build",
+        "git branch -D old",
+        "cd x && git log -3",
+        "cd /etc && wc -l passwd",
+        "wc -l '/etc/passwd'",
+    ] {
         let v = hook(Some(RULES), cmd, "claude").unwrap_or_else(|| panic!("{cmd}"));
         assert_eq!(decision(&v), None, "{cmd} must not be auto-approved");
         assert!(v["hookSpecificOutput"]["updatedInput"]["command"].is_string());
@@ -165,4 +171,74 @@ fn a_legacy_hook_without_caller_is_identified_by_its_tool_name() {
     }
     let v = run(Some("SomethingNew")).unwrap();
     assert_eq!(decision(&v), None, "an unknown tool is not approved");
+}
+
+#[test]
+fn a_file_rule_leaves_the_command_to_claude() {
+    let rules = r#"{"permissions":{"deny":["Read(./.env)"],"allow":["Bash(wc:*)"]}}"#;
+    for cmd in [
+        "wc -l .env",
+        "git diff HEAD -- .env",
+        "git status && head .env",
+    ] {
+        assert!(hook(Some(rules), cmd, "claude").is_none(), "{cmd}");
+    }
+    assert!(hook(Some(rules), "git status", "claude").is_some());
+}
+
+/// The agent may keep the pipe open; `trs rewrite` must answer anyway.
+#[test]
+fn the_hook_answers_before_the_pipe_closes() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command, Stdio};
+    let home = tempfile::tempdir().unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_trs"))
+        .arg("rewrite")
+        .env("HOME", home.path())
+        .env("USERPROFILE", home.path())
+        .env("TRS_HOME", home.path().join("trs"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    let input = json!({"hook_event_name": "PreToolUse", "tool_name": "Bash",
+        "tool_input": {"command": "git status"}, "cwd": home.path()});
+    stdin.write_all(input.to_string().as_bytes()).unwrap();
+    stdin.flush().unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let out = child.stdout.take().unwrap();
+    std::thread::spawn(move || {
+        let mut line = String::new();
+        let _ = BufReader::new(out).read_line(&mut line);
+        let _ = tx.send(line);
+    });
+    let line = rx.recv_timeout(std::time::Duration::from_secs(20));
+    drop(stdin);
+    let _ = child.wait();
+    assert!(line
+        .expect("no answer while the pipe is open")
+        .contains("trs git status"));
+}
+
+#[test]
+fn a_call_from_a_script_gets_the_raw_output() {
+    let home = tempfile::tempdir().unwrap();
+    for (id, rewritten) in [
+        ("toolu_01ab", true),
+        ("toolu_cc_01ab", false),
+        ("repl_1", false),
+    ] {
+        let input = json!({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_use_id": id,
+            "tool_input": {"command": "git status"}, "cwd": home.path()});
+        let out = run_hook(
+            "claude",
+            &input,
+            home.path(),
+            &[],
+            &["CLAUDE_CONFIG_DIR"],
+            None,
+        );
+        assert_eq!(out.is_some(), rewritten, "{id}");
+    }
 }

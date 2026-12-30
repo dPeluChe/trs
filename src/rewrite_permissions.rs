@@ -3,21 +3,33 @@
 //! Details: docs/development/agent-integrations.md.
 
 use crate::rewrite_gate::Gate;
-use crate::rewrite_rules::{is_trusted, read_json, word_prefix, Rules};
+use crate::rewrite_paths::{names_ruled_file, Place};
+use crate::rewrite_rules::{is_trusted, read_json, string_list, word_prefix, Rules};
 use std::path::{Path, PathBuf};
 
 pub(crate) fn gate(cmd: &str, cwd: Option<&str>) -> Gate {
     match load_rules(cwd) {
-        Some(rules) => gate_with(&rules, cmd),
+        // Without a cwd nothing absolute counts as inside the project.
+        Some(rules) => gate_in(&rules, cmd, Path::new(cwd.unwrap_or("/no-cwd"))),
         None => Gate::Skip,
     }
 }
 
-fn gate_with(rules: &Rules, cmd: &str) -> Gate {
+fn gate_in(rules: &Rules, cmd: &str, cwd: &Path) -> Gate {
+    if names_ruled_file(cmd, cwd, rules.deny.iter().chain(&rules.ask)) {
+        return Gate::Skip;
+    }
     let segs = split_segments(cmd)
         .into_iter()
         .filter(|s| !(*s == "cd" || s.starts_with("cd ")));
-    rules.decide(segs, rule_matches, read_only)
+    let place = Place {
+        cwd,
+        extra: &rules.dirs,
+    };
+    match rules.decide(segs, rule_matches, read_only_program) {
+        Gate::Allow if !place.holds(cmd) => Gate::Defer,
+        gate => gate,
+    }
 }
 
 /// `None` when a settings file exists but cannot be read or parsed.
@@ -33,6 +45,10 @@ fn load_rules(cwd: Option<&str>) -> Option<Rules> {
         let allow_counts =
             project_dir.is_none_or(|d| is_trusted(d, trusted.get_or_insert_with(trusted_dirs)));
         rules.extend_from(&json, allow_counts);
+        if allow_counts {
+            let dirs = string_list(&json, "/permissions/additionalDirectories");
+            rules.dirs.extend(dirs.into_iter().map(PathBuf::from));
+        }
     }
     Some(rules)
 }
@@ -72,16 +88,21 @@ fn settings_files(cwd: Option<&str>) -> Vec<(PathBuf, Option<&Path>)> {
             files.push((dir.join("settings.json"), None));
             files.push((dir.join("settings.local.json"), None));
         }
-        files.push((
-            PathBuf::from(if cfg!(target_os = "macos") {
-                "/Library/Application Support/ClaudeCode/managed-settings.json"
-            } else if cfg!(windows) {
-                "C:\\Program Files\\ClaudeCode\\managed-settings.json"
-            } else {
-                "/etc/claude-code/managed-settings.json"
-            }),
-            None,
-        ));
+        let managed = Path::new(if cfg!(target_os = "macos") {
+            "/Library/Application Support/ClaudeCode"
+        } else if cfg!(windows) {
+            "C:\\Program Files\\ClaudeCode"
+        } else {
+            "/etc/claude-code"
+        });
+        files.push((managed.join("managed-settings.json"), None));
+        let parts = std::fs::read_dir(managed.join("managed-settings.d"));
+        let parts = parts.into_iter().flatten().flatten().map(|e| e.path());
+        files.extend(
+            parts
+                .filter(|p| p.extension().is_some_and(|e| e == "json"))
+                .map(|p| (p, None)),
+        );
     }
     for dir in cwd.map(Path::new).into_iter().flat_map(Path::ancestors) {
         files.push((dir.join(".claude/settings.json"), Some(dir)));
@@ -219,10 +240,16 @@ pub(crate) fn strip_wrappers(seg: &str) -> &str {
     }
 }
 
-/// Commands Claude approves without asking inside the working dir; anything
-/// with a redirect or substitution is not, options that write or execute are
-/// refused, and so are paths that may leave the project.
+/// `read_only_program`, and no word is a path that may leave the project.
 pub(crate) fn read_only(seg: &str) -> bool {
+    let leaves = |w: &str| w.starts_with(['/', '~']) || w.contains("..");
+    read_only_program(seg) && !seg.split_whitespace().any(leaves)
+}
+
+/// Commands Claude approves without asking inside the working dir; anything
+/// with a redirect or substitution is not, and options that write or execute
+/// are refused. Its paths are not checked here.
+fn read_only_program(seg: &str) -> bool {
     let seg = seg.replace("2>&1", "");
     if seg.contains(['>', '<', '`', '$']) {
         return false;
@@ -231,10 +258,10 @@ pub(crate) fn read_only(seg: &str) -> bool {
     let Some(&prog) = words.first() else {
         return false;
     };
-    let risky = words.iter().any(|w| {
-        w.starts_with("--output") || *w == "--pre" || w.starts_with(['/', '~']) || w.contains("..")
-    });
-    if risky {
+    if words
+        .iter()
+        .any(|w| w.starts_with("--output") || *w == "--pre")
+    {
         return false;
     }
     match prog {
@@ -301,7 +328,12 @@ mod tests {
             allow: own(allow),
             ask: own(ask),
             deny: own(deny),
+            ..Rules::default()
         }
+    }
+
+    fn gate_with(rules: &Rules, cmd: &str) -> Gate {
+        gate_in(rules, cmd, Path::new("/repo"))
     }
 
     #[test]

@@ -86,6 +86,7 @@ mod rewrite_decide;
 mod rewrite_gate;
 mod rewrite_guard;
 mod rewrite_hook_skip;
+mod rewrite_paths;
 mod rewrite_perm_codex;
 mod rewrite_perm_cursor;
 mod rewrite_perm_devin;

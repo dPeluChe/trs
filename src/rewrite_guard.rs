@@ -169,7 +169,7 @@ pub(crate) fn git_subcommand_at(args: &[&str]) -> Option<usize> {
     let mut i = 0;
     while let Some(&a) = args.get(i) {
         match a {
-            "-C" | "-c" | "--git-dir" | "--work-tree" | "--namespace" => i += 2,
+            "-C" | "-c" | "--git-dir" | "--work-tree" | "--namespace" | "--config-env" => i += 2,
             _ if a.starts_with('-') => i += 1,
             _ => return Some(i),
         }

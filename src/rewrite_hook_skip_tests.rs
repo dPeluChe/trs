@@ -75,3 +75,19 @@ fn the_check_reads_every_command_in_the_text() {
         assert!(!skips(c), "{c}");
     }
 }
+
+#[test]
+fn options_of_the_lead_do_not_hide_the_commit() {
+    for cmd in [
+        "sudo -u root git commit -n",
+        "env -u GIT_DIR git commit --no-verify -m x",
+        "bash -ce 'git commit -n'",
+        "bash -c -e 'git commit -n'",
+        "git --config-env user.email=X commit -n",
+    ] {
+        assert!(super::skips_git_hooks(cmd), "{cmd}");
+    }
+    for cmd in ["sudo -u root git commit -m x", "bash -ce 'git commit -m x'"] {
+        assert!(!super::skips_git_hooks(cmd), "{cmd}");
+    }
+}
