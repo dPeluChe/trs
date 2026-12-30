@@ -352,6 +352,8 @@ fn only_a_real_option_skips_the_git_hooks() {
         "git commit -m x --no-verify",
         "git push --no-verify",
         "git push origin main --no-verify",
+        "git commit -m x & git push --no-verify",
+        "git commit -m x && git commit -n",
     ] {
         assert!(skips(c), "{c}");
     }
@@ -363,6 +365,8 @@ fn only_a_real_option_skips_the_git_hooks() {
         "git commit -m x -- -n",
         "git commit -m x && sort -n f",
         "git commit -mfoo-n",
+        "git commit -uno -m x",
+        "git commit -Snkey -m x",
         "git push -n",
         "git push --dry-run -n origin",
         r#"git push -o "a -n b""#,

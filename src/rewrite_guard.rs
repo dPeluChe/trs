@@ -191,46 +191,54 @@ pub(crate) fn words(cmd: &str) -> Vec<&str> {
     out
 }
 
-/// Whether `git commit ...` / `git push ...` skips the hooks: a real
-/// `--no-verify` option, or for commit only the short `-n` (alone or in a
-/// cluster like `-an`). Message and other option values, quoted text and
-/// anything after `--` or a shell operator are not options. `push -n` is
-/// `--dry-run`, which skips nothing.
+/// Whether a `git commit` / `git push` in `cmd` skips the hooks: a real
+/// `--no-verify`, or for commit a short `-n` (alone or in a cluster like
+/// `-an`). `push -n` is `--dry-run`; option values and quoted text are data.
 pub(crate) fn skips_git_hooks(cmd: &str) -> bool {
-    let ws = words(cmd);
-    let commit = ws.get(1) == Some(&"commit");
-    let (long_val, short_val): (&[&str], &str) = if commit {
-        (
-            &["--message", "--file", "--reuse-message", "--reedit-message"][..],
-            "mFCct",
-        )
-    } else {
-        (&["--push-option", "--repo", "--receive-pack"][..], "o")
-    };
-    let mut it = ws.iter().skip(2);
+    words(cmd)
+        .split(|w| is_operator(w))
+        .any(|segment| match segment {
+            ["git", "commit", args @ ..] => {
+                let long = ["--message", "--file", "--reuse-message", "--reedit-message"];
+                has_no_verify(args, &long, "mFCct", true)
+            }
+            ["git", "push", args @ ..] => {
+                let long = ["--push-option", "--repo", "--receive-pack"];
+                has_no_verify(args, &long, "o", false)
+            }
+            _ => false,
+        })
+}
+
+/// `long` and `short` name the options whose value is the next word.
+fn has_no_verify(args: &[&str], long: &[&str], short: &str, n_skips: bool) -> bool {
+    let mut it = args.iter().map(|w| w.trim_matches(['"', '\'']));
     while let Some(w) = it.next() {
-        if *w == "--" || is_operator(w) {
-            return false;
-        }
-        let w = w.trim_matches(['"', '\'']);
-        if w == "--no-verify" {
-            return true;
-        }
-        if long_val.contains(&w) {
-            it.next();
-        } else if w.starts_with('-') && !w.starts_with("--") {
-            for (i, c) in w[1..].char_indices() {
-                if c == 'n' && commit {
-                    return true;
-                }
-                if short_val.contains(c) {
-                    // `-m msg` takes the next word; `-mmsg` carries it.
-                    if i + 2 == w.len() {
-                        it.next();
+        match w {
+            "--" => return false,
+            "--no-verify" => return true,
+            _ if long.contains(&w) => {
+                it.next();
+            }
+            _ if w.starts_with('-') && !w.starts_with("--") => {
+                for (i, c) in w[1..].char_indices() {
+                    // `-uno` and `-Skey` carry their value attached.
+                    if matches!(c, 'u' | 'S') {
+                        break;
                     }
-                    break;
+                    if c == 'n' && n_skips {
+                        return true;
+                    }
+                    if short.contains(c) {
+                        // `-m msg` takes the next word; `-mmsg` carries it.
+                        if i + 2 == w.len() {
+                            it.next();
+                        }
+                        break;
+                    }
                 }
             }
+            _ => {}
         }
     }
     false
