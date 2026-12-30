@@ -66,6 +66,8 @@ impl ParseHandler {
                 errors.push(t.to_string());
                 success = false;
                 prev = Prev::Err;
+            } else if super::super::common::is_rustc_tally(t) {
+                prev = Prev::Other;
             } else if super::super::common::is_warning_line(t) {
                 warnings.push(t.to_string());
                 prev = Prev::Warn;
@@ -103,12 +105,13 @@ impl ParseHandler {
         // -list`, an image digest, `gcc --version`. Only the tail fits a summary.
         let found_nothing =
             errors.is_empty() && warnings.is_empty() && creds.is_empty() && info_last.is_empty();
-        let quiet = success && found_nothing;
-        let unread: Vec<&str> = match quiet {
+        // Same for a failure in a dialect these checks miss (`b.go:3:2: declared
+        // and not used: x`): its text is the cause.
+        let unread: Vec<&str> = match found_nothing {
             true => input.lines().filter(|l| !l.trim().is_empty()).collect(),
             false => Vec::new(),
         };
-        if unread.len() <= BUILD_TAIL && Self::unread(quiet, &input) {
+        if unread.len() <= BUILD_TAIL && Self::unread(found_nothing, &input) {
             return Self::emit_unparsed(&input, "build", ctx);
         }
         let tail = &unread[unread.len().saturating_sub(BUILD_TAIL)..];

@@ -48,7 +48,12 @@ impl Failures {
         } else {
             return;
         };
-        let (name, message) = rest.split_once(" - ").unwrap_or((rest, ""));
+        // A parameter may hold " - " itself: `test_a[x - y] - AssertionError`.
+        let id_end = rest.find("] - ").map_or(0, |i| i + 1);
+        let (name, message) = match rest[id_end..].find(" - ") {
+            Some(i) => (&rest[..id_end + i], &rest[id_end + i + 3..]),
+            None => (rest, ""),
+        };
         self.names.push(Failure {
             status,
             name: name.trim().to_string(),
@@ -103,18 +108,20 @@ fn names_match(full: &str, name: &str) -> bool {
 fn attach(tests: &mut Vec<TestResult>, failure: Failure) {
     let failed = |t: &TestResult| matches!(t.status, TestStatus::Failed | TestStatus::Error);
     let open = |t: &TestResult| failed(t) && t.error_message.is_none();
+    let of_file = |t: &TestResult| match &t.file {
+        Some(file) => failure.name.starts_with(file.as_str()),
+        None => true,
+    };
+    let unnamed = |t: &TestResult| failed(t) && t.name.is_empty() && of_file(t);
     let found = tests
         .iter()
         .position(|t| open(t) && names_match(&t.name, &failure.name))
         .or_else(|| {
-            let of_file = |t: &TestResult| match &t.file {
-                Some(file) => failure.name.starts_with(file.as_str()),
-                None => true,
-            };
-            let unnamed = |t: &TestResult| t.name.is_empty() && t.status == failure.status;
-            tests.iter().position(|t| unnamed(t) && of_file(t))
+            tests
+                .iter()
+                .position(|t| unnamed(t) && t.status == failure.status)
         })
-        .or_else(|| tests.iter().position(|t| failed(t) && t.name.is_empty()));
+        .or_else(|| tests.iter().position(unnamed));
     let message = Some(failure.message.trim().to_string()).filter(|m| !m.is_empty());
     match found {
         Some(i) => {
@@ -131,5 +138,21 @@ fn attach(tests: &mut Vec<TestResult>, failure: Failure) {
             line: None,
             error_message: message,
         }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_parameter_with_a_dash_stays_in_the_name() {
+        let mut f = Failures::default();
+        f.name_line("FAILED t.py::test_a[x - y] - AssertionError: a - b");
+        f.name_line("FAILED t.py::test_b - KeyError: 'k'");
+        assert_eq!(f.names[0].name, "t.py::test_a[x - y]");
+        assert_eq!(f.names[0].message, "AssertionError: a - b");
+        assert_eq!(f.names[1].name, "t.py::test_b");
+        assert_eq!(f.names[1].message, "KeyError: 'k'");
     }
 }

@@ -67,7 +67,7 @@ impl ParseHandler {
 
 /// Render a compact text view by grouping branches under their common prefix
 /// and collapsing groups larger than `COLLAPSE_THRESHOLD`. Remote branches
-/// that only shadow a local are dropped entirely.
+/// that only shadow a local are named in one line at the end.
 fn render_compact(current: &str, local: &[String], remote: &[String]) -> String {
     let mut out = String::new();
 
@@ -81,7 +81,10 @@ fn render_compact(current: &str, local: &[String], remote: &[String]) -> String 
         })
         .collect();
 
-    out.push_str(&format!("* {}\n", current));
+    // `git branch -r` has no current branch.
+    if !current.is_empty() {
+        out.push_str(&format!("* {}\n", current));
+    }
 
     let other_local: Vec<&String> = local.iter().filter(|b| *b != current).collect();
     if !other_local.is_empty() {
@@ -90,7 +93,31 @@ fn render_compact(current: &str, local: &[String], remote: &[String]) -> String 
     if !remote_unique.is_empty() {
         render_group(&mut out, &remote_unique, "");
     }
+    out.push_str(&shadowed_line(local, remote));
     out
+}
+
+/// The remote branches left out above because a local one has the name.
+fn shadowed_line(local: &[String], remote: &[String]) -> String {
+    let on_remote: Vec<(&str, &str)> = remote
+        .iter()
+        .filter_map(|r| r.split_once('/'))
+        .filter(|(_, short)| local.iter().any(|l| l == short))
+        .collect();
+    let Some((name, _)) = on_remote.first() else {
+        return String::new();
+    };
+    if on_remote.iter().any(|(r, _)| r != name) {
+        return format!("  +{} on remotes, same names\n", on_remote.len());
+    }
+    if on_remote.len() == local.len() && local.len() > 1 {
+        return format!("  also on {name}: all\n");
+    }
+    if on_remote.len() > NAMES_SHOWN_PER_GROUP {
+        return format!("  also on {name}: {} of them\n", on_remote.len());
+    }
+    let names: Vec<&str> = on_remote.iter().map(|(_, short)| *short).collect();
+    format!("  also on {name}: {}\n", names.join(", "))
 }
 
 /// `chore/a, chore/b, chore/c` as `chore/{a, b, c}`: same names, one prefix.

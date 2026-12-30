@@ -380,8 +380,9 @@ pub(crate) fn check_history_writable() -> Check {
         return Check::warn("history", "HOME not set");
     };
 
+    // A new install has no folder yet; trs creates it on the first run.
     let probe = dir.join(".doctor_probe");
-    match std::fs::write(&probe, "ok") {
+    match std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&probe, "ok")) {
         Ok(_) => {
             let _ = std::fs::remove_file(&probe);
             let history = dir.join("history.jsonl");

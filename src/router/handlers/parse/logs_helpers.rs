@@ -319,6 +319,13 @@ impl ParseHandler {
             }
         }
 
+        // `2026-12-30 10:00:00 ERROR db down`: the first word after the time.
+        let after_time =
+            |w: &&str| !w.contains(|c: char| c.is_ascii_digit()) && !w.starts_with('[');
+        if line_upper.split_whitespace().take(4).find(after_time) == Some(level) {
+            return true;
+        }
+
         // Check if line starts with level followed by space or colon
         if line_upper.starts_with(level) {
             let after_level = &line_upper[level.len()..];

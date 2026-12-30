@@ -55,6 +55,7 @@ struct GoTestResult {
     packages_fail: usize,
     failed_tests: Vec<GoFailedTest>,
     compile_errors: Vec<String>,
+    benchmarks: Vec<String>,
     duration: Option<String>,
     success: bool,
 }
@@ -74,6 +75,7 @@ fn parse_go_test(input: &str) -> GoTestResult {
     let mut packages_fail = 0usize;
     let mut failed_tests: Vec<GoFailedTest> = Vec::new();
     let mut compile_errors: Vec<String> = Vec::new();
+    let mut benchmarks: Vec<String> = Vec::new();
     let mut last_duration = None;
 
     // -v prints a test's output after its `=== RUN` and before its result line;
@@ -156,6 +158,12 @@ fn parse_go_test(input: &str) -> GoTestResult {
             }
         }
         open.clear();
+
+        // "BenchmarkParse-8   \t  100  \t 11893 ns/op"
+        if t.starts_with("Benchmark") && t.contains(" ns/op") {
+            benchmarks.push(t.split_whitespace().collect::<Vec<_>>().join(" "));
+            continue;
+        }
 
         // Package summary: "ok  \tgithub.com/user/repo/pkg\t0.123s"
         if t.starts_with("ok") && t.contains('\t') {
@@ -285,6 +293,7 @@ fn parse_go_test(input: &str) -> GoTestResult {
         packages_fail,
         failed_tests,
         compile_errors,
+        benchmarks,
         duration: last_duration,
         success,
     }
@@ -319,6 +328,9 @@ fn format_go_test_compact(r: &GoTestResult) -> String {
         out.push_str(&format!(", {}", dur));
     }
     out.push_str(")\n");
+    for bench in &r.benchmarks {
+        out.push_str(&format!("  {bench}\n"));
+    }
 
     if !r.failed_tests.is_empty() {
         out.push_str(&format!("failures ({}):\n", r.failed_tests.len()));
@@ -371,6 +383,7 @@ fn format_go_test_json(r: &GoTestResult) -> String {
         "duration": r.duration,
         "failed_tests": failed_tests,
         "compile_errors": r.compile_errors,
+        "benchmarks": r.benchmarks,
     })
     .to_string()
 }

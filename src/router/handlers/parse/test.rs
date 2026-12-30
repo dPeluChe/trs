@@ -19,7 +19,13 @@ impl ParseHandler {
                     test_output.summary.failed,
                     test_output.summary.skipped,
                 );
-                let output = Self::format_pytest(&test_output, ctx.format);
+                let mut output = Self::format_pytest(&test_output, ctx.format);
+                if matches!(
+                    ctx.format,
+                    crate::OutputFormat::Compact | crate::OutputFormat::Agent
+                ) {
+                    output.push_str(&super::pytest_coverage::report(&input));
+                }
                 (output, passed, failed, skipped)
             }
             Some(crate::TestRunner::Jest) => {
