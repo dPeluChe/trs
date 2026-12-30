@@ -226,3 +226,19 @@ fn test_bypass_entry_round_trip() {
     assert_eq!(parsed.bypass, Some(true));
     assert_eq!(parsed.agent.as_deref(), Some("claude"));
 }
+
+#[test]
+fn log_bypass_stores_command_redacted() {
+    let secret = "bypass-test-hunter2-7c1f";
+    log_bypass(
+        &format!("TRS_SKIP=1 mysql --password={secret} -h localhost"),
+        Some("test-agent"),
+    );
+    let entry = read_history()
+        .into_iter()
+        .rev()
+        .find(|e| e.bypass == Some(true) && e.cmd.starts_with("TRS_SKIP=1 mysql"))
+        .expect("bypass entry should be logged");
+    assert!(!entry.cmd.contains(secret), "secret leaked: {}", entry.cmd);
+    assert!(entry.cmd.contains("[REDACTED]") || entry.cmd.contains("***"));
+}
