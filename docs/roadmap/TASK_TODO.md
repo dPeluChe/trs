@@ -4,6 +4,45 @@ Binary: `trs` | Language: Rust | Status: **Active development**
 
 ---
 
+## Toward 1.0: what the 30 Dec 2026 sweep left
+
+Similar tools' new PRs and open issues were read again, each idea was tried on this code first, and what reproduced
+was fixed the same day (0.13.0).
+
+### Done, 30 Dec 2026
+
+- [x] `trs init claude` wrote a file Claude Code never loads: the hook goes to its settings now (#380)
+- [x] trs approved commands that Claude Code refuses: `Read(...)` rules, files outside the project, git after `cd` (#381)
+- [x] Failures keep their cause: pytest, go test, cargo test, `go build`, coloured output (#378, #382)
+- [x] `npm audit`, dependency trees, `pip freeze`, `git branch -a`, `git show <tag>`, coverage and benchmarks (#382)
+- [x] A script that leaves a server running no longer holds trs (#383)
+- [x] A skipped git hook is found anywhere in the command, and more secret shapes are masked (#379)
+
+### Open, by value
+
+- [ ] **Most agent commands never reach trs.** In a sample of commands typed by agents, 1% were rewritten: 59%
+      had a pipe, 30% a heredoc, and about 7% were chains with `;`, several lines or variables. All of those are left
+      as written on purpose, and each past attempt to edit them broke something (#162, #315, #370). `src/shell_lex.rs`
+      now reads the shell properly, which none of those attempts could. Measure first how many output bytes sit behind
+      a last `| head`/`| tail`, or in the plain commands of a chain; then decide whether a rewrite is worth the risk.
+      Done when: a number for each group, and a decision.
+- [ ] `sed -n A,Bp file` and `cat file` are most of the simple commands left. They are file reads, so there is little to
+      cut; check only that a repeated one is answered with the repeat marker.
+- [ ] Claude Code's PowerShell tool on Windows gets no hook: the matcher is only `Bash`. Needs a Windows machine.
+- [ ] `find` output with Windows paths (`src\a.rs`) is not grouped.
+- [ ] The failure footer adds about 130 bytes also when the whole output was shown. Drop the path in that case.
+- [ ] `git diff` of a file that is not UTF-8 shows replacement characters.
+- [ ] A worktree outside `.claude/worktrees/` is not recognized as one.
+- [ ] In Claude Code, `sed -e ...` and `awk -- ...` always ask, because `src/rewrite_paths.rs` reads only the plain form.
+      Read the value of `-e` as the script. Also refuse `awk -i lib` (gawk).
+
+### Decided to leave
+
+- An entry in Claude Code's auto mode can refuse a rewritten command without a decision, and Claude then asks again.
+  Sending `allow` instead would approve commands the user never allowed.
+- A folder added with `--add-dir` is invisible to the hook, so a command there asks.
+
+
 ## Audit, 25 Dec 2026
 
 Found by a read-only audit of `b9c0af8` (0.12.2) and a technical review on 29 Dec; worked the same day. The more

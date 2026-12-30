@@ -5,6 +5,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.13.0] - 2026-12-30
+
+### Bug Fixes
+
+- **stats:** Use then_some for the efficiency window (#359)
+- **tee:** Cut saved output on char boundaries and keep head and tail (#361)
+- **tracker:** Redact secrets in bypassed commands before logging (#364)
+- **classifier:** Never summarize a failed git transfer as ok or up to date (#362)
+- **rewrite:** Block -n only when it is a real git commit option (#363)
+- **rewrite:** Never edit a heredoc body when adding the agent label (#370)
+- **output:** Keep permissions, dates, indentation and webpack warnings (#373)
+- **classifier:** Give scripts, curl, go and sqlite3 their own format flags (#375)
+- **rewrite:** Leave Claude Code searches and background commands unwrapped (#374)
+- **parsers:** Keep the line that says why it failed (#378)
+- **rewrite:** Find a skipped git hook anywhere in the command (#379)
+- **init:** Install the Claude Code hook where Claude Code reads it (#380)
+- **parsers:** Stop dropping build errors, advisories and trees (#382)
+- **exec:** End when the command ends (#383)
+- **rewrite:** Apply Claude's file and folder rules before approving (#381)
+
+### Documentation
+
+- Add ARCHITECTURE.md and CONVENTIONS.md (#365)
+- Technical review report 2026-12-29 (#369)
+- **roadmap:** Backlog entries from the 25 Dec audit (#358)
+
+### CI / Build
+
+- Pin the Rust version, action SHAs and job limits; add cargo audit (#372)
+
+### Dependencies
+
+- **deps:** Update Cargo.lock to clear RustSec advisories (#360)
+- **deps:** Bump toml_edit (#376)
+- **deps:** Bump htmd from 0.7.0 to 0.8.1 (#377)
+
 ## [0.12.2] - 2026-12-16
 
 ### Features
