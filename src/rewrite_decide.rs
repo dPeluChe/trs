@@ -179,7 +179,7 @@ fn decide_in(cmd: &str, caller: Caller) -> Option<String> {
 
     // Security: don't let agents skip pre-commit hooks via --no-verify.
     if (trimmed.starts_with("git commit") || trimmed.starts_with("git push"))
-        && (trimmed.contains("--no-verify") || trimmed.contains("-n "))
+        && crate::rewrite_guard::skips_git_hooks(trimmed)
     {
         eprintln!("[trs] blocked: --no-verify is not allowed (protects pre-commit hooks)");
         std::process::exit(2);
