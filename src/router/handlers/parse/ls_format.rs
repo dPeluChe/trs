@@ -4,6 +4,14 @@ use super::super::types::*;
 use super::ParseHandler;
 use crate::OutputFormat;
 
+/// What only a long listing has: `0600` and `0755` must not look the same.
+fn long_columns(e: &LsEntry) -> String {
+    match (&e.permissions, &e.modified) {
+        (Some(p), Some(m)) => format!("  {p}  {m}"),
+        _ => String::new(),
+    }
+}
+
 impl ParseHandler {
     /// Format ls output for display.
     pub(crate) fn format_ls(ls_output: &LsOutput, format: OutputFormat) -> String {
@@ -37,6 +45,7 @@ impl ParseHandler {
                 "is_hidden": e.is_hidden,
                 "is_generated": e.entry_type == LsEntryType::Directory && is_generated_directory(&e.name),
                 "is_broken_symlink": e.is_broken_symlink,
+                "permissions": e.permissions,
                 "links": e.links,
                 "owner": e.owner,
                 "group": e.group,
@@ -104,38 +113,35 @@ impl ParseHandler {
             } else {
                 format!("{}/", entry.name)
             };
-            output.push_str(&name);
-            output.push('\n');
+            output.push_str(&format!("{name}{}\n", long_columns(entry)));
         }
 
         // Symlinks
         for entry in &ls_output.symlinks {
+            let long = long_columns(entry);
             if let Some(ref target) = entry.symlink_target {
                 if entry.is_broken_symlink {
-                    output.push_str(&format!("{} -> {} [broken]\n", entry.name, target));
+                    output.push_str(&format!("{} -> {} [broken]{long}\n", entry.name, target));
                 } else {
-                    output.push_str(&format!("{} -> {}\n", entry.name, target));
+                    output.push_str(&format!("{} -> {}{long}\n", entry.name, target));
                 }
             } else {
-                output.push_str(&format!("{}\n", entry.name));
+                output.push_str(&format!("{}{long}\n", entry.name));
             }
         }
 
         // Files with size
         for entry in &ls_output.files {
-            if let Some(size) = entry.size {
-                output.push_str(&format!(
-                    "{}  {}\n",
-                    entry.name,
-                    Self::format_human_size(size)
-                ));
-            } else {
-                output.push_str(&format!("{}\n", entry.name));
-            }
+            let size = entry.size.map(Self::format_human_size);
+            let size = size.or_else(|| entry.size_text.clone());
+            let size = size.map_or(String::new(), |s| format!("  {s}"));
+            let long = long_columns(entry);
+            output.push_str(&format!("{}{size}{long}\n", entry.name));
         }
 
         // Summary line
-        let dir_count = ls_output.directories.len();
+        let listed = |e: &&LsEntry| e.name != "." && e.name != "..";
+        let dir_count = ls_output.directories.iter().filter(listed).count();
         let file_count = ls_output.files.len();
         let sym_count = ls_output.symlinks.len();
         let mut summary_parts = Vec::new();
@@ -151,7 +157,13 @@ impl ParseHandler {
         if !ls_output.generated.is_empty() {
             summary_parts.push(format!("{} generated", ls_output.generated.len()));
         }
-        output.push_str(&format!("[{}]\n", summary_parts.join(", ")));
+        let long = ls_output.entries.iter().any(|e| e.permissions.is_some());
+        let omitted = if long {
+            "; links, owner, group omitted"
+        } else {
+            ""
+        };
+        output.push_str(&format!("[{}{omitted}]\n", summary_parts.join(", ")));
 
         output
     }

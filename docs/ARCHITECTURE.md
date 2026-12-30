@@ -137,7 +137,7 @@ Other handlers (`search`, `replace`, `read`, `json`, `tail`, `clean`, `stats`,
 ## Recovering what was cut
 
 When a summary dropped content, the raw output is saved by `tee_output` to
-`<trs dir>/tee/<timestamp>_<cmd>.log` (mode 0600 on Unix, capped by
+`<trs dir>/tee/<timestamp>_<pid>_<cmd>.log` (mode 0600 on Unix, capped by
 `tee_max_bytes`, oldest files pruned past `tee_max_files`) and a
 `[trs] full output: <path>` line is printed. This happens on any failure
 footer, on `parse_out::mark_dropped`, on a mostly-cut large output (16 KB

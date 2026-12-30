@@ -333,11 +333,14 @@ pub(crate) fn generic_compress(input: &str) -> String {
     result
 }
 
-/// Collapse runs of 2+ whitespace chars to a single space.
+/// Collapse runs of 2+ whitespace chars to a single space. The indentation
+/// stays: in YAML, Python or a diff it is data.
 fn collapse_whitespace(s: &str) -> String {
+    let body = s.trim_start_matches([' ', '\t']);
     let mut result = String::with_capacity(s.len());
+    result.push_str(&s[..s.len() - body.len()]);
     let mut in_spaces = false;
-    for ch in s.chars() {
+    for ch in body.chars() {
         if ch == ' ' || ch == '\t' {
             if !in_spaces {
                 result.push(' ');
@@ -349,4 +352,16 @@ fn collapse_whitespace(s: &str) -> String {
         }
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::collapse_whitespace;
+
+    #[test]
+    fn indentation_is_data_and_padding_is_not() {
+        assert_eq!(collapse_whitespace("    - a:   1"), "    - a: 1");
+        assert_eq!(collapse_whitespace("\t\tx  y"), "\t\tx y");
+        assert_eq!(collapse_whitespace("a   b"), "a b");
+    }
 }

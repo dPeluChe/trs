@@ -28,6 +28,9 @@ time = { version = "0.3", features = ["local-offset"] }
 tempfile = "3"
 toml_edit = { version = "0.25.21", default-features = false, features = ["parse", "display"] }
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [profile.release]
 strip = true
 lto = true
