@@ -244,7 +244,10 @@ pub(crate) fn plain_rules_range(content: &str) -> Option<std::ops::Range<usize>>
         false => content.find("\n# trs (")? + 1,
     };
     let end = start + content[start..].find(CLOSING)? + CLOSING.len();
-    Some(start..end)
+    // A second heading before that line: the first copy lost its end, and the
+    // text between the two may be the user's.
+    let twice = content[start + 1..end].contains("\n# trs (");
+    (!twice).then_some(start..end)
 }
 
 /// `.devin/rules/trs.md`: trs creates it whole, so no text in it is the user's.

@@ -266,6 +266,8 @@ context, trs prints one line instead:
 - **File reads.** With a session, `cat`, `head`, `sed`, `nl` and `awk` on
   their own or in an `&&` chain (no pipe, no redirect) also go through trs, which still hands
   them back byte for byte; the only change is the marker on a repeat.
+  A `sed` or `awk` script trs cannot read (`sed -e`, `awk -f`) runs as
+  written, so Claude Code applies its own rules to it.
 - **Other agents** get no tag: they do not tell the hook which session or
   subagent a command belongs to, nor when the context was compacted.
 - **Rewind is not seen.** `/rewind` drops later messages without a marker

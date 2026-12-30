@@ -339,8 +339,7 @@ but only once the hook is trusted (`[hooks.state]` in `config.toml`, or
 `--dangerously-bypass-hook-trust`); an untrusted hook silently does not run.
 
 Validate with the hook-based test prompt on ≥ 0.134, or the rules-based
-test prompt on the fallback (see `docs/agent-test-prompts.md` section
-below).
+test prompt on the fallback (see [Test prompts](#test-prompts)).
 
 ### Antigravity IDE + Antigravity CLI
 
@@ -360,8 +359,8 @@ pipeline entirely. The full investigation lives at
 [`docs/development/antigravity-hooks-research.md`](antigravity-hooks-research.md).
 
 **Update (agy 1.4.12).** "Rules-only" is stale for the CLI: it now has its own
-`hooks.json` with `decision`/`overwrite` replies. trs does not use it yet
-(TASK_TODO P3); until then the rules file stays the integration.
+`hooks.json` with `decision`/`overwrite` replies. trs does not use it yet:
+the rules file stays the integration.
 
 **Detection**:
 - IDE: `app_exists("Antigravity")` ∨ `~/.gemini/antigravity-ide/`

@@ -41,9 +41,8 @@ that from happening.
   noise. Generic compression collapses exactly those, which turned
   `awk 'NR<=4' x.py` into Python with every indent flattened to one
   space. trs neither rewrites these at the hook nor compresses them
-  when called directly, at any output size. The same holds through a
-  shell wrapper (`bash -c "cut -c1-20 x.py"`); a compound script
-  (`cd x && awk …`) is the known gap, only its first command is seen.
+  when called directly, at any output size. The same holds for a script
+  that runs one of them anywhere (`bash -c "cd x && awk …"`).
   One exception, in Claude Code only: a file read (`cat`, `head`,
   `sed`, `nl`, `awk`) that prints exactly what it printed earlier in
   the same conversation comes back as one `[trs] unchanged` line, with
@@ -56,7 +55,8 @@ that from happening.
   fails, the full stdout + stderr is stored here, keyed by timestamp,
   and the path is printed (`[trs] full output: <path>`, or the
   `full_output` field in `--json` objects). Output trs leaves whole is
-  not copied.
+  not copied, and a failure whose whole output was printed (under 16 KB)
+  ends in `[trs] exit N` with no path.
 - **`trs debug-info` bundles.** When reporting a bug or asking for
   help, `trs debug-info -o /tmp/trs.txt` packages version, platform,
   doctor checks, recent history, and the three most recent tee logs

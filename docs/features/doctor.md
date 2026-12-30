@@ -27,6 +27,7 @@ trs doctor --context --days 30  # look further back (default 14)
 | `history writable` | `~/.trs/history.jsonl` can be written. Reports current size. |
 | `stdin pipeline functional` | Pipes `"doctor probe\n"` through `trs clean` and confirms roundtrip. Catches PATH vs executable-bit issues. |
 | `AI tool hooks` | Count of detected agents with trs hooks installed (see [`trs init`](init.md)). |
+| `codex hook` | Shown only when Codex has the trs rules but no `trs rewrite` hook, so it depends on the agent typing `trs`. |
 | `output saver` | Count of agents with the output-saver block installed (see [`trs output-saver`](output-saver.md)). Warns if zero. |
 | `rules blocks` | the rules sections trs splices into `~/.codex/AGENTS.md` and `~/.gemini/GEMINI.md`: current, written by an older trs, duplicated, or from before the sentinels |
 | `agent docs` | Scans CLAUDE.md / AGENTS.md / rules files in cwd and reports total token budget. Warns if any single file exceeds ~5k tokens. |
