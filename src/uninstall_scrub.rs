@@ -18,7 +18,7 @@ pub(crate) fn scrub_trs_from_json(path: &Path, dry_run: bool) -> Result<Option<S
         return Ok(None);
     }
     let content = fs::read_to_string(path).map_err(|e| e.to_string())?;
-    if !content.contains("trs rewrite") {
+    if !crate::hook_json::is_hook_text(&content) {
         return Ok(None);
     }
     let mut val: serde_json::Value = serde_json::from_str(&content).map_err(|e| e.to_string())?;
@@ -41,7 +41,9 @@ pub(crate) fn scrub_trs_from_json(path: &Path, dry_run: bool) -> Result<Option<S
         )));
     }
     let pretty = serde_json::to_string_pretty(&val).map_err(|e| e.to_string())?;
-    crate::fs_atomic::write_atomic(path, &format!("{}\n", pretty)).map_err(|e| e.to_string())?;
+    // The agent itself writes this file while it runs.
+    crate::fs_atomic::write_if_unchanged(path, &content, &format!("{}\n", pretty))
+        .map_err(|e| e.to_string())?;
     Ok(Some(format!(
         "scrubbed {} trs entry/entries from {}",
         removed,

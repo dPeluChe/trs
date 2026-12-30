@@ -4,9 +4,17 @@ use std::path::Path;
 
 use serde_json::{Map, Value};
 
+/// The hook command in every form the installer writes: `trs rewrite`,
+/// `C:/x/trs.exe rewrite`, `'/a dir/trs' rewrite`.
+pub(crate) fn is_hook_text(text: &str) -> bool {
+    static HOOK: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    HOOK.get_or_init(|| regex::Regex::new(r#"\btrs(\.exe)?['"\\]*\s+rewrite\b"#).unwrap())
+        .is_match(text)
+}
+
 pub(crate) fn contains_trs_rewrite(val: &Value) -> bool {
     match val {
-        Value::String(s) => s.contains("trs rewrite"),
+        Value::String(s) => is_hook_text(s),
         Value::Object(o) => o.values().any(contains_trs_rewrite),
         Value::Array(a) => a.iter().any(contains_trs_rewrite),
         _ => false,
@@ -47,7 +55,7 @@ pub(crate) fn has_trs_hook(path: &Path) -> bool {
     }
     match serde_json::from_str::<Value>(&text) {
         Ok(v) => v.get("hooks").is_some_and(contains_trs_rewrite),
-        Err(_) => text.contains("trs rewrite"),
+        Err(_) => is_hook_text(&text),
     }
 }
 
@@ -107,6 +115,25 @@ mod tests {
                 json!({"matcher": "Bash", "hooks": [{"command": "guard"}]}),
             ]
         );
+    }
+
+    #[test]
+    fn every_installed_form_is_recognized() {
+        for cmd in [
+            "trs rewrite",
+            "/opt/homebrew/bin/trs rewrite --caller codex",
+            r"C:\Users\Ana Paz\trs.exe rewrite",
+            "'C:/Users/Ana Paz/trs.exe' rewrite",
+            "'/a dir/trs' rewrite",
+        ] {
+            assert!(contains_trs_rewrite(&json!({ "command": cmd })), "{cmd}");
+            assert!(
+                is_hook_text(&json!({ "command": cmd }).to_string()),
+                "{cmd}"
+            );
+        }
+        assert!(!is_hook_text("trs git status"));
+        assert!(!is_hook_text("mytrs rewrite"));
     }
 
     #[test]

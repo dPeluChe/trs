@@ -455,7 +455,7 @@ pub(crate) fn file_has_any_trs_marker(content: &str) -> bool {
     // appended to an AGENTS.md that already had one.
     content.contains("trs (Token-Reducing Shell)")
         || content.contains("`trs` (Token-Reducing Shell)")
-        || content.contains("trs rewrite")
+        || crate::hook_json::is_hook_text(content)
         || content.contains(crate::init_templates::CODEX_AGENTS_SENTINEL_START)
 }
 

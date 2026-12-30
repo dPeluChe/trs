@@ -28,7 +28,7 @@ pub(crate) fn check_devin_cli_hook() -> Check {
     }
     let wired = paths.iter().any(|p| {
         fs::read_to_string(p)
-            .map(|c| c.contains("trs rewrite"))
+            .map(|c| crate::hook_json::is_hook_text(&c))
             .unwrap_or(false)
     });
     if !wired {

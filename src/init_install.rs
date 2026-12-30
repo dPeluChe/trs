@@ -67,7 +67,11 @@ fn resolve_trs_invocation(content: &str) -> String {
     let Ok(exe) = std::env::current_exe() else {
         return content.to_string();
     };
-    let path = exe.to_string_lossy();
+    // Forward slashes work in every Windows shell and need no JSON escape.
+    let path = match cfg!(windows) {
+        true => exe.to_string_lossy().replace('\\', "/"),
+        false => exe.to_string_lossy().into_owned(),
+    };
     let known = crate::upgrade::detect_install_method(Some(&exe))
         != crate::upgrade::InstallMethod::Unknown
         || ["/usr/local/bin/", "/home/linuxbrew/"]
@@ -79,7 +83,7 @@ fn resolve_trs_invocation(content: &str) -> String {
     let bin = if path.contains(' ') {
         format!("'{}'", path)
     } else {
-        path.into_owned()
+        path
     };
     substitute_trs_invocation(content, &bin)
 }
