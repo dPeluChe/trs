@@ -137,7 +137,7 @@ them to the **original** command (every `&&`/`||`/`;`/`|` part):
 |---|---|
 | matches a `deny` or `ask` rule | no rewrite, Claude handles the original |
 | names a file that a `Read(...)`/`Edit(...)` deny or ask rule covers | no rewrite, Claude handles the original |
-| reads outside the project, leaves it with `cd`, or runs git after a `cd` elsewhere | rewrite, no decision |
+| reads or writes outside the project, leaves it with `cd`, or runs git after a `cd` elsewhere | rewrite, no decision |
 | every part matches an `allow` rule or is read-only (`ls`, `cat`, `git status`, …) | rewrite and `allow` |
 | anything else | rewrite, no decision: Claude's own prompt applies |
 | a settings file exists but cannot be parsed | no rewrite (fail closed) |

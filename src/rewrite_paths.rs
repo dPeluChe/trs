@@ -93,22 +93,18 @@ fn plain_script(words: &[String]) -> bool {
         );
         regex::Regex::new(&format!(r"^\s*{one}(\s*;\s*{one})*\s*$")).unwrap()
     });
-    let Some(script) = words[1..].iter().find(|w| !w.starts_with('-')) else {
-        return false;
-    };
-    let from_option = |w: &String| {
-        w.starts_with("-e") || w.starts_with("-f") || w.starts_with("-i") || w.starts_with("--")
-    };
-    if words[1..].iter().any(from_option) {
-        return false;
+    if program(&words[0]) == "awk" {
+        // `-F :` puts a word before the script, so every word is looked at.
+        let acts = ["system", "getline", "ARGV", ">", "|", "@"];
+        return !words[1..].iter().any(|w| {
+            w.starts_with("-f") || w.starts_with("--") || acts.iter().any(|a| w.contains(a))
+        });
     }
-    match program(&words[0]) {
-        "sed" => sed.is_match(script),
-        _ => {
-            !script.contains(['>', '|', '@'])
-                && !["system", "getline"].iter().any(|f| script.contains(f))
-        }
-    }
+    let mut plain = words[1..].iter().skip_while(|w| {
+        w.strip_prefix('-')
+            .is_some_and(|o| !o.is_empty() && o.chars().all(|c| "nErsuz".contains(c)))
+    });
+    plain.next().is_some_and(|script| sed.is_match(script)) && !plain.any(|w| w.starts_with('-'))
 }
 
 /// The arguments that can be files. The first plain word of a search, `sed` or
