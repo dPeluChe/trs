@@ -59,6 +59,10 @@ falls back to `./target/release/trs` if one isn't installed.
 
 ## Architecture
 
+End-to-end design, module map by responsibility and decisions:
+[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). Code rules (500-line files,
+tests, error handling, commits): [`docs/CONVENTIONS.md`](./docs/CONVENTIONS.md).
+
 `src/` is ~235 files. Rather than mirror the tree here (it drifts the
 moment anything moves), generate it on demand. trs does this itself:
 
