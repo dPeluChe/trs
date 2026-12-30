@@ -96,3 +96,16 @@ fn leaving_the_project_or_git_after_cd_does_not() {
         assert!(!holds(cmd), "{cmd}");
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn a_folder_reached_through_a_link_is_the_same_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let place = Place {
+        cwd: dir.path(),
+        extra: &[],
+    };
+    let real = dir.path().canonicalize().unwrap();
+    assert!(place.holds(&format!("wc -l '{}/new/a.txt'", real.display())));
+    assert!(place.holds("wc -l new/deep/a.txt"));
+}

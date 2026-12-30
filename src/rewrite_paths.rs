@@ -100,16 +100,14 @@ fn resolve(dir: &Path, word: &str) -> PathBuf {
             other => path.push(other),
         }
     }
-    if let Ok(real) = path.canonicalize() {
-        return real;
+    // The part that exists decides: `/tmp/new/a` is `/private/tmp/new/a`.
+    for known in path.ancestors() {
+        if let Ok(real) = known.canonicalize() {
+            let rest = path.strip_prefix(known).unwrap_or(Path::new(""));
+            return real.join(rest);
+        }
     }
-    match (
-        path.parent().and_then(|p| p.canonicalize().ok()),
-        path.file_name(),
-    ) {
-        (Some(parent), Some(name)) => parent.join(name),
-        _ => path,
-    }
+    path
 }
 
 /// A word of `cmd` names a file that a `Read(...)` or `Edit(...)` rule covers.
