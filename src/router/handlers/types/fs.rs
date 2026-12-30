@@ -44,6 +44,10 @@ pub(crate) struct LsEntry {
     pub(crate) is_hidden: bool,
     /// File size in bytes (if available).
     pub(crate) size: Option<u64>,
+    /// Size as `ls -h` printed it, when it is not a byte count.
+    pub(crate) size_text: Option<String>,
+    /// Permission string of a long listing (`-rw-r--r--`).
+    pub(crate) permissions: Option<String>,
     /// Number of hard links (if available).
     pub(crate) links: Option<u64>,
     /// Owner user name (if available).

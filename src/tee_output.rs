@@ -23,7 +23,7 @@ pub(crate) fn save_tee_output(cmd: &str, stdout: &str, stderr: &str) -> Option<S
         }
     }
 
-    // Generate filename: timestamp_command.log
+    // The pid keeps two sessions that run the same command in the same second apart.
     let timestamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
@@ -39,7 +39,7 @@ pub(crate) fn save_tee_output(cmd: &str, stdout: &str, stderr: &str) -> Option<S
             }
         })
         .collect::<String>();
-    let filename = format!("{}_{}.log", timestamp, safe_cmd);
+    let filename = format!("{}_{}_{}.log", timestamp, std::process::id(), safe_cmd);
     let filepath = tee_dir.join(&filename);
 
     // Write stdout + stderr

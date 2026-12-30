@@ -403,3 +403,45 @@ fn extract_bytes(stderr: &str, prefix: &str) -> Option<usize> {
     }
     None
 }
+
+fn parse_ls(input: &str) -> String {
+    let mut cmd = Command::cargo_bin("trs").unwrap();
+    let out = cmd.args(["parse", "ls"]).write_stdin(input).output();
+    String::from_utf8(out.unwrap().stdout).unwrap()
+}
+
+#[test]
+fn a_long_listing_keeps_permissions_date_and_size() {
+    let out = parse_ls(
+        "total 8\n\
+         drwxr-xr-x   3 u g 4096 Jan 15 10:30 .\n\
+         -rw-------@  1 u g    2 Jan 15 10:31 secret\n\
+         -rwxr-xr-x   1 u g 1.2K Jan 15 10:32 run.sh\n",
+    );
+    assert!(
+        out.contains("secret  2B  -rw-------@  Jan 15 10:31\n"),
+        "{out}"
+    );
+    assert!(
+        out.contains("run.sh  1.2K  -rwxr-xr-x  Jan 15 10:32\n"),
+        "{out}"
+    );
+    assert!(
+        out.contains("[2 files; links, owner, group omitted]"),
+        "{out}"
+    );
+}
+
+#[test]
+fn a_long_iso_listing_loses_no_entry() {
+    let out = parse_ls("-rw-r--r-- 1 u g 12 2026-12-29 10:00 a b.txt\n");
+    assert!(
+        out.contains("a b.txt  12B  -rw-r--r--  2026-12-29 10:00\n"),
+        "{out}"
+    );
+}
+
+#[test]
+fn a_short_listing_says_nothing_about_long_columns() {
+    assert!(!parse_ls("src\nCargo.toml\n").contains("omitted"));
+}

@@ -17,12 +17,16 @@ pub(crate) fn execute_and_parse(cmd: &str, args: &[String], ctx: &CommandContext
     // stdin must be inherited: `Command::output()` defaults it to null, which
     // silently starves anything reading stdin — a heredoc (`python3 - <<EOF`)
     // would see EOF, run nothing, and still exit 0.
-    let output = match build_command(cmd, args)
+    let child = build_command(cmd, args)
         .stdin(Stdio::inherit())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .output()
-    {
+        .spawn();
+    #[cfg(unix)]
+    let output = child.and_then(crate::forward_signal::wait_with_output);
+    #[cfg(not(unix))]
+    let output = child.and_then(std::process::Child::wait_with_output);
+    let output = match output {
         Ok(o) => o,
         Err(e) => exit_on_spawn_failure(ctx.format, cmd, &e),
     };

@@ -17,6 +17,7 @@ const ERROR_MARKERS: &[&str] = &[
     // English (canonical)
     "error:",
     "error[",
+    "error in ", // webpack
     "err!",
     // German
     "fehler:",
@@ -42,6 +43,7 @@ const ERROR_MARKERS: &[&str] = &[
 const WARNING_MARKERS: &[&str] = &[
     "warning:",
     "warning[",
+    "warning in ", // webpack
     "warn ",
     "warn:",
     "warnung:",        // German
