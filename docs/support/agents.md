@@ -59,7 +59,7 @@ install scope.
 - **Hook wire format:** `hook_event_name: PreToolUse` envelope over
   stdin; trs replies with a modified `command` field.
 - **Config path:** `~/.claude/settings.json` (global) or
-  `.claude/settings.json` (project).
+  `.claude/settings.local.json` (project).
 - **Output-saver:** separate file at `~/.claude/trs-output-saver.md`
   with an `@import` line added to `CLAUDE.md`.
 - **Typical install:** `trs init claude --global`.

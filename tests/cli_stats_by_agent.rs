@@ -64,12 +64,13 @@ fn json_carries_the_per_agent_rows() {
         assert!(agents.contains(&a), "{a}: {out}");
     }
     assert_eq!(rows[0]["saved_bytes"], 300);
-    let keys: Vec<&str> = rows[0]
+    let mut keys: Vec<&str> = rows[0]
         .as_object()
         .unwrap()
         .keys()
         .map(String::as_str)
         .collect();
+    keys.sort_unstable();
     let want = [
         "agent",
         "avg_reduction_pct",

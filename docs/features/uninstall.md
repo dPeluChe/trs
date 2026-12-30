@@ -65,7 +65,7 @@ restore.
 ```bash
 $ trs uninstall --all --dry-run --yes
 trs would remove from Claude Code:
-  - would scrub 1 trs entry/entries from /Users/you/.claude/hooks.json
+  - would scrub 1 trs entry/entries from /Users/you/.claude/settings.json
   - would remove output-saver block (claude)
 trs would remove from Codex:
   - would remove trs block from /Users/you/.codex/AGENTS.md

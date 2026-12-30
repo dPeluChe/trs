@@ -254,7 +254,7 @@ mod tests {
         let failed = reconcile_json(r#"{"success":true}"#, 3, || Some("/t.log".into())).unwrap();
         assert_eq!(
             failed,
-            r#"{"exit_code":3,"full_output":"/t.log","success":false}"#
+            r#"{"success":false,"exit_code":3,"full_output":"/t.log"}"#
         );
         let misread = r#"{"is_empty":true,"success":false}"#;
         let passed = reconcile_json(misread, 0, || None).unwrap();
@@ -264,7 +264,7 @@ mod tests {
     #[test]
     fn a_failure_always_says_so() {
         let out = reconcile_json("{\"name\":\"x\"}", 2, || None).unwrap();
-        assert_eq!(out, r#"{"exit_code":2,"name":"x","success":false}"#);
+        assert_eq!(out, r#"{"name":"x","exit_code":2,"success":false}"#);
     }
 
     #[test]

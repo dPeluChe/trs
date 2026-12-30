@@ -110,6 +110,7 @@ fn target_paths(tool: &AiTool, _global: bool) -> Vec<PathBuf> {
             push_home(&mut v, ".claude/CLAUDE.md");
             v.push(PathBuf::from("hooks/hooks.json"));
             v.push(PathBuf::from(".claude/settings.json"));
+            v.push(PathBuf::from(".claude/settings.local.json"));
             v.push(PathBuf::from("CLAUDE.md"));
         }
         AiTool::Gemini => {

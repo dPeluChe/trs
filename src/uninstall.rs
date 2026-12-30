@@ -269,6 +269,8 @@ fn candidate_paths(tool: &AiTool) -> Vec<PathBuf> {
         AiTool::Claude => {
             push_home(".claude/hooks.json");
             push_home(".claude/settings.json");
+            v.push(PathBuf::from(".claude/settings.json"));
+            v.push(PathBuf::from(".claude/settings.local.json"));
             v.push(PathBuf::from("hooks/hooks.json"));
         }
         AiTool::Gemini => {
