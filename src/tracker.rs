@@ -80,10 +80,13 @@ impl HistoryEntry {
     }
 
     fn is_untouched_read(&self) -> bool {
-        let prog = self.cmd.split_whitespace().next().unwrap_or("");
+        let (prog, rest) = self.cmd.split_once(' ').unwrap_or((&self.cmd, ""));
+        let prog = crate::text_util::cmd_basename(prog);
+        // `tail x.log` is a read that trs does compress, so it is not left out.
         self.bypass.is_none()
             && self.in_bytes == self.out_bytes
-            && crate::read_log::is_reader(crate::text_util::cmd_basename(prog))
+            && crate::read_log::is_reader(prog)
+            && crate::command_registry::is_verbatim_invocation(prog, rest)
     }
 }
 
@@ -115,10 +118,7 @@ pub(crate) fn home_dir() -> Option<PathBuf> {
 
 /// The Unix time `days` days ago.
 pub(crate) fn seconds_ago(days: u64) -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs())
-        .saturating_sub(days.saturating_mul(86_400))
+    crate::update_check::now().saturating_sub(days.saturating_mul(86_400))
 }
 
 /// Append a single entry to `~/.trs/history.jsonl`. Fire-and-forget:
@@ -216,6 +216,15 @@ pub(crate) fn month_key_from_ts(ts: u64) -> String {
     use time::OffsetDateTime;
     let dt = OffsetDateTime::from_unix_timestamp(ts as i64).unwrap_or(OffsetDateTime::UNIX_EPOCH);
     format!("{:04}-{:02}", dt.year(), u8::from(dt.month()))
+}
+
+/// The `YYYY-MM` that `month_key_from_ts` writes.
+pub(crate) fn is_month_key(s: &str) -> bool {
+    let digit_or_dash = |(i, b): (usize, u8)| match i {
+        4 => b == b'-',
+        _ => b.is_ascii_digit(),
+    };
+    s.len() == 7 && s.bytes().enumerate().all(digit_or_dash)
 }
 
 /// Open a user-private file for append-create. On Unix, sets mode 0600 on
@@ -346,20 +355,21 @@ pub fn read_history() -> Vec<HistoryEntry> {
 
     let mut entries: Vec<HistoryEntry> = Vec::new();
     for archive in archives {
-        entries.extend(read_jsonl(&archive));
+        entries.extend(read_jsonl::<HistoryEntry>(&archive));
     }
-    entries.extend(read_jsonl(&active));
+    entries.extend(read_jsonl::<HistoryEntry>(&active));
     entries
 }
 
-fn read_jsonl(path: &Path) -> Vec<HistoryEntry> {
+/// The lines that parse; a broken one is skipped.
+pub(crate) fn read_jsonl<T: serde::de::DeserializeOwned>(path: &Path) -> Vec<T> {
     let Ok(contents) = fs::read_to_string(path) else {
         return Vec::new();
     };
     contents
         .lines()
         .filter(|line| !line.trim().is_empty())
-        .filter_map(|line| serde_json::from_str::<HistoryEntry>(line).ok())
+        .filter_map(|line| serde_json::from_str(line).ok())
         .collect()
 }
 
@@ -379,13 +389,7 @@ fn is_history_archive(path: &Path) -> bool {
         .strip_prefix("history.")
         .and_then(|s| s.strip_suffix(".jsonl"))
     {
-        // YYYY-MM: 4 digits, dash, 2 digits.
-        if middle.len() == 7 && middle.as_bytes()[4] == b'-' {
-            let (year, month) = middle.split_at(4);
-            let dash_month = &month[1..];
-            return year.chars().all(|c| c.is_ascii_digit())
-                && dash_month.chars().all(|c| c.is_ascii_digit());
-        }
+        return is_month_key(middle);
     }
     false
 }

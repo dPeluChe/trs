@@ -108,7 +108,7 @@ pub fn handle_stats(input: &StatsInput) {
     if input.reads {
         return print_reads(input.days, input.project, input.limit, input.json);
     }
-    let entries = if input.project {
+    let mut entries = if input.project {
         tracker::read_project_history()
     } else {
         tracker::read_history()
@@ -118,35 +118,37 @@ pub fn handle_stats(input: &StatsInput) {
     // purpose: "tokens saved" is a cumulative total and the honest answer to
     // "was trs worth installing" — unlike the efficiency percentage, it does
     // not get distorted by an old outlier, it just grows.
-    let entries: Vec<tracker::HistoryEntry> = match input.days {
-        Some(d) => {
-            let cutoff = tracker::seconds_ago(d);
-            entries.into_iter().filter(|e| e.ts >= cutoff).collect()
-        }
-        None => entries,
-    };
-
-    // `--history` lists every run; every other view shares one filtered set.
-    let all = entries.len();
-    let project = input
-        .project
-        .then(|| std::env::current_dir().unwrap_or_default());
     let since = input.days.map_or(0, tracker::seconds_ago);
-    let noted = crate::read_log::entries(since, project.as_deref());
-    let (pointers, reads) = if input.history {
-        (0, 0)
-    } else {
-        crate::pointer_recall::recall(&entries, &noted)
+    entries.retain(|e| e.ts >= since);
+
+    let summary = !(input.history
+        || input.json
+        || input.coverage
+        || input.by_agent
+        || input.by_command
+        || input.by_category);
+    let noted = match summary || input.by_category {
+        true => crate::read_log::entries(since, project_dir(input.project).as_deref()),
+        false => Vec::new(),
     };
-    let reruns = (!input.history && !input.json).then(|| crate::rerun_rate::analyze(&entries));
-    let mut entries = entries;
+    let from_history = summary.then(|| {
+        (
+            recall(&entries, &noted),
+            crate::rerun_rate::analyze(&entries),
+        )
+    });
+
+    // `--history` lists every run; every other view leaves some out.
+    let all = entries.len();
     if input.by_category {
         entries.retain(|e| e.is_measured());
-        entries.extend(noted.into_iter().map(|r| r.into_history()));
     } else if !input.history {
         entries.retain(|e| e.counts_toward_totals());
     }
-    let left_out = all.saturating_sub(entries.len());
+    let left_out = all - entries.len();
+    if input.by_category {
+        entries.extend(noted.iter().map(ReadEntry::to_history));
+    }
 
     if input.coverage {
         let limit = input.limit.unwrap_or(15);
@@ -205,7 +207,7 @@ pub fn handle_stats(input: &StatsInput) {
     } else {
         let top_limit = input.limit.unwrap_or(DEFAULT_TOP_LIMIT);
         print_summary(&entries, top_limit, input.days);
-        print_section(input.days, input.project);
+        print_section(input.days, &noted);
     }
     if left_out > 0 && !input.history {
         println!(
@@ -213,14 +215,13 @@ pub fn handle_stats(input: &StatsInput) {
             tracker::HistoryEntry::TOTALS_MAX_BYTES / 1000
         );
     }
-    if pointers > 0 {
-        println!(
-            "\nSaved-output pointers: {}; read back by a shell command: {} (reads through an agent's own file tool are not seen).",
-            pointers, reads
-        );
-    }
-    if let Some(r) = &reruns {
-        crate::rerun_rate::print(r);
+    if let Some(((pointers, reads), reruns)) = &from_history {
+        if *pointers > 0 {
+            println!(
+                "\nSaved-output pointers: {pointers}; read back by a shell command: {reads} (reads through an agent's own file tool are not seen)."
+            );
+        }
+        crate::rerun_rate::print(reruns);
     }
 }
 
@@ -294,7 +295,9 @@ pub(crate) fn normalize_cmd(cmd: &str) -> String {
 
 use super::stats_agents::{agent_rows, print_by_agent};
 use super::stats_category::{print_by_agent_category, print_by_category, print_by_category_json};
-use super::stats_reads::{print_reads, print_section};
+use super::stats_reads::{print_reads, print_section, project_dir};
 use super::stats_render::{
     command_rows, print_by_command, print_history, print_json, print_rows_json, print_summary,
 };
+use crate::pointer_recall::recall;
+use crate::read_log::ReadEntry;

@@ -11,7 +11,7 @@ fn read(ts: u64, file: &str, ctx: Option<&str>, by_tool: bool) -> FileRead {
 
 #[test]
 fn again_needs_the_same_file_in_the_same_session() {
-    let mut reads = [
+    let reads = [
         read(1, "/a", Some("s1"), false),
         read(2, "/a", Some("s1"), true),
         read(3, "/a", Some("s2"), false),
@@ -19,7 +19,7 @@ fn again_needs_the_same_file_in_the_same_session() {
         read(5, "/b", None, false),
         read(6, "/b", None, false),
     ];
-    let rows = per_file(&mut reads);
+    let rows = per_file(&reads);
     let (file, a) = &rows[0];
     assert_eq!(
         (file.as_str(), a.reads, a.again, a.sessions, a.by_tool),

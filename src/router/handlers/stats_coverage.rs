@@ -59,11 +59,7 @@ pub(crate) fn coverage_json_for(
     limit: usize,
     days: u64,
 ) -> Option<String> {
-    let cutoff = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-        .saturating_sub(days * 86_400);
+    let cutoff = crate::tracker::seconds_ago(days);
     let windowed: Vec<HistoryEntry> = entries.iter().filter(|e| e.ts >= cutoff).cloned().collect();
     if windowed.is_empty() {
         return None;
@@ -73,11 +69,7 @@ pub(crate) fn coverage_json_for(
 }
 
 pub(crate) fn print_coverage(entries: &[HistoryEntry], limit: usize, json: bool, days: u64) {
-    let cutoff = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-        .saturating_sub(days * 86_400);
+    let cutoff = crate::tracker::seconds_ago(days);
     let windowed: Vec<HistoryEntry> = entries.iter().filter(|e| e.ts >= cutoff).cloned().collect();
     let entries: &[HistoryEntry] = &windowed;
     if entries.is_empty() {

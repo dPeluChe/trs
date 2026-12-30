@@ -273,8 +273,9 @@ out when the view is shown, so old history is covered too.
 Two limits when you compare agents:
 
 - Only commands that ran through trs are here, plus the file reads its hook
-  notes, and trs does not wrap the same ones for every agent. An agent without
-  a hook shows only what it typed as `trs <cmd>`.
+  notes, and trs does not wrap the same ones for every agent. Claude Code's
+  `grep`, `find` and `rg` run without trs, so its `search` is low; an agent
+  without a hook shows only what it typed as `trs <cmd>`.
 - An agent's own Read, Edit and Write tools are not commands. `read` and
   `write` are lower bounds.
 

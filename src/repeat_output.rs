@@ -45,10 +45,9 @@ pub(crate) fn context_key(json: &serde_json::Value) -> Option<String> {
 /// erased. A subagent's own transcript is `<session>/subagents/agent-<id>.jsonl`.
 pub(crate) fn enter_context(json: &serde_json::Value) -> Option<String> {
     let key = context_key(json)?;
-    let (session, agent) = match key.split_once('.') {
-        Some((session, agent)) => (session, Some(agent)),
-        None => (key.as_str(), None),
-    };
+    let (session, agent) = key
+        .split_once('.')
+        .map_or((key.as_str(), None), |(s, a)| (s, Some(a)));
     if let (Some(transcript), Some(dir)) = (json["transcript_path"].as_str(), seen_dir()) {
         let transcript = Path::new(transcript);
         sync_in(&dir, session, transcript);

@@ -248,10 +248,6 @@ fn build_hook_response(
         crate::read_log::note(cmd, json, label);
     }
 
-    // The repeated-output marker needs the session; no env prefix on Windows.
-    let ctx = crate::rewrite_gate::policy(label)
-        .filter(|p| p.context && !cfg!(windows))
-        .and_then(|_| crate::repeat_output::enter_context(json));
     let caller = crate::rewrite_decide::Caller {
         search_is_function: label == "claude",
     };
@@ -281,6 +277,11 @@ fn build_hook_response(
     } else {
         gate
     };
+    // The repeated-output marker needs the session; no env prefix on Windows.
+    // Last, because it reads the transcript.
+    let ctx = crate::rewrite_gate::policy(label)
+        .filter(|p| p.context && !cfg!(windows))
+        .and_then(|_| crate::repeat_output::enter_context(json));
     let rewritten = tag_with_agent(&rewritten, label, ctx.as_deref());
     if !crate::rewrite_guard::accepted(cmd, &rewritten) {
         return None;

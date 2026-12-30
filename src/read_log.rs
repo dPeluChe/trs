@@ -20,7 +20,7 @@ pub(crate) fn is_reader(prog: &str) -> bool {
 }
 
 /// One reading command.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub(crate) struct ReadEntry {
     pub ts: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -28,24 +28,18 @@ pub(crate) struct ReadEntry {
     /// `<session>` or `<session>.<subagent>`, when the agent says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ctx: Option<String>,
+    pub prog: String,
     pub files: Vec<String>,
 }
 
 impl ReadEntry {
     /// For the category views: a read trs did not run has no size.
-    pub(crate) fn into_history(self) -> HistoryEntry {
+    pub(crate) fn to_history(&self) -> HistoryEntry {
         HistoryEntry {
             ts: self.ts,
-            cmd: "cat".into(),
-            in_bytes: 0,
-            out_bytes: 0,
-            saved_pct: 0,
-            ms: 0,
-            cwd: String::new(),
-            agent: self.agent,
-            bypass: None,
-            ok: None,
-            ptr: None,
+            cmd: self.prog.clone(),
+            agent: self.agent.clone(),
+            ..Default::default()
         }
     }
 }
@@ -64,17 +58,16 @@ pub(crate) fn note(cmd: &str, envelope: &serde_json::Value, agent: &str) {
     if reads.is_empty() {
         return;
     }
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
+    let now = crate::update_check::now();
     let ctx = crate::repeat_output::context_key(envelope);
     let lines: String = reads
         .into_iter()
-        .filter_map(|files| {
+        .filter_map(|(prog, files)| {
             let entry = ReadEntry {
                 ts: now,
                 agent: Some(agent.to_string()),
                 ctx: ctx.clone(),
+                prog,
                 files,
             };
             Some(serde_json::to_string(&entry).ok()? + "\n")
@@ -101,13 +94,9 @@ fn append(dir: &Path, now: u64, lines: &str) {
 /// The month files, oldest first; any other file in the folder is not ours.
 fn months(dir: &Path) -> Vec<PathBuf> {
     let is_month = |p: &PathBuf| {
-        let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+        let stem = p.file_stem().and_then(|s| s.to_str());
         p.extension().is_some_and(|e| e == "jsonl")
-            && stem.len() == 7
-            && stem.bytes().enumerate().all(|(i, b)| match i {
-                4 => b == b'-',
-                _ => b.is_ascii_digit(),
-            })
+            && stem.is_some_and(crate::tracker::is_month_key)
     };
     let mut out: Vec<PathBuf> = std::fs::read_dir(dir)
         .into_iter()
@@ -123,15 +112,13 @@ fn months(dir: &Path) -> Vec<PathBuf> {
 /// Entries from `since` on; with `under`, only the files inside that folder.
 pub(crate) fn entries(since: u64, under: Option<&Path>) -> Vec<ReadEntry> {
     let Some(dir) = dir() else { return Vec::new() };
-    let mut out = Vec::new();
-    for path in months(&dir) {
-        let text = std::fs::read_to_string(path).unwrap_or_default();
-        out.extend(
-            text.lines()
-                .filter_map(|l| serde_json::from_str::<ReadEntry>(l).ok())
-                .filter(|e| e.ts >= since),
-        );
-    }
+    let first = crate::tracker::month_key_from_ts(since);
+    let mut out: Vec<ReadEntry> = months(&dir)
+        .iter()
+        .filter(|p| p.file_stem().is_some_and(|month| month >= first.as_str()))
+        .flat_map(|p| crate::tracker::read_jsonl(p))
+        .filter(|e: &ReadEntry| e.ts >= since)
+        .collect();
     if let Some(root) = under {
         for e in &mut out {
             e.files.retain(|f| Path::new(f).starts_with(root));
@@ -141,10 +128,11 @@ pub(crate) fn entries(since: u64, under: Option<&Path>) -> Vec<ReadEntry> {
     out
 }
 
-/// The files each reading command of `cmd` opens. A name the shell builds
-/// (`$f`, `*.md`) is unknown here, so that command is not counted.
-fn files_read(cmd: &str, cwd: &Path) -> Vec<Vec<String>> {
-    if !READERS.iter().any(|r| cmd.contains(r)) {
+/// Each reading command and the files it opens. A name the shell builds (`$f`,
+/// `*.md`) is unknown here, so that command is not counted.
+fn files_read(cmd: &str, cwd: &Path) -> Vec<(String, Vec<String>)> {
+    let mut words = cmd.split(|c: char| !c.is_ascii_alphanumeric());
+    if !words.any(is_reader) {
         return Vec::new();
     }
     let mut dir = cwd.to_path_buf();
@@ -154,12 +142,19 @@ fn files_read(cmd: &str, cwd: &Path) -> Vec<Vec<String>> {
         let Some(prog) = words.first().map(|w| cmd_basename(w)) else {
             continue;
         };
-        if prog == "cd" {
-            dir = absolute(&dir, words.get(1).map_or("~", String::as_str));
+        let to = words.get(1).map_or("~", String::as_str);
+        match prog {
+            // From here on the folder is unknown.
+            "pushd" | "popd" => break,
+            "cd" if to == "-" => break,
+            "cd" => dir = absolute(&dir, to),
+            _ => {}
+        }
+        if !is_reader(prog) {
             continue;
         }
         let args: Vec<&str> = words[1..].iter().map(String::as_str).collect();
-        if !is_reader(prog) || crate::command_category::edits_in_place(prog, &args) {
+        if crate::command_category::edits_in_place(prog, &args) {
             continue;
         }
         let mut files: Vec<String> = crate::rewrite_paths::file_args(words)
@@ -169,7 +164,7 @@ fn files_read(cmd: &str, cwd: &Path) -> Vec<Vec<String>> {
             .collect();
         files.dedup();
         if !files.is_empty() {
-            out.push(files);
+            out.push((prog.to_string(), files));
         }
     }
     out

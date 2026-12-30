@@ -18,7 +18,7 @@ fn read(cmd: &str) -> Vec<Vec<String>> {
     };
     files_read(cmd, dir.path())
         .iter()
-        .map(|files| files.iter().map(relative).collect())
+        .map(|(_, files)| files.iter().map(relative).collect())
         .collect()
 }
 
@@ -56,10 +56,19 @@ fn a_write_or_an_unknown_name_is_not_a_read() {
         "cat missing.rs",
         "echo cat a.rs",
         "git log | head -5",
+        "pushd src && cat a.rs",
+        "cd - && cat a.rs",
     ] {
         assert_eq!(read(cmd), Vec::<Vec<String>>::new(), "{cmd}");
     }
     assert_eq!(read("cat a.rs > b.rs"), [["a.rs"]]);
+}
+
+#[test]
+fn every_reader_is_in_the_read_category() {
+    for prog in READERS {
+        assert_eq!(crate::command_category::of(prog), "read", "{prog}");
+    }
 }
 
 #[test]

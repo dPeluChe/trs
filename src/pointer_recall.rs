@@ -54,10 +54,8 @@ mod tests {
         ];
         assert_eq!(recall(&entries, &[]), (2, 1));
         let noted = ["/home/u/.trs/tee/17_git_show.log", "/x/a.rs"].map(|f| ReadEntry {
-            ts: 1,
-            agent: None,
-            ctx: None,
             files: vec![f.into()],
+            ..Default::default()
         });
         assert_eq!(recall(&entries, &noted), (2, 2));
     }

@@ -4,10 +4,15 @@
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader};
 use std::path::Path;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, UNIX_EPOCH};
+
+use regex::bytes::Regex;
+use serde::{Deserialize, Serialize};
+
+use crate::read_log::ReadEntry;
 
 /// One file opened once.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub(crate) struct FileRead {
     pub ts: u64,
     pub file: String,
@@ -25,7 +30,7 @@ pub(crate) struct Count {
     pub sessions: usize,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Serialize)]
 pub(crate) struct Totals {
     pub reads: usize,
     pub files: usize,
@@ -33,11 +38,10 @@ pub(crate) struct Totals {
 }
 
 /// Per file, most read first.
-pub(crate) fn per_file(reads: &mut [FileRead]) -> Vec<(String, Count)> {
-    reads.sort_by_key(|r| r.ts);
+pub(crate) fn per_file<'a>(reads: impl IntoIterator<Item = &'a FileRead>) -> Vec<(String, Count)> {
     let mut seen: HashSet<(&str, &str)> = HashSet::new();
     let mut files: HashMap<&str, Count> = HashMap::new();
-    for r in reads.iter() {
+    for r in reads {
         let count = files.entry(&r.file).or_default();
         count.reads += 1;
         count.by_tool += usize::from(r.by_tool);
@@ -64,55 +68,64 @@ pub(crate) fn totals(rows: &[(String, Count)]) -> Totals {
     }
 }
 
-pub(crate) fn from_shell(since: u64, under: Option<&Path>) -> Vec<FileRead> {
-    crate::read_log::entries(since, under)
-        .into_iter()
-        .flat_map(|e| {
-            let (ts, ctx) = (e.ts, e.ctx);
-            e.files.into_iter().map(move |file| FileRead {
-                ts,
-                file,
-                ctx: ctx.clone(),
-                by_tool: false,
-            })
-        })
+pub(crate) fn from_shell(noted: &[ReadEntry]) -> Vec<FileRead> {
+    let one = |e: &ReadEntry, file: &String| FileRead {
+        ts: e.ts,
+        file: file.clone(),
+        ctx: e.ctx.clone(),
+        by_tool: false,
+    };
+    noted
+        .iter()
+        .flat_map(|e| e.files.iter().map(move |f| one(e, f)))
         .collect()
 }
 
 /// The Read tool calls of Claude Code. A resumed session copies its history,
 /// ids included, so each id counts once.
 pub(crate) fn from_claude(claude_dir: &Path, since: u64, under: Option<&Path>) -> Vec<FileRead> {
-    let from = UNIX_EPOCH
-        .checked_add(Duration::from_secs(since))
-        .unwrap_or(SystemTime::now());
-    let mut calls: HashMap<String, FileRead> = HashMap::new();
-    let found = crate::context_usage::each_transcript(claude_dir, from, read_calls);
-    for (id, read) in found.into_iter().flatten() {
-        // The threads finish in any order; the copy that wins must not change.
-        let kept = calls.entry(id).or_insert_with(|| read.clone());
-        if (read.ts, &read.ctx) < (kept.ts, &kept.ctx) {
-            *kept = read;
-        }
-    }
+    let wanted = Regex::new(r#""name":"Read""#).expect("valid pattern");
+    let changed = UNIX_EPOCH + Duration::from_secs(since);
+    let mut calls: Vec<(String, FileRead)> =
+        crate::context_usage::each_transcript(claude_dir, changed, |path| {
+            read_calls(path, &wanted, since)
+        })
+        .into_iter()
+        .flatten()
+        .collect();
+    // The kept copy must not depend on which thread finished first.
+    calls.sort_by(|(a, x), (b, y)| (a, x.ts, &x.ctx).cmp(&(b, y.ts, &y.ctx)));
+    calls.dedup_by(|b, a| a.0 == b.0);
     calls
-        .into_values()
-        .filter(|r| r.ts >= since && under.is_none_or(|d| Path::new(&r.file).starts_with(d)))
+        .into_iter()
+        .map(|(_, read)| read)
+        .filter(|r| under.is_none_or(|d| Path::new(&r.file).starts_with(d)))
         .collect()
 }
 
-fn read_calls(transcript: &Path) -> Vec<(String, FileRead)> {
+/// Read first, alone: skipping the rest of a long line costs little.
+#[derive(Deserialize)]
+struct Stamp {
+    timestamp: Option<String>,
+}
+
+fn read_calls(transcript: &Path, wanted: &Regex, since: u64) -> Vec<(String, FileRead)> {
     let mut out = Vec::new();
     let Ok(file) = std::fs::File::open(transcript) else {
         return out;
     };
-    let wanted = regex::bytes::Regex::new(r#""name":"Read""#).expect("valid pattern");
     let ctx = context_of(transcript);
     let mut reader = BufReader::with_capacity(1 << 20, file);
     let mut line = Vec::new();
     while matches!(reader.read_until(b'\n', &mut line), Ok(n) if n > 0) {
         if wanted.is_match(&line) {
-            if let Ok(entry) = serde_json::from_slice::<serde_json::Value>(&line) {
-                collect(&entry, ctx.as_deref(), &mut out);
+            // Without a date it is a stored copy of an API request, not the call.
+            let stamp = serde_json::from_slice::<Stamp>(&line).ok();
+            let ts = stamp
+                .and_then(|s| crate::context_usage::epoch(&s.timestamp?))
+                .map_or(0, |t| t.max(0) as u64);
+            if ts > 0 && ts >= since {
+                collect(&line, ts, ctx.as_deref(), &mut out);
             }
         }
         line.clear();
@@ -120,13 +133,10 @@ fn read_calls(transcript: &Path) -> Vec<(String, FileRead)> {
     out
 }
 
-fn collect(entry: &serde_json::Value, ctx: Option<&str>, out: &mut Vec<(String, FileRead)>) {
-    // Without a date it is a stored copy of an API request, not the call.
-    let stamp = entry["timestamp"].as_str();
-    let Some(ts) = stamp.and_then(crate::context_usage::epoch) else {
+fn collect(line: &[u8], ts: u64, ctx: Option<&str>, out: &mut Vec<(String, FileRead)>) {
+    let Ok(entry) = serde_json::from_slice::<serde_json::Value>(line) else {
         return;
     };
-    let ts = ts.max(0) as u64;
     let blocks = entry["message"]["content"].as_array();
     for block in blocks.into_iter().flatten() {
         if block["type"] != "tool_use" || block["name"] != "Read" {

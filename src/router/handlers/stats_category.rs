@@ -97,8 +97,8 @@ pub(crate) fn print_by_agent_category(entries: &[HistoryEntry]) {
         println!();
     }
     println!();
-    println!("trs does not see the same commands from every agent, so a gap between two");
-    println!("of them can be the hook, not a habit.");
+    println!("trs does not see the same commands from every agent (Claude Code's grep, find");
+    println!("and rg run without it), so a gap between two can be the hook, not a habit.");
     print_footer();
 }
 
