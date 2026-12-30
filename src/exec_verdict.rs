@@ -183,16 +183,9 @@ pub(crate) fn exit_line(code: i32, raw: Option<&str>) -> String {
 /// stdout, not stderr: agents run commands with `2>/dev/null` to keep their
 /// context clean, which silently drops a stderr-only notice exactly when it
 /// matters most. The exit code makes the status verifiable instead of
-/// inferred, and the tee path is the escape hatch to the full raw output.
-pub(crate) fn emit_failure_footer(
-    format: crate::OutputFormat,
-    code: i32,
-    fcmd: &str,
-    stdout: &str,
-    stderr: &str,
-) -> ! {
-    let raw = crate::tee_output::save_tee_output(fcmd, stdout, stderr);
-    notice(format, &exit_line(code, raw.as_deref()));
+/// inferred, and `raw` is the escape hatch to an output not shown whole.
+pub(crate) fn emit_failure_footer(format: crate::OutputFormat, code: i32, raw: Option<&str>) -> ! {
+    notice(format, &exit_line(code, raw));
     std::process::exit(code);
 }
 
