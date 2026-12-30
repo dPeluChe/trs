@@ -1,4 +1,4 @@
-# labs-tarscli (322 files, 48.7k tokens, rust)
+# labs-tarscli (381 files, 59.9k tokens, rust)
 
 > Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands
 
@@ -7,7 +7,8 @@
 //
   README.md  .gitignore  AGENTS.md  CHANGELOG.md  CLAUDE.md  
   CODE_OF_CONDUCT.md  CONTRIBUTING.md  Cargo.toml  LICENSE  
-  README.es.md  SECURITY.md  cliff.toml  lefthook.yml
+  README.es.md  SECURITY.md  cliff.toml  lefthook.yml  
+  rust-toolchain.toml
 
 .cargo/
   config.toml
@@ -25,10 +26,14 @@
   bug_report.yml  config.yml  feature_request.yml
 
 .github/workflows/
-  ci.yml  release.yml
+  audit.yml  ci.yml  release.yml
 
 docs/
-  CNAME  _config.yml  install.ps1  install.sh  llms.txt  robots.txt
+  ARCHITECTURE.md  CNAME  CONVENTIONS.md  _config.yml  install.ps1  
+  install.sh  llms.txt  robots.txt
+
+docs/brand/
+  README.md
 
 docs/commands/
   audit-docs.md  doctor.md  init.md  output-saver.md  stats.md  
@@ -36,15 +41,22 @@ docs/commands/
 
 docs/development/
   agent-integrations.md  antigravity-hooks-research.md  
-  output-cost-findings.md
+  block-wording-test.md  context-cost-research.md  
+  output-cost-findings.md  reply-rules-test.md  review-2026-12-29.md  
+  verify-answer-test.md
 
 docs/development/benchmarks/
   README.md  bench_stats.py  benchmark-real.sh  benchmark.sh  
-  chain-rewrite.sh  output_saver_ab.py  output_saver_agentic.py  
-  output_saver_stale.py  recovery.py  transcript_output.py  truth.py
+  block_wording_ab.py  chain-rewrite.sh  output_saver_ab.py  
+  output_saver_agentic.py  output_saver_stale.py  recovery.py  
+  reply_rules_ab.py  transcript_output.py  truth.py  
+  verify_answer_ab.py
 
 docs/development/benchmarks/compare/
   compare.py  corpus.txt  fixtures.py  setup.sh
+
+docs/development/incidents/
+  2026-11-29-rewrite-rm-rf.md
 
 docs/features/
   audit-docs.md  configuration.md  diff.md  doctor.md  formats.md  
@@ -55,7 +67,7 @@ docs/roadmap/
   TASK_TODO.md
 
 docs/roadmap/completed/
-  2603.md  2604.md  2605.md  2608.md  README.md
+  2603.md  2604.md  2605.md  2608.md  2612.md  README.md
 
 docs/support/
   agents.md  commands.md  install.md  other-token-savers.md  safety.md
@@ -86,21 +98,28 @@ npm/platforms/win32-x64/
   README.md  package.json
 
 scripts/
-  docker-smoke.sh  post-release-clean.sh  sync-codebase-digest.sh  
-  sync-version.sh
+  context-cost.py  docker-smoke.sh  post-release-clean.sh  
+  sync-codebase-digest.sh  sync-version.sh
 
 src/
-  ai_tool.rs  ai_tool_tests.rs  anchor_guard.rs  audit_docs.rs  
-  audit_docs_detect.rs  audit_docs_report.rs  audit_docs_symbols.rs  
-  audit_docs_volatile.rs  benchmark.rs  classifier.rs  
-  classifier_args.rs  classifier_args_tests.rs  classifier_exec.rs  
-  classifier_tests.rs  classifier_transfer.rs  cli.rs  codex.rs  
-  command_registry.rs  command_registry_tests.rs  commands.rs  
+  agent_home.rs  agent_home_tests.rs  ai_tool.rs  ai_tool_tests.rs  
+  anchor_guard.rs  audit_docs.rs  audit_docs_detect.rs  
+  audit_docs_report.rs  audit_docs_symbols.rs  audit_docs_volatile.rs  
+  benchmark.rs  child_output.rs  classifier.rs  classifier_args.rs  
+  classifier_args_tests.rs  classifier_exec.rs  classifier_tests.rs  
+  classifier_transfer.rs  cli.rs  codex.rs  codex_sandbox.rs  
+  codex_sandbox_tests.rs  command_registry.rs  
+  command_registry_tests.rs  command_verbatim.rs  
+  command_verbatim_tests.rs  commands.rs  commands_args.rs  
   commands_parse.rs  commands_parse_with_file.rs  config.rs  
+  context_load.rs  context_load_tests.rs  context_usage.rs  
+  context_usage_tests.rs  cursor_sandbox.rs  cursor_sandbox_tests.rs  
   debug_info.rs  diff.rs  discover.rs  doctor.rs  doctor_checks.rs  
-  doctor_hooks.rs  doctor_tests.rs  exec.rs  exec_verdict.rs  
-  fast_find.rs  fs_atomic.rs  help.rs  help_text.rs  help_text_more.rs  
-  init.rs  init_collision.rs  init_collision_tests.rs  init_install.rs  
+  doctor_context.rs  doctor_context_tests.rs  doctor_hooks.rs  
+  doctor_tests.rs  exec.rs  exec_pipeline.rs  exec_verdict.rs  
+  fast_find.rs  fd_mode.rs  forward_signal.rs  fs_atomic.rs  help.rs  
+  help_text.rs  help_text_more.rs  hook_json.rs  init.rs  
+  init_collision.rs  init_collision_tests.rs  init_install.rs  
   init_install_plugins.rs  init_install_rules.rs  
   init_install_rules_tests.rs  init_install_tests.rs  init_show.rs  
   init_templates.rs  init_templates_plugins.rs  init_vibe.rs  main.rs  
@@ -108,17 +127,23 @@ src/
   main_tests_precedence.rs  output_saver.rs  output_saver_core.rs  
   output_saver_core_tests.rs  output_saver_write.rs  parse_out.rs  
   passthrough_cut.rs  path_display.rs  pointer_recall.rs  process.rs  
-  process_helpers.rs  process_tests.rs  prompt.rs  report.rs  
-  report_tests.rs  rerun_rate.rs  rewrite.rs  rewrite_decide.rs  
+  process_helpers.rs  process_tests.rs  prompt.rs  redact.rs  
+  redact_tests.rs  repeat_output.rs  repeat_output_tests.rs  report.rs  
+  report_tests.rs  rerun_rate.rs  rewrite.rs  rewrite_ctx_tests.rs  
+  rewrite_decide.rs  rewrite_decide_assignment_tests.rs  
   rewrite_decide_capture_tests.rs  rewrite_decide_tests.rs  
-  rewrite_gate.rs  rewrite_perm_codex.rs  rewrite_perm_cursor.rs  
-  rewrite_perm_devin.rs  rewrite_perm_droid.rs  
+  rewrite_gate.rs  rewrite_guard.rs  rewrite_guard_tests.rs  
+  rewrite_hook_skip.rs  rewrite_hook_skip_tests.rs  rewrite_paths.rs  
+  rewrite_paths_tests.rs  rewrite_perm_codex.rs  
+  rewrite_perm_cursor.rs  rewrite_perm_devin.rs  rewrite_perm_droid.rs  
   rewrite_perm_droid_match.rs  rewrite_perm_droid_rules.rs  
   rewrite_perm_gemini.rs  rewrite_perm_gemini_policy.rs  
   rewrite_permissions.rs  rewrite_pipe_status.rs  rewrite_rules.rs  
-  rewrite_tests.rs  safe_folds.rs  safe_folds_tests.rs  sentinel.rs  
+  rewrite_tests.rs  safe_folds.rs  safe_folds_tests.rs  
+  sandbox_grant.rs  sentinel.rs  shell_lex.rs  shell_lex_tests.rs  
   tee_output.rs  text_child.rs  text_util.rs  tracker.rs  
-  tracker_tests.rs  uninstall.rs  uninstall_scrub.rs  upgrade.rs
+  tracker_tests.rs  uninstall.rs  uninstall_scrub.rs  update_check.rs  
+  upgrade.rs
 
 src/ingest/: Project digest generator for LLM consumption
   collect.rs  collect_compress.rs  collect_index.rs  
@@ -134,22 +159,25 @@ src/router/handlers/
   ansi.rs  clean.rs  common.rs  common_markers.rs  err.rs  html2md.rs  
   isclean.rs  json.rs  json_query.rs  json_tests.rs  mod.rs  read.rs  
   read_filters.rs  read_tests.rs  replace.rs  replace_text.rs  run.rs  
-  search.rs  stats.rs  stats_coverage.rs  stats_efficiency.rs  
-  stats_render.rs  stats_render_tests.rs  tail.rs  trim.rs
+  search.rs  stats.rs  stats_agents.rs  stats_coverage.rs  
+  stats_efficiency.rs  stats_render.rs  stats_render_tests.rs  tail.rs  
+  trim.rs
 
 src/router/handlers/parse/
   aws.rs  aws_tests.rs  brew.rs  bun_format.rs  bun_parse.rs  
   bun_summary.rs  extra_build.rs  extra_cargo_test.rs  extra_db.rs  
   extra_download.rs  extra_env.rs  extra_network.rs  extra_system.rs  
   find.rs  fmt.rs  gh_api.rs  gh_api_tests.rs  gh_pr.rs  gh_run.rs  
-  git_branch.rs  git_commit.rs  git_diff.rs  git_diff_format.rs  
-  git_log.rs  git_pull.rs  git_status.rs  git_status_format.rs  
-  go_test.rs  gradle.rs  gradle_tests.rs  grep.rs  grep_format.rs  
-  jest_format.rs  jest_parse.rs  lint.rs  lint_tests.rs  logs.rs  
-  logs_format.rs  logs_helpers.rs  logs_json.rs  logs_json_tests.rs  
-  ls.rs  ls_format.rs  maven.rs  maven_tests.rs  mod.rs  node_test.rs  
-  npm_format.rs  npm_parse.rs  ollama.rs  ollama_tests.rs  
-  pnpm_format.rs  pnpm_parse.rs  pnpm_summary.rs  ps.rs  
+  gh_view.rs  git_branch.rs  git_commit.rs  git_diff.rs  
+  git_diff_format.rs  git_diff_moved.rs  git_log.rs  git_pull.rs  
+  git_status.rs  git_status_format.rs  go_crash.rs  go_test.rs  
+  go_test_tests.rs  gradle.rs  gradle_tests.rs  grep.rs  
+  grep_format.rs  jest_format.rs  jest_parse.rs  lint.rs  
+  lint_tests.rs  logs.rs  logs_format.rs  logs_helpers.rs  
+  logs_json.rs  logs_json_tests.rs  ls.rs  ls_format.rs  maven.rs  
+  maven_tests.rs  mod.rs  node_test.rs  npm_format.rs  npm_parse.rs  
+  ollama.rs  ollama_tests.rs  pnpm_format.rs  pnpm_parse.rs  
+  pnpm_summary.rs  ps.rs  pytest_coverage.rs  pytest_failures.rs  
   pytest_format.rs  pytest_parse.rs  python_traceback.rs  sysinfo.rs  
   sysinfo_tests.rs  test.rs  vitest_format.rs  vitest_parse.rs
 
@@ -166,20 +194,20 @@ src/schema/: Versioned JSON schemas for `trs search` and `trs replace` output
 
 ## Key Dependencies
 
-  parse_out.rs ← src/classifier_exec.rs, exec_verdict.rs, src/main.rs, parse/aws.rs (+34)
-  text_util.rs ← audit_docs_symbols.rs, src/classifier.rs, src/classifier_args.rs, src/classifier_exec.rs (+29)
-  tests.rs ← ai_tool.rs, src/classifier.rs, src/classifier_args.rs, src/command_registry.rs (+26)
-  init.rs ← src/doctor_checks.rs, src/doctor_hooks.rs, doctor_tests.rs, src/init_collision.rs (+15)
-  src/tracker.rs ← src/classifier_exec.rs, config.rs, src/debug_info.rs, src/doctor_checks.rs (+14)
+  tests.rs ← agent_home.rs, ai_tool.rs, src/classifier.rs, src/classifier_args.rs (+40)
+  parse_out.rs ← src/exec_pipeline.rs, exec_verdict.rs, src/main.rs, parse/aws.rs (+34)
+  text_util.rs ← audit_docs_symbols.rs, src/classifier.rs, src/classifier_args.rs, classifier_exec.rs (+33)
+  init.rs ← src/codex_sandbox.rs, src/cursor_sandbox.rs, src/doctor_checks.rs, src/doctor_context.rs (+19)
+  src/tracker.rs ← config.rs, src/debug_info.rs, src/doctor_checks.rs, src/doctor_hooks.rs (+18)
 
 ## Architecture (module roles)
 
 From the import graph (fan-in↓ / fan-out↑), no AST:
 
-- **entry**: roots, nothing imports them (main, CLI) → `main` (0↓/75↑)
-- **core**: high fan-in, everything routes through → `init` (19↓/11↑), `ingest` (22↓/4↑), `classifier` (12↓/5↑), `tracker` (14↓/2↑)
-- **leaf**: used by many, import nothing (utils, types) → `text_util` (21↓/0↑)
-- **internal**: mid-graph plumbing → `router/handlers` (5↓/19↑), `classifier_exec` (3↓/16↑), `rewrite_gate` (10↓/6↑), `rewrite_permissions` (10↓/5↑), `router` (10↓/4↑), `router/handlers/parse` (2↓/12↑), `exec_verdict` (8↓/5↑), `init_install_rules` (4↓/8↑) +10 more
+- **entry**: roots, nothing imports them (main, CLI) → `main` (0↓/95↑)
+- **core**: high fan-in, everything routes through → `ingest` (35↓/4↑), `init` (23↓/15↑), `tracker` (17↓/3↑)
+- **leaf**: used by many, import nothing (utils, types) → `text_util` (24↓/0↑)
+- **internal**: mid-graph plumbing → `router/handlers` (5↓/19↑), `rewrite_permissions` (13↓/7↑), `exec_pipeline` (3↓/16↑), `rewrite_decide` (12↓/7↑), `rewrite_gate` (10↓/8↑), `agent_home` (16↓/1↑), `classifier` (12↓/5↑), `exec_verdict` (9↓/6↑) +11 more
 
 ## README.md
 
@@ -223,7 +251,7 @@ src/main.rs (3):
   W dead_code 112:8
 # 55 KB → 5.5 KB (90% reduction)
 
-... (240 lines, hidden sections: Install · macOS / Linux · npm (all platforms) · Windows (PowerShell) · Quick start · 1. Wire hooks into every detected AI agent (the main path) · 2. See your savings · 3. Walk back when you want: symmetric removal)
+... (253 lines, hidden sections: Install · macOS / Linux · npm (all platforms) · Windows (PowerShell) · Quick start · 1. Wire hooks into every detected AI agent (the main path) · 2. See your savings · 3. Walk back when you want: symmetric removal)
 
 **.gitignore**
 # Build artifacts
@@ -278,7 +306,7 @@ falls back to `./target/release/trs` if one isn't installed.
   `docs/development/output-cost-findings.md`.
   Check-first by default (`--install` to commit, `--remove` to undo).
 - `trs ingest`: project digest for LLM consumption. Use symbol index,
-... (117 lines, hidden sections: Architecture · Key Design Decisions · Development · Testing)
+... (121 lines, hidden sections: Architecture · Key Design Decisions · Development · Testing)
 
 ## CHANGELOG.md
 
@@ -288,41 +316,41 @@ All notable changes to trs are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.10.3] - 2026-11-07
+## [0.13.0] - 2026-12-30
 
 ### Bug Fixes
 
-- csv: Write every table through one row helper (#267)
-- tables: Print the replace summary outside the table, keep every db row (#268)
-- tables: Keep every row, and the table when the command fails (#269)
-- replace: Report what it could not do (#270)
-- search: Report what it could not read (#271)
-- find: Report what it could not read (#272)
-- find: Reach the walker however the command is spelled (#273)
-- ingest: Report what it could not read (#274)
-- ingest: --read fails when it has nothing to print (#275)
-- diff: Fail when the compact side cannot run (#276)
-- search: Only .git and gitignored dirs are left out (#277)
-- stats: --coverage no longer panics on non-ASCII commands (#281)
-- parse: Never cut user text inside a multibyte char (#282)
-- json: Every command prints one document under --json (#284)
-- replace: Keep line endings; patterns that need a newline match across lines (#285)
-- init: Files trs edits keep their CRLF line endings (#286)
-- csv: Every command prints a table under --csv and --tsv (#287)
-
-### Refactor
-
-- Delete the unused reducer module (#279)
-- Delete the unused formatter module and schemas (#280)
-- Delete the dead leftovers the dead_code allows were hiding (#283)
+- stats: Use then_some for the efficiency window (#359)
+- tee: Cut saved output on char boundaries and keep head and tail (#361)
+- tracker: Redact secrets in bypassed commands before logging (#364)
+- classifier: Never summarize a failed git transfer as ok or up to date (#362)
+- rewrite: Block -n only when it is a real git commit option (#363)
+- rewrite: Never edit a heredoc body when adding the agent label (#370)
+- output: Keep permissions, dates, indentation and webpack warnings (#373)
+- classifier: Give scripts, curl, go and sqlite3 their own format flags (#375)
+- rewrite: Leave Claude Code searches and background commands unwrapped (#374)
+- parsers: Keep the line that says why it failed (#378)
+- rewrite: Find a skipped git hook anywhere in the command (#379)
+- init: Install the Claude Code hook where Claude Code reads it (#380)
+- parsers: Stop dropping build errors, advisories and trees (#382)
+- exec: End when the command ends (#383)
+- rewrite: Apply Claude's file and folder rules before approving (#381)
 
 ### Documentation
 
-- Record the thorough-and-bold test (#266)
-- Document exit 2 on partial runs and what search and replace skip (#278)
+- Add ARCHITECTURE.md and CONVENTIONS.md (#365)
+- Technical review report 2026-12-29 (#369)
+- roadmap: Backlog entries from the 25 Dec audit (#358)
 
-### Testing
-... (823 lines, hidden sections: [0.10.2] - 2026-11-06 · [0.10.1] - 2026-11-06 · [0.10.0] - 2026-11-06 · [0.9.2] - 2026-11-05 · [0.9.1] - 2026-11-05 · [0.9.0] - 2026-11-05 · [0.8.10] - 2026-10-22 · [0.8.9] - 2026-10-19)
+### CI / Build
+
+- Pin the Rust version, action SHAs and job limits; add cargo audit (#372)
+
+### Dependencies
+
+- deps: Update Cargo.lock to clear RustSec advisories (#360)
+- deps: Bump toml_edit (#376)
+... (995 lines, hidden sections: [0.12.2] - 2026-12-16 · [0.12.1] - 2026-12-08 · [0.12.0] - 2026-12-08 · [0.11.0] - 2026-12-08 · [0.10.6] - 2026-11-30 · [0.10.5] - 2026-11-29 · [0.10.4] - 2026-11-29 · [0.10.3] - 2026-11-07)
 
 ## CLAUDE.md
 
@@ -408,7 +436,7 @@ cargo test
 All three checks must pass before submitting a PR:
 
 cargo fmt -- --check           # formatting
-cargo clippy -- -D warnings    # no warnings allowed
+cargo clippy --all-targets -- -D warnings    # no warnings allowed
 cargo test                     # 2,186+ tests, 0 failures
 
 The repo ships a pre-push hook that runs these automatically. Activate it once after cloning:
@@ -439,7 +467,7 @@ git config core.hooksPath .githooks
 **Cargo.toml**
 [package]
 name = "trs-cli"
-version = "0.10.3"
+version = "0.13.0"
 edition = "2021"
 description = "Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands"
 license = "MIT"
@@ -456,15 +484,19 @@ path = "src/main.rs"
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
 grep = "0.4"
 ignore = "0.4"
 regex = "1"
-htmd = "0.5"
+htmd = "0.8"
 ureq = { version = "3", features = ["rustls-webpki-roots"] }
 toml = "1.1"
 time = { version = "0.3", features = ["local-offset"] }
 tempfile = "3"
+toml_edit = { version = "0.25.21", default-features = false, features = ["parse", "display"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [profile.release]
 strip = true
@@ -509,7 +541,7 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 
 Prefija cualquier comando con `trs` (o deja que `trs init` lo conecte a tu herramienta de IA). El binario ejecuta tu comando, parsea la salida, y emite una versión compacta pensada para humanos y LLMs.
 
-... (242 lines, hidden sections: 1.4 KB → 336 B (76% reducción) · 164 KB → 127 B (99% reducción) · 55 KB → 5.5 KB (90% reducción) · Instalación · macOS / Linux · npm (todas las plataformas) · Windows (PowerShell) · Inicio rápido)
+... (240 lines, hidden sections: 1.4 KB → 336 B (76% reducción) · 164 KB → 127 B (99% reducción) · 55 KB → 5.5 KB (90% reducción) · Instalación · macOS / Linux · npm (todas las plataformas) · Windows (PowerShell) · Inicio rápido)
 
 ## SECURITY.md
 
@@ -556,6 +588,13 @@ remotes:
     configs:
       - hooks/lefthook-base.yml
 
+**rust-toolchain.toml**
+# Pinned so a new clippy lint cannot turn an unrelated PR red. Bump on purpose.
+[toolchain]
+channel = "1.101.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
+
 ## .cargo/
 
 **config.toml**
@@ -587,7 +626,7 @@ trs git status
 trs cargo test
 trs pnpm test
 
-... (79 lines, hidden sections: Output saver: keep replies cheap · Code authoring · Keeping this file lean)
+... (77 lines, hidden sections: Output saver: keep replies cheap · Code authoring · Keeping this file lean)
 
 ## .githooks/
 
@@ -619,9 +658,9 @@ exit 0
 
 set -e
 
-echo "  [pre-push] cargo fmt -- --check"
-cargo fmt -- --check
-... (16 lines)
+# A linked worktree exports GIT_DIR to hooks; tests that build temp repos
+# would then commit into this one and set core.bare in its config.
+... (20 lines)
 
 ## .github/
 
@@ -646,7 +685,7 @@ updates:
       interval: weekly
     groups:
       cargo-minor:
-... (13 lines)
+... (17 lines)
 
 ## .github/ISSUE_TEMPLATE/
 
@@ -681,6 +720,17 @@ body:
 
 ## .github/workflows/
 
+**audit.yml**
+name: Audit
+
+# Known vulnerabilities in Cargo.lock: weekly, because advisories appear
+# without a commit, and on any PR that changes dependencies.
+on:
+  schedule:
+    - cron: '0 13 * * 1'
+  pull_request:
+... (21 lines)
+
 **ci.yml**
 name: CI
 
@@ -705,7 +755,53 @@ permissions:
 
 ## docs/
 
+**ARCHITECTURE.md**
+# Architecture
+
+How trs works from `main` to the bytes it prints. This is the map of
+responsibilities and the reasons behind them. It does not list files: the tree
+drifts, so generate it with `trs ingest --print` (or read
+[`development/codebase-digest.md`](development/codebase-digest.md)). Code
+style rules live in [`CONVENTIONS.md`](CONVENTIONS.md).
+
+trs is one Rust binary with no runtime dependencies. It sits in two places:
+
+- Output side (`trs <cmd>`): runs a command, shrinks what it printed.
+- Input side (`trs rewrite`): a hook that puts `trs` in front of the
+  commands an AI agent is about to run, so the output side fires on its own.
+
+## End to end
+
+agent tool call            hook (trs rewrite)          trs <cmd>
+"git status" ───────────▶ gate + guard + wrap ──────▶ spawn child, capture
+                                                       │
+agent sees ◀── tee pointer ◀── 3-tier pick ◀── parser ◀┘
+... (221 lines, hidden sections: Entry point and CLI · Input side: the rewrite hook · Output side: classifier and execution · Parsers · Recovering what was cut · Tracker, history and redaction · Config · Subsystems around the core)
+
 **CNAME**: usetrs.dev
+**CONVENTIONS.md**
+# Conventions
+
+The rules a change to trs is held to. The long form, with the parser
+walkthrough, is [`CONTRIBUTING.md`](../CONTRIBUTING.md); agent-specific
+guidance is in [`AGENTS.md`](../AGENTS.md); the machine-readable gate
+commands are in the `ship config` block of [`CLAUDE.md`](../CLAUDE.md).
+How the pieces fit together is in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+## Gates
+
+Run before every push. CI runs the same on ubuntu, macOS and Windows, and
+the tracked `.githooks/pre-push` mirrors it.
+
+cargo fmt -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test --no-fail-fast
+
+- Zero warnings. `cargo fmt` before committing, no exceptions.
+- `--no-fail-fast` so one failing suite does not hide the others.
+- Activate the hooks once: `git config core.hooksPath .githooks`.
+... (131 lines, hidden sections: File size and the modular split · Tests · Error handling and exit codes · Writing · Commits and PRs · Naming)
+
 **_config.yml**
 # The digest quotes source code, and `{{` in it stops the whole Pages build.
 exclude:
@@ -738,7 +834,30 @@ Allow: /
 
 Sitemap: https://usetrs.dev/sitemap.xml
 
-LLMs: https://usetrs.dev/llms.txt
+## docs/brand/
+
+**README.md**
+# trs brand
+
+Reference for anyone making trs materials: logo, color, type, terminal cards, and copy. Dark is the primary theme. The values below are taken from the logo files, from [`docs/index.html`](../index.html) (usetrs.dev), and from the approved gallery cards in [`assets/examples/`](assets/examples/). Nothing here is a new palette.
+
+## What trs is
+
+One line, the wording already on the README and on usetrs.dev:
+
+> trs: Token-Reducing Shell · terminal compression for AI agents
+
+That is the README line. The site title is `trs (Token-Reducing Shell): Terminal compression for AI agents`.
+
+Tagline for materials:
+
+> Before the agent reads the log, trs shortens it
+
+That line is the headline on the approved gallery cards. The live hero on usetrs.dev is still the shorter `Terminal compression for AI agents.` This manual records the tagline. It does not change the site.
+
+Write the name in lowercase: `trs`. The expansion is Token-Reducing Shell.
+
+... (41 lines)
 
 ## docs/commands/
 
@@ -811,9 +930,9 @@ matrix below. Six distinct target paths across three mechanisms:
 |---|---|---|
 | Claude Code | standalone file + `@import` | `~/.claude/trs-output-saver.md` + line in `~/.claude/CLAUDE.md` |
 | Gemini CLI | standalone file + `@import` | `~/.gemini/trs-output-saver.md` + line in `~/.gemini/GEMINI.md` |
-| Cursor | local plugin, always-apply rule | `~/.cursor/plugins/local/trs/` |
+| Grok Build app (ex-Cursor) | local plugin, always-apply rule | `~/.cursor/plugins/local/trs/` |
 | Codex | inline with sentinels | `~/.codex/AGENTS.md` |
-... (559 lines, hidden sections: Integration types · Wire-format dispatch (hook agents) · Agent attribution (`TRS_AGENT`) · Per-agent reference · Permissions per agent · Test prompts · Debugging a broken integration · 1. Create a logging wrapper)
+... (670 lines, hidden sections: Integration types · Wire-format dispatch (hook agents) · Agent attribution (`TRS_AGENT`) · Per-agent reference · Permissions per agent · Test prompts · Debugging a broken integration · 1. Create a logging wrapper)
 
 **antigravity-hooks-research.md**
 # Antigravity hooks: research notes
@@ -838,6 +957,52 @@ trs v0.6.4 wrongly aliased both Antigravity variants to the Gemini CLI
 hook harness (`BeforeTool` entry in `~/.gemini/settings.json`). agy
 ... (165 lines, hidden sections: Investigation summary · What unblocks re-enabling the integration · What still works in v0.6.6 · Why we didn't just leave v0.6.5 installed · Reproducing · Plant a side-channel probe in agy's hooks.json · Restart agy fresh, ask it to "ejecuta ls en bash y muéstrame la salida" · Then check:)
 
+**block-wording-test.md**
+# Output-saver block wording test
+
+Pre-registered 2026-12-16, before any run. Results go at the end without
+changing anything above them.
+
+## Question
+
+Does a reworded output-saver block do better than the shipped one? The rewording
+asks for simplicity, carries the "check that it exists" rule that was the only
+arm to reach 32/32 correct in [verify-answer-test.md](verify-answer-test.md),
+says the brevity rule is about the reply to the person, and stops the code
+section from reading as if it also governed replies.
+
+## Arms
+
+The whole block (both sections) is the project `CLAUDE.md`. Only the lines
+below differ; the comment rules and the closing line are identical.
+
+current (shipped):
+
+... (90 lines, hidden sections: Output saver: keep replies cheap · Code authoring · Output saver: keep replies cheap · Code authoring · Setup · Measures · Decision rules · Results (2026-12-16))
+
+**context-cost-research.md**
+# Where agent tokens go, and what trs could still cut
+
+First written 2026-12-08, measured again 2026-12-30. Data: one developer's
+Claude Code transcripts (`~/.claude/projects`, subagents included), mostly
+Opus. Only ratios are published here; run `scripts/context-cost.py` on your own
+transcripts before deciding.
+
+Corrected on 2026-12-30. The first version said 18.7% of outputs repeated
+an earlier one byte for byte. That was a counting error: a resumed session
+writes its history into the file again, and the script counted each copy as a
+repeat. Counted once, repeats are 0.01%, in line with the 0.04% that
+[the benchmarks](benchmarks/README.md#rereads-measured-not-built) already had.
+Output tokens were also undercounted, because only the first of the lines that
+make up a reply was read.
+
+## 1. The bill
+
+Last 30 days, 101,637 requests, prices relative to one uncached input token:
+
+| Part | Price | Share of cost |
+... (125 lines, hidden sections: 2. What the money carries · 3. What to do with it · 4. Considered and not recommended · 5. Habits, outside trs · How the numbers were produced)
+
 **output-cost-findings.md**
 # What actually moves agent cost: findings from the output-saver tests
 
@@ -855,11 +1020,80 @@ public claims live in [the output-saver doc](../features/output-saver.md#measuri
 - Output is a small part of the bill. Turns and context size are the lever.
 - The model already reads the code. Telling it to verify changed nothing we
   could measure.
-- So the block is now 698 bytes: the one line, "never invent", the comment rule.
+- So the block is now 678 bytes: three reply sentences and the comment rule.
+  "Never invent" was removed 2026-12-16 after its own test
+  ([reply-rules-test.md](reply-rules-test.md)); the same day "Answer
+  concisely." became "Keep things simple. Before you name a file path,
+... (131 lines, hidden sections: Where the money goes · The tests · What we don't know · How to run the next test · Where to go next)
 
-## Where the money goes
+**reply-rules-test.md**
+# Reply rules test: "never invent" and answer-first
 
-... (124 lines, hidden sections: The tests · What we don't know · How to run the next test · Where to go next)
+Pre-registered 2026-12-16, before any run. Results go at the end of this file
+without changing anything above them.
+
+## Question
+
+The output-saver block (`src/output_saver.rs`) carries two reply rules beyond
+"Answer concisely.":
+
+- invent: "Never invent file paths, function names, or API fields. If
+  unknown, say "UNKNOWN" or return null." It has never been measured.
+- shape (proposed): "Lead with the answer or the next action. When there is
+  more than one step, number them." The aim is a reply a person can act on,
+  not fewer tokens.
+
+A public style skill reported that a rule demanding "cause, then fix" for
+errors made the model state causes the prompt did not support. That is the
+failure the invent rule exists for, so the test leans on cases where the cause
+is not given.
+... (103 lines, hidden sections: Arms · Cases · Measures · Decision rules · Results (2026-12-16))
+
+**review-2026-12-29.md**
+# Revisión técnica de trs, 29 de diciembre de 2026
+
+Repo: [dPeluChe/trs](https://github.com/dPeluChe/trs) (CLI en Rust), versión 0.12.2, `main` en `b9c0af8`.
+
+> Seguimiento, mismo día. Este reporte describe `main` antes de los arreglos y no se actualiza. Los PRs #359 a #365 ya tienen merge; #372, #373 y #374 atienden los issues #367 y #368. Lo que queda abierto está en [`TASK_TODO.md`](../roadmap/TASK_TODO.md).
+
+## 1. Resumen
+
+Alcance. Todo el repo: 263 archivos `.rs` (~64k líneas), workflows de CI y release, `docs/install.sh`, dependencias y documentación. Solo cambios de docs en este documento; los arreglos viven en PRs aparte.
+
+Método.
+
+- Build, formato, clippy, tests y `cargo audit` locales en Linux.
+- Lectura de código en las rutas críticas: tee, clasificador, reescritura del hook, tracker y workflows.
+- Reproducción de cada hallazgo con comandos reales antes de reportarlo.
+- Se verificaron las referencias `archivo:línea` contra el código.
+
+Estado general. El proyecto está sano: muchos tests, CI en tres sistemas operativos, historial con redacción y permisos 0600, y releases con `SHA256SUMS`. Hay dos problemas P0: el Lint de CI está roto en `main` y existe un pánico en `tee` con salida grande no ASCII. También hay cinco hallazgos P1 (dependencias vulnerables, resúmenes incorrectos de `git push/pull`, flags que trs quita al hijo, secretos sin redactar en `log_bypass` y un bloqueo falso de `--no-verify`). El resto es deuda menor y mejoras de CI.
+
+Cada PR abierto en este review está sin mergear y a la espera de revisión humana.
+... (171 lines, hidden sections: 2. Resultados de checks locales · 3. Hallazgos priorizados · 4. PRs abiertos en este review · 5. Issues abiertos · 6. Candidatos para dPeluChe/repokit · 7. Qué falta probar)
+
+**verify-answer-test.md**
+# Verify-before-answering test
+
+Pre-registered 2026-12-16, before any run. Results go at the end without
+changing anything above them.
+
+## Question
+
+Does asking the agent to check its answer before sending it cut invented
+paths, names and URLs, compared with "Answer concisely." alone? The previous
+test ([reply-rules-test.md](reply-rules-test.md)) could not tell: without tools
+the model had nothing to check, and no arm invented anything. This one gives it
+a small repo and read-only tools, and asks questions where the README is stale
+or the thing asked for does not exist.
+
+## Arms
+
+Each arm is the project `CLAUDE.md` of an isolated `claude -p` run in a fresh
+copy of the fixture repo (`--setting-sources project`, `--tools Read,Grep,Glob`,
+no session persistence):
+
+... (99 lines, hidden sections: Cases · Measures · Decision rules · Hardening (pilot, before the run) · Results (2026-12-16))
 
 ## docs/development/benchmarks/
 
@@ -933,6 +1167,7 @@ BOLD='\033[1m'
 NC='\033[0m'
 ... (45 lines)
 
+**block_wording_ab.py**: def summarize(rows) | def main()
 **chain-rewrite.sh**
 GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
@@ -974,6 +1209,15 @@ TRS_BIN="$REPO_ROOT/target/release/trs"
   def median(values)
   def main()
 
+**reply_rules_ab.py**
+  def claude(cmd, stdin=None, cwd=None)
+  def respond(prompt, arm_text, budget)
+  def judge(prompt, replies, budget)
+  def dry_respond(prompt, arm_text, _)
+  def dry_judge(_, replies, __)
+  def summarize(rows)
+  def main()
+
 **transcript_output.py**
   def default_since()
   def messages(projects_dir)
@@ -996,6 +1240,13 @@ TRS_BIN="$REPO_ROOT/target/release/trs"
   def present(kind, a, text, flat)
   def kept(found, text)
   def naive_tail(raw, budget)
+  def main()
+
+**verify_answer_ab.py**
+  def invented(reply)
+  def run(prompt, arm_text, budget)
+  def dry(prompt, arm_text, _)
+  def summarize(rows)
   def main()
 
 ## docs/development/benchmarks/compare/
@@ -1059,8 +1310,33 @@ C=${TRS_BENCH_DIR:-$HOME/.cache/trs-bench}
 mkdir -p "$C"
 echo "clones: $R"; echo "cache:  $C"
 
-command -v rtk >/dev/null || echo "rtk not on PATH: brew install rtk (skipped otherwise)"
-... (26 lines)
+echo "== rtk (Homebrew's lags behind the clone)"
+... (28 lines)
+
+## docs/development/incidents/
+
+**2026-11-29-rewrite-rm-rf.md**
+# 2026-11-29: the rewrite hook turned a cleanup into `rm -rf /*`
+
+Status: fixed in 0.10.5 (#315); the whole class closed in #317.
+Impact: every user-owned app in `/Applications` deleted on the
+maintainer's Mac. Home folder, `~/Library`, `/Library` and system files were
+not reached.
+
+## What happened
+
+An agent session, with the trs hook installed (0.10.4), ran:
+
+S=<scratchpad dir> && du -sh $S && rm -rf $S/*
+
+The hook rewrote it to:
+
+S=<scratchpad dir> trs && TRS_AGENT=claude trs du -sh $S && TRS_AGENT=claude trs rm -rf $S/*
+
+`split_env_prefix` ran before the `&&` chain split and took the bare
+assignment `S=...` as an env prefix of the next word. That word was `trs`
+itself, so `S` went into trs's environment and the shell never set it. `$S`
+... (87 lines, hidden sections: The class, not the case · What prevents it now · Known limits · Lessons)
 
 ## docs/features/
 
@@ -1108,7 +1384,7 @@ Later keys win. Unrecognized keys are ignored with a warning on
 
 History, saved raw outputs (`tee/`), ingest digests and the per-user
 `config.toml` live in `~/.trs`. Set `TRS_HOME` to use another directory.
-... (160 lines, hidden sections: Tunable limits · Real exit status for piped checks · Hook-time wrappers · Bypassing trs for a single command · Inspecting the active config · When to skip the config file · See also)
+... (166 lines, hidden sections: Tunable limits · Real exit status for piped checks · Hook-time wrappers · Bypassing trs for a single command · Inspecting the active config · When to skip the config file · See also)
 
 **diff.md**
 # `trs diff`: audit what compression drops
@@ -1136,7 +1412,7 @@ compact:      135 B  ~34 tok   (70% smaller, 78 tok saved)
 **doctor.md**
 # `trs doctor`: installation health check
 
-`trs doctor` runs 10 checks that cover every surface where a trs
+`trs doctor` runs a set of checks that cover every surface where a trs
 install can go wrong: the binary, the PATH, dependencies, the config
 dir, the history file, the hook pipeline, agent integrations, and
 agent-doc budgets. Use it after a fresh install, when an agent hook
@@ -1146,15 +1422,15 @@ suddenly stops firing, or when debugging CI.
 
 trs doctor          # human-readable report
 trs doctor --json   # machine-readable; exits non-zero on any Fail
+trs doctor --context            # MCP servers and skills you never use, and long pauses
+trs doctor --context --days 30  # look further back (default 14)
 
 ## What each check does
 
 | Check | What it verifies |
 |---|---|
 | `trs binary` | Reports version + binary path (never fails, always informational). |
-| `trs in PATH` | `which -a trs` / `where trs`. Warns if multiple binaries exist so a shadowed install doesn't silently win. |
-| `git available` | `git --version`. Required, several parsers assume git is present. |
-... (120 lines, hidden sections: Reading the report · JSON mode · Typical fixes · See also)
+... (161 lines, hidden sections: Reading the report · What Claude Code carries: `--context` · JSON mode · Typical fixes · See also)
 
 **formats.md**
 # Output formats
@@ -1200,7 +1476,7 @@ trs ingest --print              # emit content to stdout instead of path
 trs ingest --agent              # agent format ⇒ implicit --print (content to stdout)
 trs ingest --warn-at 40k        # stderr warning if digest exceeds N tokens
 trs ingest --list               # list saved digests + HEAD sha + stale markers
-... (225 lines, hidden sections: What the digest contains · <project name> · Structure · Dependencies · Architecture (module roles) · Files (highlights) · Files (signatures) · Budget-aware truncation)
+... (227 lines, hidden sections: What the digest contains · <project name> · Structure · Dependencies · Architecture (module roles) · Files (highlights) · Files (signatures) · Budget-aware truncation)
 
 **init.md**
 # `trs init`: install hooks for AI agents
@@ -1223,7 +1499,7 @@ trs init <agent> --replace           # migrate cleanly from another compressor
 
 | Agent | Type | Target |
 |---|---|---|
-... (243 lines, hidden sections: Preview with `--dry-run` · Collision handling · Refreshing hooks · `--global` vs project-local · Bypassing the hook for one command · Agent attribution (`TRS_AGENT`) · Uninstalling · See also)
+... (281 lines, hidden sections: Preview with `--dry-run` · Collision handling · Refreshing hooks · `--global` vs project-local · Bypassing the hook for one command · Agent attribution (`TRS_AGENT`) · Repeated output (Claude Code) · Uninstalling)
 
 **output-saver.md**
 # `trs output-saver`: reduce tokens on the agent's replies
@@ -1232,9 +1508,10 @@ trs init <agent> --replace           # migrate cleanly from another compressor
 agents see, the output of the shell commands they run.
 
 `trs output-saver` installs a short rules block into each supported
-agent's global config: answer concisely, never invent paths or API
-fields, keep code comments short. It is deliberately small: in
-pre-registered tests no longer block beat the line "Answer concisely."
+agent's global config: keep replies simple and concise, check a path or URL
+exists before naming it, keep code comments short. It is deliberately small:
+each reply rule passed a pre-registered test, and the comment rule, never
+measured, covers what they don't
 ([findings](../development/output-cost-findings.md)).
 
 ## Quick reference
@@ -1245,8 +1522,7 @@ trs output-saver <agent> --install  # scope to one
 trs output-saver --verify        # per-agent: block matches current canonical?
 trs output-saver --refresh       # re-write the block where it's already present
 trs output-saver --remove        # clean uninstall
-trs output-saver --print         # dump the block to stdout (pipe-friendly)
-... (296 lines, hidden sections: What the block says · Why it is this short · Coverage matrix · How the install is idempotent · Output saver: keep replies cheap · Check-first semantics · `--refresh`: pick up template changes without adding new installs · `--remove` behavior)
+... (300 lines, hidden sections: What the block says · Why it is this short · Coverage matrix · How the install is idempotent · Output saver: keep replies cheap · Check-first semantics · `--refresh`: pick up template changes without adding new installs · `--remove` behavior)
 
 **stats.md**
 # `trs stats`: token savings dashboard
@@ -1269,7 +1545,7 @@ the most recent run). Same ordering in `--json` mode.
 trs stats              # summary dashboard (top 15 commands)
 trs stats --history    # per-command log (most recent 20)
 trs stats -n 30        # override row cap (top 30 in summary, last 30 in --history)
-... (345 lines, hidden sections: Time windows · Summary (default) · History view · `--by-agent`: attribution breakdown · `--by-command`: command family breakdown · `--coverage`: parser-gap analysis · JSON mode · What gets tracked)
+... (370 lines, hidden sections: Time windows · Summary (default) · History view · `--by-agent`: attribution breakdown · `--by-command`: command family breakdown · `--coverage`: parser-gap analysis · JSON mode · What gets tracked)
 
 **uninstall.md**
 # `trs uninstall`: remove trs from agent configs
@@ -1307,7 +1583,7 @@ Added in v0.5.8.
 
 trs upgrade                # detect + confirm + binary + refresh configs
 trs upgrade -y             # skip confirmation (useful for scripts / cron)
-trs upgrade --check        # dry-run: show detection + planned commands
+trs upgrade --check        # dry-run: latest release, detection, planned commands
 trs upgrade --binary-only  # upgrade only the binary, skip config refresh
 
 ## What gets upgraded
@@ -1315,32 +1591,32 @@ trs upgrade --binary-only  # upgrade only the binary, skip config refresh
 By default `trs upgrade` runs three steps in order:
 
 1. Binary: the shell install command for your detected channel
-... (147 lines, hidden sections: Detection logic · Why detection is path-based · Confirmation prompt · Roadmap · What happens after a successful upgrade · Interaction with hooks · See also)
+... (162 lines, hidden sections: Detection logic · Why detection is path-based · Confirmation prompt · New version notice · Roadmap · What happens after a successful upgrade · Interaction with hooks · See also)
 
 ## docs/roadmap/
 
 **TASK_TODO.md**
 # trs: Roadmap
 
-Binary: `trs` | Language: Rust | Status: Active development
+Binary: `trs` | Language: Rust | Version: 0.13.0 | Next: 1.0
 
----
+Only open work lives here. What was finished or turned down, with the reason, is in
+[`completed/`](./completed/): look there before you propose something again.
 
-## Phase 1: Release & Distribution
+## Before 1.0
 
-- [x] Create first GitHub Release, v0.1.0 shipped
-- [x] npm publish (`@dpeluche/trs`)
-- [x] Rewrite hook: detect `cd X && git Y` chains, done in v0.5.5
-- [x] Pipe/redirect first-segment rewrite, shipped in v0.5.6
-- [ ] Homebrew tap (low priority, npm + curl|sh covers 99% of users)
-- [-] Publish to crates.io: not building it. The installer, npm and release binaries cover every platform, and another channel is more to maintain.
-- [ ] Shell completions (bash, zsh, fish)
-- [x] Copilot hook, see Phase 3 "VSCode ecosystem"
-- [ ] `trs self-update` command, re-download latest binary from GitHub Releases
-
----
-
-... (656 lines, hidden sections: Phase 2: New Parsers · Phase 2.5: Ideas from competitor analysis · Phase 2.9: Sweep of the learn repos, 2026-11-03 · Exegol (our agent desktop app, github.com/dPeluChe/exegol) · Phase 3: Agent integration follow-ups · Documentation drift (carry-over from v0.5.9) · Phase 2.6: Internal architecture (May 2026 feedback) · Phase 3.5: Codex integration (mostly shipped, re-checked 2026-08-29))
+- [ ] Total cost with and without trs. The same tasks with the rewrite on and off: input, output, turns, cost and
+      correct answers. trs cuts what goes in; one report elsewhere saw the model write 50% more after it. Write down the
+      tasks and the pass mark first, then run. Start from `docs/development/benchmarks/transcript_output.py`.
+- [ ] Replay real commands (Claude Code transcripts, `~/.trs` history) through `trs rewrite`: list what the lock
+      rejects, and wrapped programs that are not on `PATH` (shell functions, aliases).
+- [ ] Say which agents are checked live. Written and tested on files only: Hermes, OpenClaw, Mistral Vibe, Trae,
+      Kiro, Devin CLI (`updatedInput`), the Cursor output-saver plugin. Try each one, or say so in
+      `docs/support/agents.md`. For Hermes, check first that a change made in place to `args` has any effect.
+- [ ] Agree on what 1.0 promises to keep: subcommands, `--json` shapes, the config file, the history format.
+- [ ] Keep wrapping plain reads in Claude Code? `cat`, `sed`, `awk` and `head` are wrapped only for the repeat
+      marker, which saves about 0.01% of shell output. Needs the owner's decision.
+... (60 lines, hidden sections: Waiting for something we do not have · Small, any time · Measure first, build only if it pays · After 1.0, with a real case behind it)
 
 ## docs/roadmap/completed/
 
@@ -1436,6 +1712,29 @@ un sentido y ocultaba parsers reales en el otro.
 - Se agregaron dos reglas al bloque que `output-saver` instala en cada
 ... (346 lines, hidden sections: Decisions · Files Changed · 2026-08-28: pase de calidad previo al release · Context · Completed · Decisions · 2026-08-28: cerrar los hallazgos que habian quedado diferidos · Context)
 
+**2612.md**
+# Diciembre 2026: trs development log
+
+---
+
+# 2026-12-30: 0.13.0, costo real del contexto y limpieza del roadmap
+
+## Context
+
+`docs/roadmap/TASK_TODO.md` tenía 928 líneas y 76 tareas abiertas, muchas ya hechas, repetidas o descartadas sin
+decirlo. La medición que ordenaba el trabajo ("18.7% de la salida se repite") estaba mal contada.
+
+## Completed
+
+- Corregido el dato: contaba copias del historial que Claude Code guarda al reanudar una sesión. El valor real es
+  0.01% ([context-cost-research.md](../../development/context-cost-research.md), `scripts/context-cost.py`) (#385).
+- `trs doctor --context`: servidores MCP y skills que se cargan y no se usan, y el costo de las pausas largas (#386).
+- Fallos pequeños de la revisión de 0.13.0 (#387): `bash -c` compuesto, `sed -e` en Claude Code, aviso de Codex sin
+  hook, `--stats`, tabuladores, la ruta de más en el pie de error, y un comando de desinstalar que no existía.
+- Una prueba comprueba que exista cada opción de trs que se imprime o se documenta.
+- El roadmap queda solo con lo abierto; lo cerrado pasa a este archivo.
+... (627 lines, hidden sections: Decisions · Archivo del roadmap)
+
 **README.md**
 # TASK_COMPLETED: changelog de trabajo
 
@@ -1473,7 +1772,7 @@ install scope.
 |---|---|---|---|---|---|
 | Claude Code | programmatic hook | ✓ | ✓ (`@import`) | `claude` | global + project |
 | Gemini CLI | programmatic hook | ✓ | ✓ (`@import`) | `gemini` | global + project |
-| Cursor | programmatic hook | ✓ | ✓ (local plugin) | `cursor` | global + project |
+| Grok Build app (formerly Cursor) | programmatic hook | ✓ | ✓ (local plugin) | `cursor` | global + project |
 | OpenCode | plugin template | ✓ | ✓ (inline block) | `opencode` | global |
 | Kilo Code | plugin template | ✓ | ✓ (inline block) | `kilo` | global |
 | Pi Coding Agent | programmatic hook (extension) | ✓ | — | `pi` | global + project |
@@ -1505,7 +1804,7 @@ Every command supported by trs falls into one of four levels.
    are content. A 300+ char line with
    almost no spaces (minified code, base64, a data URI) keeps its head
    and tail around `…[minified, 4184 chars]…`, and the full output is
-... (336 lines, hidden sections: Commands with dedicated parsers · Built-in trs tools (not wrappers) · Dispatch mechanisms · Generic compression (the fallback))
+... (340 lines, hidden sections: Commands with dedicated parsers · Built-in trs tools (not wrappers) · Dispatch mechanisms · Generic compression (the fallback))
 
 **install.md**
 # Installing trs
@@ -1528,7 +1827,7 @@ detect arch, download the right prebuilt binary, place it in
 `~/.local/bin/` (or `$USERPROFILE\.local\bin\` on Windows), and add
 that dir to PATH automatically if it isn't already.
 
-... (138 lines, hidden sections: Platform support · Prebuilt binaries: manual install · Pinning a specific version · Custom install directory · Upgrading · Shadowed installs (multi-channel) · Uninstall · Troubleshooting)
+... (144 lines, hidden sections: Platform support · Prebuilt binaries: manual install · Pinning a specific version · Custom install directory · Upgrading · Shadowed installs (multi-channel) · Uninstall · Troubleshooting)
 
 **other-token-savers.md**
 # Other token-saving tools
@@ -1551,7 +1850,7 @@ update it as new tools appear.
   Claude Code plugin, not a global package. Hook integration focused on
   Claude Code.
 - token-saver: early-stage shell wrapper, smaller scope than
-... (61 lines, hidden sections: How trs positions itself · Installing alongside another tool)
+... (77 lines, hidden sections: Other approaches we track · How trs positions itself · Installing alongside another tool)
 
 **safety.md**
 # Safety guarantees
@@ -1565,16 +1864,16 @@ that from happening.
 
 - `--no-verify` blocked on `git commit` / `git push`. Pre-commit
   and pre-push hooks are there for a reason, agents that default to
-  bypassing them can ship broken code. trs refuses the bypass; users
+  bypassing them can ship broken code. trs refuses the bypass anywhere
+  in the command (after a newline or `;`, in `$(...)`, before a pipe,
+  with `git -C dir`, and for `git commit -n`); users
   who explicitly want it can still invoke git directly (`TRS_SKIP=1`).
 - `--json` / `--porcelain` passthrough. When the wrapped tool
   already has a structured mode, trs doesn't re-parse its output, 
   the structured form passes through untouched.
 - Exit codes always propagated. If the wrapped command exits 1,
   trs exits 1. Scripts and CI relying on exit codes keep working.
-- A partial run never reads as complete. `search`, `replace`,
-  `find` and `ingest` name what they could not read and exit 2, as
-... (85 lines, hidden sections: Parser safety · Failure recovery · Permissions · Install-time safety · See also)
+... (92 lines, hidden sections: Parser safety · Failure recovery · Permissions · Install-time safety · See also)
 
 ## memory/
 
@@ -1637,8 +1936,7 @@ Do NOT do the switch before v0.5.10 ships — the hook would pin to the older in
 **README.md**
 # trs: Token-Reducing Shell
 
-Transform noisy terminal output into compact, structured signal.
-A CLI toolkit for developers, automation pipelines, and AI agents.
+Token-reducing shell for AI agents: compact output from the terminal commands they run.
 
 Up to 60% fewer tokens on real agent commands. What it leaves out, it says where to find.
 
@@ -1655,6 +1953,7 @@ trs git log --oneline -20
 
 # Test runners
 trs cargo test / go test / pytest / jest / vitest / npm test
+
 ... (41 lines)
 
 **package.json**: name: @dpeluche/trs | version: 0.6.18
@@ -1714,6 +2013,14 @@ Platform binary package for trs (win32-x64). Install via: npm install -g @dpeluc
 **package.json**: name: @dpeluche/trs-cli-win32-x64 | version: 0.6.18
 ## scripts/
 
+**context-cost.py**
+  def ts(s)
+  def text_of(content)
+  def cmd_key(inp)
+  def events(path)
+  def cause(first, is_sub, compacted, model_changed, gap)
+  def main(days)
+
 **docker-smoke.sh**
 BINARY="$PROJECT_DIR/target/x86_64-unknown-linux-gnu/release/trs"
 DISTROS=(
@@ -1755,6 +2062,22 @@ if [ -n "$1" ]; then
 ... (37 lines)
 
 ## src/
+
+**agent_home.rs**
+  enum Moves
+  pub fn path(home: &Path, rel: &str) -> PathBuf
+  fn resolve(home: &Path, rel: &str, var: impl Fn(&str) -> Option<OsString>) -> PathBuf
+  mod tests
+
+**agent_home_tests.rs**
+  fn p(s: &str) -> PathBuf
+  fn at(rel: &str, env: &[(&str, &str)]) -> PathBuf
+  fn defaults_to_home_without_vars()
+  fn a_dir_var_replaces_the_agent_dir()
+  fn a_home_var_keeps_the_dot_dir()
+  fn pinned_paths_ignore_the_parent_var()
+  fn the_agent_var_wins_over_xdg()
+  fn unusable_values_fall_back_to_home()
 
 **ai_tool.rs**
   pub enum AiTool
@@ -1860,6 +2183,14 @@ if [ -n "$1" ]; then
   fn test_bytes_per_token_constant()
   fn test_reduction_pct_zero_input()
 
+**child_output.rs**
+  struct Stream<R>
+  fn new(pipe: Option<R>) -> Self
+  fn poll_fd(&self) -> libc::pollfd
+  fn drain(&mut self) -> bool
+  fn hand_over(&mut self) -> bool
+  pub fn wait(mut child: Child, ended: impl Fn()) -> std::io::Result<Output>
+
 **classifier.rs**
   pub use crate::command_registry::keep_ratio
   pub fn run_through_trs(cmd: &str, args: &[String]) -> std::io::Result<std::process::Output>
@@ -1868,6 +2199,7 @@ if [ -n "$1" ]; then
   pub use crate::exec::build_command
   pub use crate::classifier_args::preprocess_tail_args
   pub fn classify_command(cmd: &str, args: &[String]) -> Option<ParseCommands>
+  fn flat_list(args: &[String]) -> bool
   mod tests
 
 **classifier_args.rs**
@@ -1875,10 +2207,13 @@ if [ -n "$1" ]; then
   pub fn is_after_tail_subcommand(args: &[String], pos: usize) -> bool
   pub fn strip_git_global_opts(args: &[String]) -> Vec<String>
   pub fn unwrap_shell_c(args: &[String]) -> Option<Vec<String>>
-  fn after_runner_opts(args: &[String]) -> Option<&[String]>
+  fn runner_opts_end<S: AsRef<str>>(args: &[S]) -> Option<usize>
   pub fn unwrap_runner<'a>(cmd: &str, args: &'a [String]) -> Option<&'a [String]>
-  pub fn stderr_owner<'a>(name: &'a str, args: &'a [String]) -> (&'a str, String)
+  pub fn runner_inner_at<S: AsRef<str>>(cmd: &str, args: &[S]) -> Option<usize>
+  pub fn stderr_owner(name: &str, args: &[String]) -> (String, String)
+  fn inner_command(name: &str, args: &[String]) -> (String, Vec<String>)
   pub fn unwrap_timeout(args: &[String]) -> Option<Vec<String>>
+  pub fn timeout_inner_at<S: AsRef<str>>(args: &[S]) -> Option<usize>
   pub fn is_help_request<S: AsRef<str>>(cmd: &str, args: &[S]) -> bool
   pub fn has_structured_output_flag(args: &[String]) -> bool
   pub fn subcommand(cmd: &str, args: &[String]) -> String
@@ -1893,6 +2228,7 @@ if [ -n "$1" ]; then
   fn split(args: &[&str]) -> (Vec<String>, Option<OutputFormat>, bool)
   fn kept(args: &[&str]) -> Vec<String>
   fn a_flag_the_program_defines_goes_to_the_program()
+  fn a_script_or_a_request_receives_its_arguments_untouched()
   fn git_raw_is_gits_for_diff_and_log_even_after_global_options()
   fn a_flag_trs_formats_for_is_still_trs()
   fn commands_trs_has_no_formatter_for_keep_every_flag()
@@ -1901,16 +2237,7 @@ if [ -n "$1" ]; then
   fn structured_output_requests_are_recognized()
   fn the_subcommand_skips_git_global_options()
 
-**classifier_exec.rs**
-  pub use crate::tee_output::save_tee_output
-  fn shown(format: crate::OutputFormat, text: &str) -> std::borrow::Cow<'_, str>
-  pub fn execute_and_parse(cmd: &str, args: &[String], ctx: &CommandContext)
-  pub fn track(
-  fn point_to_raw(
-  fn print_raw_path(
-  pub fn generic_compress(input: &str) -> String
-  fn collapse_whitespace(s: &str) -> String
-
+**classifier_exec.rs**: pub fn execute_and_parse(cmd: &str, args: &[String], ctx: &CommandContext)
 **classifier_tests.rs**
   fn argv(s: &str) -> Vec<String>
   fn ls_files_routes_to_find()
@@ -1922,14 +2249,19 @@ if [ -n "$1" ]; then
   fn runners_reach_the_parser_of_what_they_run()
   fn prettier_is_routed_however_it_is_launched()
   fn a_runner_takes_the_stderr_policy_of_what_it_runs()
+  fn timeout_and_bash_c_take_the_stderr_policy_of_what_they_run()
   fn a_runner_with_nothing_to_route_stays_out()
   fn timeout_unwraps_inner_command()
   fn bash_c_compound_or_quoted_stays_generic()
   fn git_show_blob_form_is_not_a_diff()
+  fn gh_issue_view_routes_to_parser()
 
 **classifier_transfer.rs**
-  pub fn compact_git_transfer(combined: &str, subcmd: &str) -> String
+  pub fn compact_git_transfer(combined: &str, subcmd: &str, failed: bool) -> String
+  fn is_up_to_date(line: &str) -> bool
+  fn failed_transfer(combined: &str) -> String
   mod tests
+  fn compact_git_transfer(input: &str, subcmd: &str) -> String
   fn test_push_normal()
   fn test_push_up_to_date()
   fn test_pull_already_up_to_date()
@@ -1939,6 +2271,11 @@ if [ -n "$1" ]; then
   fn test_push_empty_output()
   fn test_push_remote_progress_stripped()
   fn test_push_remote_error_preserved()
+  fn test_hook_up_to_date_line_is_not_git_up_to_date()
+  fn test_failed_pull_conflict_is_not_ok()
+  fn test_failed_push_keeps_rejected_line()
+  fn test_failed_push_keeps_what_the_hook_printed()
+  fn test_long_failed_push_is_cut_but_keeps_errors_and_tail()
 
 **cli.rs**
 
@@ -2028,15 +2365,36 @@ if [ -n "$1" ]; then
   }
 
 **codex.rs**
-  pub fn parse_version(s: &str) -> Option<(u32, u32, u32)>
-  pub fn detect_version() -> Option<(u32, u32, u32)>
-  pub fn rewrite_hook_supported(version: (u32, u32, u32)) -> bool
-  pub fn rewrite_hook_available() -> bool
+pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
+    crate::agent_home::path(home, ".codex")
+}
+
+**codex_sandbox.rs**
+  fn shown_config() -> String
+  pub fn hint() -> String
+  fn config_file() -> Option<PathBuf>
+  fn read_doc(path: &Path) -> Result<DocumentMut>
+  fn roots(doc: &DocumentMut) -> Option<&Array>
+  fn grants(doc: &DocumentMut, dir: &str) -> bool
+  fn str_key<'a>(doc: &'a DocumentMut, key: &str) -> Option<&'a str>
+  fn write_doc(path: &Path, doc: &DocumentMut) -> Result<()>
+  pub fn allow_trs_dir(
+  pub fn remove_trs_dir(
+  pub fn after_install(dry_run: bool) -> Option<Result<String>>
+  pub fn on_uninstall(dry_run: bool) -> Option<Result<String>>
+  pub fn check() -> Option<Check>
+  fn profile_hint(profile: &str, dir: &str) -> String
   mod tests
-  fn parses_codex_cli_prefix()
-  fn tolerates_prerelease_patch()
-  fn rejects_unparseable()
-  fn gate_reflects_min_version()
+
+**codex_sandbox_tests.rs**
+  fn cfg(h: &tempfile::TempDir, text: Option<&str>) -> PathBuf
+  fn creates_the_file_and_is_idempotent()
+  fn keeps_comments_and_other_settings_and_removes_cleanly()
+  fn remove_drops_the_table_trs_created()
+  fn a_permission_profile_is_never_edited()
+  fn invalid_toml_is_left_untouched()
+  fn dry_run_writes_nothing()
+  fn a_trailing_slash_counts_as_the_same_dir()
 
 **command_registry.rs**
   pub enum Stderr
@@ -2051,11 +2409,7 @@ if [ -n "$1" ]; then
   pub fn spec(cmd: &str) -> Option<&'static CommandSpec>
   pub fn keep_ratio(cmd: &str, subcmd: &str) -> f64
   pub fn combine_stderr(cmd: &str, subcmd: &str) -> bool
-  pub fn is_verbatim_command(cmd: &str) -> bool
-  fn caller_selected_fields(cmd: &str, rest: &str) -> bool
-  fn git_show_blob(cmd: &str, rest: &str) -> bool
-  fn tail_of_a_file(cmd: &str, rest: &str) -> bool
-  pub fn is_verbatim_invocation(cmd: &str, rest: &str) -> bool
+  pub use crate::command_verbatim
   pub fn is_known_binary(cmd: &str) -> bool
   mod tests
 
@@ -2074,20 +2428,42 @@ if [ -n "$1" ]; then
   fn is_known_binary_matches_golden_set_exactly()
   fn no_duplicate_command_names()
   fn verbatim_commands_are_counted_as_known()
+  fn bunx_dispatches_like_npx()
+  fn a_command_run_by_path_gets_its_own_policy()
+
+**command_verbatim.rs**
+  pub fn is_file_read(cmd: &str) -> bool
+  pub fn is_verbatim_command(cmd: &str) -> bool
+  fn caller_selected_fields(cmd: &str, rest: &str) -> bool
+  fn git_show_blob(cmd: &str, rest: &str) -> bool
+  fn tail_of_a_file(cmd: &str, rest: &str) -> bool
+  pub fn is_shell_command_flag(t: &str) -> bool
+  pub fn is_verbatim_invocation(cmd: &str, rest: &str) -> bool
+  fn shell_script(rest: &str) -> Option<&str>
+  mod tests
+
+**command_verbatim_tests.rs**
   fn a_caller_selected_field_list_is_left_alone()
   fn verbatim_gate_sees_through_a_shell_wrapper()
   fn compressible_commands_stay_out_of_the_verbatim_class()
-  fn bunx_dispatches_like_npx()
   fn git_show_of_a_file_is_verbatim()
   fn tail_is_verbatim_unless_it_reads_a_log()
   fn git_log_with_a_chosen_layout_is_verbatim()
-  fn a_command_run_by_path_gets_its_own_policy()
   fn git_diff_and_show_with_a_chosen_layout_are_verbatim()
+  fn only_a_real_dash_c_marks_a_shell_command()
 
 **commands.rs**
   mod commands_parse
   pub use commands_parse::ParseCommands
+  mod commands_args
+  pub use commands_args
   pub enum Commands
+
+**commands_args.rs**
+  pub struct OutputSaverArgs
+  pub struct IngestArgs
+  pub struct CleanArgs
+  pub struct StatsArgs
   pub enum ReadLevel
   pub enum TestRunner
   pub enum ReportKind
@@ -2123,6 +2499,95 @@ if [ -n "$1" ]; then
   fn test_parse_partial_toml()
   fn test_parse_empty_toml()
   fn test_parse_full_toml()
+
+**context_load.rs**
+  pub struct Server
+  pub struct SessionLoad
+  pub fn server_key(name: &str) -> String
+  pub fn server_of(tool: &str) -> Option<&str>
+  pub fn project_folder(cwd: &Path) -> String
+  pub fn newest_session(claude_dir: &Path, cwd: &Path) -> Option<PathBuf>
+
+  struct Lists
+  pub fn read(transcript: &Path) -> Option<SessionLoad>
+
+  impl Lists
+  fn is_empty(&self) -> bool
+  fn apply(&mut self, list: &Value)
+  fn summary() -> SessionLoad
+  fn strings(list: &Value) -> impl Iterator<Item = &str>
+  fn skills(list: &Value) -> Vec<(String, usize)>
+  mod tests
+
+**context_load_tests.rs**
+  fn session(entries: &[Value]) -> tempfile::NamedTempFile
+  fn load(entries: &[Value]) -> SessionLoad
+  fn list(attachment: Value) -> Value
+  fn tools(added: &[&str], removed: &[&str]) -> Value
+  fn compaction() -> Value
+  fn names(load: &SessionLoad) -> Vec<&str>
+  fn a_server_is_one_row_whatever_name_each_list_uses()
+  fn a_compaction_starts_the_lists_again()
+  fn a_session_that_ends_at_a_compaction_keeps_its_last_lists()
+  fn removed_names_leave_and_repeated_ones_count_once()
+  fn full_schemas_count_when_tools_are_not_on_demand()
+  fn a_skill_keeps_every_line_of_its_description()
+  fn text_that_quotes_a_list_is_not_a_list()
+  fn the_folder_name_replaces_every_symbol()
+
+**context_usage.rs**
+  pub struct Usage
+
+  struct Found
+  enum Call
+  struct Line
+  struct Message
+  struct Tokens
+  struct Writes
+  impl Tokens
+  fn cost(&self) -> f64
+  pub fn scan(claude_dir: &Path, since: SystemTime) -> Usage
+  fn transcripts(dir: &Path, since: SystemTime, out: &mut Vec<(PathBuf, u64)>)
+  fn read(path: &Path, cut: i64) -> Found
+  fn calls(line: &[u8], out: &mut HashMap<String, Call>)
+  fn epoch(stamp: &str) -> Option<i64>
+  mod tests
+
+**context_usage_tests.rs**
+  fn request(id: &str, clock: &str, read: u64, write: u64, output: u64) -> Value
+  fn call(id: &str, name: &str, input: Value) -> Value
+  fn usage(files: &[(&str, Vec<Value>)]) -> Usage
+  fn usage_since(files: &[(&str, Vec<Value>)], since: SystemTime) -> Usage
+  fn calls_count_once_when_a_session_copies_its_history()
+  fn a_rebuild_after_an_hour_is_a_long_pause()
+  fn a_compaction_or_a_new_model_is_not_a_pause()
+  fn copied_history_does_not_turn_the_clock_back()
+  fn a_reply_costs_what_its_last_line_says()
+  fn a_stamp_is_read_as_utc()
+
+**cursor_sandbox.rs**
+  fn sandbox_file(home: &Path) -> PathBuf
+  fn target() -> Option<(PathBuf, String)>
+  fn read_object(path: &Path) -> Result<Map<String, Value>>
+  fn is_dir(v: &Value, dir: &str) -> bool
+  fn grants(obj: &Map<String, Value>, dir: &str) -> bool
+  fn write_object(path: &Path, obj: &Map<String, Value>) -> Result<()>
+  pub fn allow_trs_dir(
+  pub fn after_install(dry_run: bool) -> Option<Result<String>>
+  pub fn remove_trs_dir(
+  pub fn on_uninstall(dry_run: bool) -> Option<Result<String>>
+  pub fn check() -> Option<Check>
+  mod tests
+
+**cursor_sandbox_tests.rs**
+  fn read(home: &Path) -> Value
+  fn creates_the_file_when_missing_and_is_idempotent()
+  fn keeps_the_users_paths_and_other_settings()
+  fn remove_deletes_a_file_left_empty()
+  fn invalid_json_is_left_untouched()
+  fn dry_run_writes_nothing()
+  fn a_trailing_slash_counts_as_the_same_dir()
+  fn entries_that_are_not_strings_survive()
 
 **debug_info.rs**
   pub fn run(output: Option<&str>)
@@ -2186,12 +2651,11 @@ if [ -n "$1" ]; then
   mod tests
 
 **doctor_checks.rs**
-  pub fn check_codex_hooks_orphan() -> Check
   pub fn check_devin_cli_hook() -> Check
   pub fn check_output_saver_installed() -> Check
   pub fn check_rules_blocks() -> Check
   pub fn check_agent_docs_health() -> Check
-  fn human_k(n: usize) -> String
+  pub fn human_k(n: usize) -> String
   pub fn check_version() -> Check
   pub fn check_path_accessible() -> Check
   pub fn check_dep(cmd: &str, label: &str, required: bool, hint: &str) -> Check
@@ -2199,8 +2663,34 @@ if [ -n "$1" ]; then
   pub fn check_history_writable() -> Check
   pub fn check_stdin_pipeline() -> Check
 
+**doctor_context.rs**
+  struct Report
+  fn claude_dir() -> Option<PathBuf>
+  pub fn check() -> Option<Check>
+  pub fn run(days: u64, json: bool) -> i32
+  fn skills_typed(claude_json: &Path, since: SystemTime) -> HashSet<String>
+
+  impl Report
+  fn calls(&self, server: &str) -> usize
+  fn unused_skills(&self) -> Vec<&(String, usize)>
+  fn text(&self) -> String
+  fn skills_text(&self) -> String
+  fn json(&self) -> Value
+  fn tokens(load: &SessionLoad) -> usize
+  fn count(n: usize, what: &str) -> String
+  fn human_k(n: usize) -> String
+  mod tests
+
+**doctor_context_tests.rs**
+  fn report() -> Report
+  fn the_text_says_what_was_never_used()
+  fn nothing_unused_gives_no_advice()
+  fn the_json_lists_every_unused_skill()
+  fn a_typed_skill_counts_only_inside_the_window()
+
 **doctor_hooks.rs**
   pub fn check_hooks_installed() -> Check
+  pub fn check_codex_hook() -> Option<Check>
   pub fn check_script_plugins() -> Vec<Check>
   fn script_plugin_check(name: &'static str, content: &str, default_export: bool) -> Check
   pub fn check_host_plugins() -> Vec<Check>
@@ -2235,6 +2725,33 @@ if [ -n "$1" ]; then
   fn posix_spawns_directly()
   fn windows_routes_cmd_and_powershell()
 
+**exec_pipeline.rs**
+  pub struct Pipeline<'a>
+  pub fn new(
+  pub fn code(&self) -> i32
+  pub fn wants_format(&self) -> bool
+  fn finish(&self, text: &str, cut: bool)
+  pub fn done(&self, out_bytes: usize)
+  pub fn repeated(&self) -> bool
+  pub fn as_is(&self, text: &str)
+  pub fn git_transfer(&self, subcmd: &str) -> !
+  fn print_as_is(&self, text: &str) -> usize
+  fn note_whole(&self, text: &str)
+  pub fn parser_input(&mut self, name: &str) -> Cow<'a, str>
+  pub fn generic(&self, input: &str) -> usize
+  pub fn parsed(&self, parser: ParseCommands, input: &str) -> usize
+  fn run_parser(&self, parser: ParseCommands, input: &str) -> Option<String>
+  fn pick(&self, input: &str, parsed: &str) -> usize
+  fn passthrough(&self, input: &str) -> usize
+  fn save_raw(&self) -> Option<String>
+  fn print_raw_path(&self) -> usize
+  pub fn track(
+  pub fn generic_compress(input: &str) -> String
+  fn collapse_whitespace(s: &str) -> String
+  mod tests
+  fn a_carriage_return_at_the_end_of_a_line_keeps_the_line()
+  fn indentation_is_data_and_padding_is_not()
+
 **exec_verdict.rs**
   pub fn reconcile_json(
   pub fn json_document(text: &str, code: i32, raw: impl Fn() -> Option<String>) -> String
@@ -2249,7 +2766,7 @@ if [ -n "$1" ]; then
   pub fn exit_on_spawn_failure(
   pub fn notice(format: crate::OutputFormat, line: &str)
   pub fn exit_line(code: i32, raw: Option<&str>) -> String
-  pub fn emit_failure_footer(
+  pub fn emit_failure_footer(format: crate::OutputFormat, code: i32, raw: Option<&str>) -> !
   pub fn failure_is_visible(parsed: &str) -> bool
   mod tests
   fn text_is_wrapped_with_the_verdict()
@@ -2272,6 +2789,42 @@ if [ -n "$1" ]; then
   fn glob_match_inner(p: &[char], n: &[char]) -> bool
   mod tests
   fn test_glob_match()
+
+**fd_mode.rs**
+pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
+    // SAFETY: fcntl on a descriptor number; a bad one returns an error.
+    unsafe {
+        let flags = libc::fcntl(fd, libc::F_GETFL);
+        if flags < 0 {
+            return;
+        }
+        let wanted = if on {
+... (33 lines)
+
+**forward_signal.rs**
+
+  static CHILD: AtomicI32 = AtomicI32::new(0);
+
+  extern "C" fn forward(signal: libc::c_int) {
+      let pid = CHILD.load(Ordering::Relaxed);
+      if pid > 0 {
+          // SAFETY: kill(2) is async-signal-safe.
+          unsafe { libc::kill(pid, signal) };
+      }
+  }
+
+  pub(crate) fn wait_with_output(
+      child: std::process::Child,
+  ) -> std::io::Result<std::process::Output> {
+      CHILD.store(child.id() as i32, Ordering::Relaxed);
+      let handler = forward as extern "C" fn(libc::c_int);
+      // SAFETY: the handler only loads an atomic and calls kill(2).
+      let previous = unsafe { libc::signal(libc::SIGTERM, handler as libc::sighandler_t) };
+      let output = crate::child_output::wait(child, || CHILD.store(0, Ordering::Relaxed));
+      // SAFETY: restores the disposition read above.
+      unsafe { libc::signal(libc::SIGTERM, previous) };
+      output
+  }
 
 **fs_atomic.rs**
   pub fn write_atomic(path: &Path, content: &str) -> io::Result<()>
@@ -2318,16 +2871,31 @@ if [ -n "$1" ]; then
 
 **help_text.rs**: (258 lines)
 **help_text_more.rs**: (193 lines)
+**hook_json.rs**
+  pub fn is_hook_text(text: &str) -> bool
+  pub fn contains_trs_rewrite(val: &Value) -> bool
+  pub fn drop_trs(entries: &mut Vec<Value>) -> Option<usize>
+  pub fn has_trs_hook(path: &Path) -> bool
+  pub fn retire(path: &Path, dry_run: bool) -> Result<Option<String>>
+  fn only_empty_hooks(root: &Map<String, Value>) -> bool
+  mod tests
+  fn a_users_hook_in_the_same_entry_stays()
+  fn every_installed_form_is_recognized()
+  fn a_permission_rule_is_not_a_hook()
+
 **init.rs**
   pub struct InstallOpts
   pub use crate::ai_tool::{AiTool, HookSpec
   fn agent_row(sym: char, name: &str, detail: &str)
+  pub fn detail_row(detail: &str)
   pub fn install_hook(tool: &AiTool, opts: InstallOpts, batch: bool) -> Outcome
+  fn retire_unread_claude_hook(opts: InstallOpts)
   fn install_trs_md_for(tool: &AiTool, quiet: bool)
   pub fn install_all(opts: InstallOpts)
   pub fn install_finished(opts: InstallOpts)
   fn is_trs_in_path() -> bool
   pub fn check_tool(tool: &AiTool) -> bool
+  fn spec_installed(spec: &HookSpec, global: bool) -> bool
   pub fn check_tool_in_scope(tool: &AiTool, global: bool) -> bool
   pub fn has_trs_marker(content: &str) -> bool
   pub fn file_has_any_trs_marker(content: &str) -> bool
@@ -2335,7 +2903,6 @@ if [ -n "$1" ]; then
   fn devin_desktop_present() -> bool
   fn has_any_trs_marker_at_path(path: &Path) -> bool
   pub fn home_dir() -> Result<PathBuf>
-  fn check_file_contains_path(path: &Path, needle: &str) -> bool
 
 **init_collision.rs**
   pub struct Collision
@@ -2370,12 +2937,11 @@ if [ -n "$1" ]; then
   impl Outcome
   pub fn from_row(row: &str) -> Self
   pub fn install_from_spec(spec: &HookSpec, opts: InstallOpts) -> Result<String>
-  pub fn remove_hookspec_at(path: &Path, dry_run: bool) -> Result<()>
   pub fn ensure_parent(path: &Path) -> Result<()>
+  fn resolve_trs_invocation(content: &str) -> String
+  fn substitute_trs_invocation(content: &str, bin: &str) -> String
   fn write_hook(dir: &Path, path: &Path, content: &str, opts: InstallOpts) -> Result<String>
   pub fn merge_json_hook(
-  pub fn contains_trs_rewrite(val: &serde_json::Value) -> bool
-  pub fn scrub_legacy_codex_hook(
   mod tests
 
 **init_install_plugins.rs**
@@ -2386,7 +2952,7 @@ if [ -n "$1" ]; then
   pub fn install_openclaw_plugin(opts: InstallOpts) -> Result<String>
   pub fn install_hermes_plugin(opts: InstallOpts) -> Result<String>
   fn write_plugin_file(path: &Path, content: &str, opts: InstallOpts) -> Result<bool>
-  fn read_json_or_empty(path: &Path) -> Result<serde_json::Value>
+  pub fn read_json_or_empty(path: &Path) -> Result<serde_json::Value>
   fn ensure_parent(path: &Path) -> Result<()>
   pub fn merge_openclaw_config(
   pub enum HermesConfigPatch
@@ -2407,6 +2973,8 @@ if [ -n "$1" ]; then
   fn hermes_patch_exotic_layouts_fall_back_to_manual()
 
 **init_install_rules.rs**
+  pub fn install_codex_hook(opts: InstallOpts)
+  fn codex_hook_step(opts: InstallOpts) -> Option<Result<String>>
   pub fn install_codex_agents(opts: InstallOpts) -> Result<String>
   pub fn refresh_sentinel_block(
   fn write_agents_md_block(path: &Path, opts: InstallOpts) -> Result<String>
@@ -2430,10 +2998,30 @@ if [ -n "$1" ]; then
   fn a_crlf_rules_file_with_a_current_block_is_unchanged()
 
 **init_install_tests.rs**
-  fn scrub_legacy_codex_hook_removes_trs_only_event()
-  fn scrub_legacy_codex_hook_preserves_user_entries_in_same_event()
-  fn scrub_legacy_codex_hook_is_noop_when_clean()
-  fn scrub_legacy_codex_hook_dry_run_does_not_write()
+
+  #[test]
+  fn substitute_trs_invocation_rewrites_command_fields() {
+      let tpl = r#"{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"trs rewrite"}]}]}}"#;
+      let out = substitute_trs_invocation(tpl, "/Users/x/.cargo/bin/trs");
+      assert!(out.contains("\"command\":\"/Users/x/.cargo/bin/trs rewrite\""));
+      assert!(!out.contains("\"command\":\"trs rewrite\""));
+
+      let spaced = r#"{"command": "trs rewrite"}"#;
+      assert!(substitute_trs_invocation(spaced, "/x/trs").contains("\"command\": \"/x/trs rewrite\""));
+  }
+
+  #[test]
+  fn substitute_trs_invocation_keeps_caller_flags() {
+      let tpl = r#"{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"trs rewrite --caller codex"}]}]}}"#;
+      let out = substitute_trs_invocation(tpl, "/opt/homebrew/bin/trs");
+      assert!(out.contains("/opt/homebrew/bin/trs rewrite --caller codex"));
+  }
+
+  #[test]
+  fn substitute_trs_invocation_leaves_other_commands() {
+      let tpl = r#"{"hooks":{"SessionStart":[{"hooks":[{"command":"notify","type":"command"}]}]}}"#;
+      assert_eq!(substitute_trs_invocation(tpl, "/x/trs"), tpl);
+  }
 
 **init_show.rs**: pub fn show_status() | pub fn show_status_and_usage()
 **init_templates.rs**
@@ -2443,7 +3031,7 @@ if [ -n "$1" ]; then
   fn opencode_kilo_plugins_are_windows_safe_and_idempotent()
   fn opencode_plugin_loads_on_both_major_versions()
 
-**init_templates_plugins.rs**: (308 lines)
+**init_templates_plugins.rs**: (378 lines)
 **init_vibe.rs**
   pub fn install_vibe_hook(opts: InstallOpts) -> Result<String>
   fn install_at(path: &Path, opts: InstallOpts) -> Result<String>
@@ -2455,6 +3043,7 @@ if [ -n "$1" ]; then
   fn dry_run_writes_nothing()
 
 **main.rs**
+  mod agent_home
   mod ai_tool
   mod anchor_guard
   mod audit_docs
@@ -2469,22 +3058,30 @@ if [ -n "$1" ]; then
   mod classifier_transfer
   mod cli
   mod codex
+  mod codex_sandbox
   mod command_registry
+  mod command_verbatim
   mod commands
   pub mod config
+  mod context_load
+  mod context_usage
+  mod cursor_sandbox
   mod debug_info
   mod diff
   mod discover
   mod doctor
   mod doctor_checks
+  mod doctor_context
   mod doctor_hooks
   mod exec
+  mod exec_pipeline
   mod exec_verdict
   mod help
   mod help_text
   mod help_text_more
   mod ingest
   mod main_args
+  mod hook_json
   mod init
   mod init_collision
   mod init_install
@@ -2504,11 +3101,16 @@ if [ -n "$1" ]; then
   mod pointer_recall
   mod process
   mod prompt
+  mod redact
+  mod repeat_output
   mod report
   mod rerun_rate
   mod rewrite
   mod rewrite_decide
   mod rewrite_gate
+  mod rewrite_guard
+  mod rewrite_hook_skip
+  mod rewrite_paths
   mod rewrite_perm_codex
   mod rewrite_perm_cursor
   mod rewrite_perm_devin
@@ -2519,18 +3121,24 @@ if [ -n "$1" ]; then
   mod rewrite_rules
   mod router
   mod safe_folds
+  mod sandbox_grant
   mod schema
   mod sentinel
+  mod shell_lex
   mod tee_output
   mod text_child
   mod text_util
   pub mod tracker
   mod uninstall
   mod uninstall_scrub
+  mod update_check
   mod upgrade
   pub use cli::{Cli, OutputFormat
   pub use commands::{Commands, ParseCommands, TestRunner
+  mod child_output
   mod fast_find
+  mod fd_mode
+  mod forward_signal
   mod fs_atomic
   fn main()
   fn parse_cli(args: &[String]) -> Cli
@@ -2610,9 +3218,12 @@ if [ -n "$1" ]; then
   fn run_verify(targets: &[&str])
   fn agent_display(id: &str) -> &'static str
   fn run_scan(targets: &[&str])
+  fn once(seen: &mut Vec<(String, String)>, display: &str, msg: String) -> String
   fn run_install(targets: &[&str])
   fn run_refresh(targets: &[&str])
   fn run_remove(targets: &[&str])
+  mod tests
+  fn a_shared_file_is_named_once()
 
 **output_saver_core.rs**
   pub enum Target
@@ -2939,6 +3550,47 @@ if [ -n "$1" ]; then
       std::process::exit(1)
   }
 
+**redact.rs**: pub fn redact_secrets(cmd: &str) -> String | mod tests
+**redact_tests.rs**
+  fn redact_curl_basic_auth()
+  fn redact_url_basic_auth()
+  fn redact_password_flag()
+  fn redact_authorization_header()
+  fn redact_token_shapes()
+  fn redact_leaves_normal_commands_alone()
+  fn redact_newer_token_shapes_and_key_headers()
+  fn redact_keeps_references_and_ordinary_words()
+
+**repeat_output.rs**
+  pub fn valid_id(s: &str) -> bool
+  pub fn valid_key(k: &str) -> bool
+  fn seen_dir() -> Option<PathBuf>
+  pub fn enter_context(json: &serde_json::Value) -> Option<String>
+  fn sync_in(dir: &Path, key: &str, transcript: &Path)
+  fn contains(mut r: impl Read, needle: &[u8]) -> bool
+  fn forget(dir: &Path, key: &str)
+  fn fingerprint(parts: &[&str]) -> String
+  pub struct Earlier
+
+  impl Earlier
+  pub fn full_text(&self, save: impl FnOnce() -> Option<String>) -> Option<String>
+  pub fn earlier_copy(fcmd: &str, stdout: &str, stderr: &str, code: i32) -> Option<Earlier>
+  fn check_in(dir: &Path, key: &str, print: String, at: u64) -> Option<Earlier>
+  fn append(path: &Path, line: &str)
+  fn prune(dir: &Path, at: u64)
+  pub fn marker(first_at: u64, full_text: Option<&str>) -> String
+  mod tests
+
+**repeat_output_tests.rs**
+  fn tmp(name: &str) -> PathBuf
+  fn seen(dir: &Path, key: &str, print: &str, at: u64) -> Option<u64>
+  fn a_second_identical_output_is_found_and_a_changed_one_is_not()
+  fn the_full_text_is_saved_once_and_saved_again_only_when_gone()
+  fn exit_code_and_directory_are_part_of_the_output()
+  fn a_boundary_split_across_two_chunks_is_found()
+  fn a_compaction_forgets_the_session_and_its_subagents_only()
+  fn keys_come_from_the_envelope_and_reject_anything_path_like()
+
 **report.rs**
   pub fn scrub(text: &str) -> String
   fn gh_available() -> bool
@@ -3026,6 +3678,7 @@ if [ -n "$1" ]; then
 
 **rewrite.rs**
   pub fn run_rewrite(agent_flag: Option<&str>, segments: bool, json_out: bool)
+  fn read_input(mut from: impl Read) -> Option<String>
   fn handle_json_protocol(json: &serde_json::Value, agent_flag: Option<&str>)
   fn copilot_cli_or(label: &'static str) -> &'static str
   fn label_for_host(label: &'static str, copilot_cli: Option<&str>) -> &'static str
@@ -3037,15 +3690,34 @@ if [ -n "$1" ]; then
   fn agent_label_from(&self, has_antigravity_env: bool, trs_agent: Option<&str>) -> &'static str
   fn agent_label_for(&self, has_antigravity_env: bool) -> &'static str
   fn build_hook_response(
+  fn from_a_script(json: &serde_json::Value) -> bool
   fn input_with_command(json: &serde_json::Value, command: String) -> serde_json::Value
   fn git_in_claude_worktree(cwd: Option<&str>, cmd: &str) -> bool
   fn cmd_bypasses_trs(cmd: &str) -> bool
-  fn tag_with_agent(cmd: &str, agent: &str) -> String
-  fn tag_with_agent_for(cmd: &str, agent: &str, is_windows: bool) -> String
+  fn tag_with_agent(cmd: &str, agent: &str, ctx: Option<&str>) -> String
+  pub fn tag_with_agent_for(cmd: &str, agent: &str, is_windows: bool) -> String
+  fn tag_segments(cmd: &str, tags: &str, is_windows: bool) -> String
   mod tests
+  mod ctx_tests
+
+**rewrite_ctx_tests.rs**
+  fn rewritten(envelope: serde_json::Value, caller: Option<&str>) -> Option<String>
+  fn claude(cmd: &str, extra: serde_json::Value) -> serde_json::Value
+  fn a_claude_session_tags_the_command_and_wraps_file_reads()
+  fn a_read_with_its_stderr_folded_or_dropped_is_still_wrapped()
+  fn without_a_session_file_reads_stay_unwrapped()
+  fn other_agents_get_no_session_tag()
+  fn the_guard_accepts_the_tag_only_at_a_segment_head()
+  fn claude_searches_run_unwrapped_because_its_shell_defines_them()
+  fn a_background_command_runs_as_written()
 
 **rewrite_decide.rs**
   pub fn maybe_rewrite(cmd: &str) -> Option<String>
+  pub struct Caller
+  pub fn maybe_rewrite_with(cmd: &str, caller: Caller) -> Option<String>
+  pub fn decide(cmd: &str) -> Option<String>
+  fn decide_in(cmd: &str, caller: Caller) -> Option<String>
+  pub fn trs_bin() -> String
   pub(super) fn split_env_prefix(cmd: &str) -> Option<(String, &str)>
   pub fn looks_like_env_assignment(token: &str) -> bool
   pub fn strip_transparent_prefix(cmd: &str) -> Option<(&str, &str)>
@@ -3054,13 +3726,76 @@ if [ -n "$1" ]; then
   fn contains_unquoted(cmd: &str, needle: char) -> bool
   fn find_unquoted(cmd: &str, needle: char) -> Option<usize>
   fn comment_start(cmd: &str) -> Option<usize>
-  fn split_and_chain(cmd: &str) -> Vec<&str>
+  pub fn split_and_chain(cmd: &str) -> Vec<&str>
   pub fn unquoted_indices(cmd: &str) -> impl Iterator<Item = usize> + '_
   fn find_unquoted_str(cmd: &str, needle: &str) -> Option<usize>
   fn pipes_output(cmd: &str) -> bool
   pub(super) fn captures_output(cmd: &str) -> bool
   mod tests
   mod capture_tests
+  mod assignment_tests
+
+**rewrite_decide_assignment_tests.rs**
+
+  #[test]
+  fn an_assignment_heading_a_chain_stays_a_shell_variable() {
+      assert_eq!(
+          maybe_rewrite("S=/tmp/xx && du -sh $S && rm -rf $S/* && du -sh $S").as_deref(),
+          Some("S=/tmp/xx && trs du -sh $S && rm -rf $S/* && trs du -sh $S")
+      );
+      assert_eq!(
+          maybe_rewrite("S=/tmp/xx && ls $S").as_deref(),
+          Some("S=/tmp/xx && trs ls $S")
+      );
+      assert_eq!(
+          maybe_rewrite("A=1 B=2 && git status").as_deref(),
+          Some("A=1 B=2 && trs git status")
+      );
+  }
+
+  #[test]
+  fn an_env_prefix_still_binds_to_the_first_command_of_a_chain() {
+      assert_eq!(
+          maybe_rewrite("RUSTFLAGS=-C cargo build && git status").as_deref(),
+          Some("RUSTFLAGS=-C trs cargo build && trs git status")
+      );
+  }
+
+  #[test]
+  fn assignments_followed_by_an_operator_are_not_a_prefix() {
+      for cmd in [
+          "S=x && ls",
+          "S=x || ls",
+          "S=x | cat",
+          "S=x ; ls",
+          "S=x > f",
+          "S=x",
+      ] {
+          assert!(split_env_prefix(cmd).is_none(), "{cmd}");
+      }
+      assert!(split_env_prefix("S=x ls").is_some());
+  }
+
+  #[test]
+  fn no_rewrite_leaves_trs_as_the_whole_command_of_an_assignment() {
+      let cmds = [
+          "S=/tmp/xx && rm -rf $S/*",
+          "cd /tmp && S=x && du -sh $S",
+          "X=1 && Y=2 && cargo test",
+          "S=x && git log -5 && rm -rf $S/tmp",
+      ];
+      for cmd in cmds {
+          let out = maybe_rewrite(cmd).unwrap_or_default();
+          for seg in out.split(" && ") {
+              let words: Vec<&str> = seg.split_whitespace().collect();
+              let bare_trs = words.last() == Some(&"trs")
+                  && words[..words.len() - 1]
+                      .iter()
+                      .all(|w| super::looks_like_env_assignment(w));
+              assert!(!bare_trs, "{cmd} -> {out}");
+          }
+      }
+  }
 
 **rewrite_decide_capture_tests.rs**
 
@@ -3169,8 +3904,78 @@ if [ -n "$1" ]; then
   pub fn policy(label: &str) -> Option<&'static AgentPolicy>
   pub fn by_tool(name: &str) -> Option<&'static AgentPolicy>
   pub fn gate_for(label: &str, cmd: &str, json: &Value) -> Gate
+  pub fn without_trs(cmd: &str) -> String
   mod tests
+  fn rules_see_through_a_leading_trs()
   fn labels_and_tool_names_are_unique()
+
+**rewrite_guard.rs**
+  pub fn never_wrap(cmd: &str) -> bool
+  fn git_subcommand<'a>(args: &[&'a str]) -> Option<&'a str>
+  pub fn git_subcommand_at(args: &[&str]) -> Option<usize>
+  pub fn words(cmd: &str) -> Vec<&str>
+  fn is_redirect(w: &str) -> bool
+  fn is_operator(w: &str) -> bool
+  fn is_trs_tag(w: &str) -> bool
+  pub fn accepted(original: &str, rewritten: &str) -> bool
+  pub fn rewrite_is_sound(original: &str, rewritten: &str) -> bool
+  fn wraps_a_never_wrap(rewritten: &str, trs: &str) -> bool
+  mod tests
+
+**rewrite_guard_tests.rs**
+  fn destructive_commands_are_never_wrapped_whatever_their_prefix()
+  fn shell_builtins_that_set_state_are_never_wrapped()
+  fn programs_named_like_a_trs_subcommand_are_never_wrapped()
+  fn interactive_programs_are_never_wrapped()
+  fn read_only_relatives_of_destructive_commands_are_still_wrapped()
+  fn the_rest_of_a_chain_around_a_destructive_command_is_still_wrapped()
+  fn an_unsound_rewrite_is_rejected()
+  fn every_generated_chain_rewrites_soundly()
+  fn a_rewritten_command_does_exactly_what_the_original_does()
+
+**rewrite_hook_skip.rs**
+  pub fn block(cmd: &str)
+  fn skips_git_hooks(cmd: &str) -> bool
+  fn command_skips(words: &[&str]) -> bool
+  fn lead_options(program: &str, args: &[&str]) -> usize
+  fn has_no_verify(args: &[&str], long: &[&str], short: &str, n_skips: bool) -> bool
+  mod tests
+
+**rewrite_hook_skip_tests.rs**
+  fn only_a_real_option_skips_the_git_hooks()
+  fn the_check_reads_every_command_in_the_text()
+  fn options_of_the_lead_do_not_hide_the_commit()
+
+**rewrite_paths.rs**
+  pub struct Place<'a>
+
+  impl Place<'_>
+  pub fn holds(&self, cmd: &str) -> bool
+  fn reaches(&self, dir: &Path, word: &str) -> bool
+  fn braces(word: &str) -> bool
+  fn program(word: &str) -> &str
+  fn plain_script(words: &[String]) -> bool
+  pub fn has_unread_script(cmd: &str) -> bool
+  fn file_args(words: &[String]) -> impl Iterator<Item = &str>
+  fn without_env(words: &[String]) -> &[String]
+  fn resolve(dir: &Path, word: &str) -> PathBuf
+  pub fn names_ruled_file<'a>(
+  fn comparable(path: &str) -> String
+  fn covers(pattern: &str, path: &str) -> bool
+  fn pattern(rule: &str) -> Option<String>
+  mod tests
+
+**rewrite_paths_tests.rs**
+  fn ruled(rule: &str, cmd: &str) -> bool
+  fn a_file_rule_is_seen_in_every_spelling()
+  fn folder_and_wildcard_rules()
+  fn holds(cmd: &str) -> bool
+  fn a_command_inside_the_project_holds()
+  fn leaving_the_project_or_git_after_cd_does_not()
+  fn a_folder_reached_through_a_link_is_the_same_folder()
+  fn a_wildcard_may_name_a_ruled_file()
+  fn every_file_program_stays_in_the_project()
+  fn only_a_script_that_cannot_be_read_is_reported()
 
 **rewrite_perm_codex.rs**
   type Pattern = Vec<Vec<String>>
@@ -3178,7 +3983,7 @@ if [ -n "$1" ]; then
   fn gate_with(patterns: &[Pattern], cmd: &str) -> Gate
   fn matches_prefix(pattern: &Pattern, tokens: &[String]) -> bool
   fn tokenize(seg: &str) -> Vec<String>
-  fn codex_home() -> Option<PathBuf>
+  pub fn codex_home() -> Option<PathBuf>
   fn load(home: Option<&Path>, cwd: Option<&Path>) -> Option<Vec<Pattern>>
   fn trusted_projects(config: &Path) -> Option<Vec<PathBuf>>
   fn parse_rules(text: &str) -> Option<Vec<Pattern>>
@@ -3325,19 +4130,24 @@ if [ -n "$1" ]; then
 
 **rewrite_permissions.rs**
   pub fn gate(cmd: &str, cwd: Option<&str>) -> Gate
-  fn gate_with(rules: &Rules, cmd: &str) -> Gate
+  fn gate_in(rules: &Rules, cmd: &str, cwd: &Path) -> Gate
   fn load_rules(cwd: Option<&str>) -> Option<Rules>
   fn trusted_dirs() -> Vec<PathBuf>
+  pub fn claude_json_path() -> Option<PathBuf>
   fn settings_files(cwd: Option<&str>) -> Vec<(PathBuf, Option<&Path>)>
   pub fn rule_matches(rule: &str, cmd: &str) -> bool
   pub fn glob(pat: &[u8], s: &[u8]) -> bool
   pub fn strip_env(seg: &str) -> &str
   fn skip_runner_opts<'a>(wrapper: &str, mut body: &'a str) -> &'a str
+  fn unquote_inner(s: &str) -> &str
+  fn skip_exec_wrapper(seg: &str) -> Option<&str>
   pub fn strip_wrappers(seg: &str) -> &str
   pub fn read_only(seg: &str) -> bool
+  fn read_only_program(seg: &str) -> bool
   pub fn split_segments(cmd: &str) -> Vec<&str>
   mod tests
   fn rules(allow: &[&str], ask: &[&str], deny: &[&str]) -> Rules
+  fn gate_with(rules: &Rules, cmd: &str) -> Gate
   fn rule_forms_match_like_claude_code()
   fn splits_chains_but_not_quotes_or_redirects()
   fn a_deny_or_ask_rule_on_the_original_command_stops_the_rewrite()
@@ -3345,6 +4155,8 @@ if [ -n "$1" ]; then
   fn only_explicit_allow_or_read_only_commands_are_approved()
   fn unreadable_settings_fail_closed()
   fn a_rule_sees_the_command_behind_runner_options()
+  fn a_rule_sees_through_exec_wrappers()
+  fn exec_wrappers_without_an_inner_command_stay()
 
 **rewrite_pipe_status.rs**
   pub(super) fn wrap(cmd: &str) -> Option<String>
@@ -3394,6 +4206,9 @@ if [ -n "$1" ]; then
   fn test_hook_response_missing_command_returns_none()
   fn test_hook_response_chain_preserved_across_formats()
   fn tag_with_agent_skips_posix_prefix_on_windows()
+  fn tagging_leaves_operators_and_trs_inside_quotes_alone()
+  fn a_heredoc_body_is_never_tagged()
+  fn only_a_segment_that_runs_trs_is_tagged()
   fn copilot_cli_is_told_apart_from_vscode_by_its_env_marker()
   fn a_trailing_comment_is_text_not_commands()
   fn git_inside_a_claude_worktree_is_left_unwrapped()
@@ -3402,6 +4217,8 @@ if [ -n "$1" ]; then
   fn grok_running_claudes_hook_gets_no_rewrite()
   fn trae_keeps_its_other_input_fields_and_gets_no_decision()
   fn vibe_is_answered_in_its_own_shape_whatever_its_event_is_called()
+  fn a_command_the_agent_already_prefixed_with_trs_still_gets_its_label()
+  fn an_already_tagged_command_is_left_alone()
 
 **safe_folds.rs**
   fn has_marker(line: &str) -> bool
@@ -3430,6 +4247,62 @@ if [ -n "$1" ]; then
   fn identical_timestamped_lines_are_left_to_the_lossless_fold()
   fn json_is_data_not_a_dense_line()
   fn is_json_wants_one_complete_document()
+  fn a_list_of_paths_is_not_minified_text()
+
+**sandbox_grant.rs**
+
+  pub(crate) fn trs_dir() -> Option<String> {
+      crate::tracker::trs_dir().map(|p| p.to_string_lossy().into_owned())
+  }
+
+  pub(crate) fn same_dir(a: &str, b: &str) -> bool {
+      let trim = |s: &str| s.len() - s.trim_end_matches(['/', '\\']).len();
+      a[..a.len() - trim(a)] == b[..b.len() - trim(b)]
+  }
+
+  pub(crate) fn after_install(tool: &AiTool, dry_run: bool) {
+      let res = match tool {
+          AiTool::Cursor => crate::cursor_sandbox::after_install(dry_run),
+          AiTool::Codex => crate::codex_sandbox::after_install(dry_run),
+          _ => None,
+      };
+      match res {
+          Some(Ok(msg)) => crate::init::detail_row(&msg),
+          Some(Err(e)) => eprintln!("  warning: sandbox: {}", e),
+          None => {}
+      }
+  }
+
+  pub(crate) fn on_uninstall(tool: &AiTool, dry_run: bool) -> Option<Result<String, String>> {
+      match tool {
+          AiTool::Cursor => crate::cursor_sandbox::on_uninstall(dry_run),
+          AiTool::Codex => crate::codex_sandbox::on_uninstall(dry_run),
+          _ => None,
+      }
+  }
+
+  pub(crate) fn checks() -> Vec<Check> {
+      [
+          crate::cursor_sandbox::check(),
+          crate::codex_sandbox::check(),
+      ]
+      .into_iter()
+      .flatten()
+      .collect()
+  }
+
+  pub(crate) fn blocking_agent() -> Option<(&'static str, String)> {
+      if std::env::var_os("CURSOR_SANDBOX").is_some() {
+          Some((
+              "The Grok Build app",
+              crate::cursor_sandbox::HINT.to_string(),
+          ))
+      } else if std::env::var_os("CODEX_SANDBOX").is_some() {
+          Some(("Codex", crate::codex_sandbox::hint()))
+      } else {
+          None
+      }
+  }
 
 **sentinel.rs**
 macro_rules! trs_sentinels {
@@ -3442,7 +4315,92 @@ macro_rules! trs_sentinels {
         pub(crate) const $section: &str = concat!(
 ... (20 lines)
 
-**tee_output.rs**: pub fn save_tee_output(cmd: &str, stdout: &str, stderr: &str) -> Option<String> | fn write_user_only(path: &std::path::Path, content: &[u8]) -> std::io::Result<()>
+**shell_lex.rs**
+  pub fn commands(src: &str) -> Vec<Vec<String>>
+
+  struct Lexer
+  struct Current
+  impl Current
+  fn push(&mut self, c: char)
+  fn end_word(&mut self)
+  fn end_word_before_redirect(&mut self)
+
+  impl Lexer
+  fn peek(&self, ahead: usize) -> Option<char>
+  fn next(&mut self) -> Option<char>
+  fn end_command(&mut self, cur: &mut Current)
+  fn list(&mut self, close: Option<char>, depth: usize)
+  fn quoted(&mut self, cur: &mut Current, escapes: bool)
+  fn double_quoted(&mut self, cur: &mut Current, depth: usize)
+  fn substitution(&mut self, cur: &mut Current, close: char, depth: usize)
+  fn heredoc_delimiter(&mut self) -> (String, bool)
+  fn skip_heredoc(&mut self, delimiter: &str, tabs: bool)
+  mod tests
+
+**shell_lex_tests.rs**
+
+  fn read(src: &str) -> Vec<String> {
+      commands(src).iter().map(|c| c.join("|")).collect()
+  }
+
+  #[test]
+  fn separators_end_a_command_only_outside_quotes() {
+      assert_eq!(
+          read("a 1;b 2\nc && d || e | f & g"),
+          ["a|1", "b|2", "c", "d", "e", "f", "g"]
+      );
+      assert_eq!(read(r#"a "x; y" 'p && q' r\;s"#), ["a|x; y|p && q|r;s"]);
+      assert_eq!(read("a \\\n  b"), ["a|b"]);
+      assert_eq!(read(r"a $'it\'s; b' c"), ["a|it's; b|c"]);
+      assert_eq!(read("a '' b"), ["a||b"]);
+  }
+
+  #[test]
+  fn substitutions_and_subshells_are_commands_of_their_own() {
+      assert_eq!(read("a $(b c) d"), ["b|c", "a|$|d"]);
+      assert_eq!(read(r#"a "x $(b "c d") y""#), ["b|c d", "a|x $ y"]);
+      assert_eq!(read("a `b c`"), ["b|c", "a|$"]);
+      assert_eq!(read("(a; b) && c"), ["a", "b", "c"]);
+  }
+
+  #[test]
+  fn redirects_are_not_separators() {
+      assert_eq!(read("a 2>&1 | b"), ["a", "b"]);
+      assert_eq!(read("a &> f; b >> g"), ["a|f", "b|g"]);
+      assert_eq!(read("a <<< word; b"), ["a|word", "b"]);
+  }
+
+  #[test]
+  fn heredoc_bodies_and_comments_are_not_commands() {
+      assert_eq!(read("cat <<EOF > f\nx; y\nEOF\nb"), ["cat|f", "b"]);
+      assert_eq!(read("cat <<-'E' && b\n\tx; y\n\tE\nc"), ["cat", "b", "c"]);
+      assert_eq!(
+          read("a -m \"$(cat <<'EOF'\nit's; x\n\nEOF\n)\" -z"),
+          ["cat", "a|-m|$|-z"]
+      );
+      assert_eq!(read("a # b; c\nd#e"), ["a", "d#e"]);
+  }
+
+  #[test]
+  fn broken_or_hostile_text_ends_without_a_panic() {
+      for src in ["a 'b", "a \"b $(c", "<<", "a <<", "\\", "$(", ")", "é\"ñ"] {
+          commands(src);
+      }
+      for nested in ["$(", "(", "\"$(", "`"] {
+          commands(&nested.repeat(200_000));
+      }
+  }
+
+**tee_output.rs**
+  pub fn save_tee_output(cmd: &str, stdout: &str, stderr: &str) -> Option<String>
+  fn truncate_middle(content: String, max_bytes: usize) -> String
+  fn write_user_only(path: &std::path::Path, content: &[u8]) -> std::io::Result<()>
+  mod tests
+  fn a_secret_in_the_command_is_not_in_the_file_name()
+  fn under_limit_is_unchanged()
+  fn keeps_head_and_tail_with_marker()
+  fn multibyte_boundaries_do_not_panic()
+
 **text_child.rs**
   fn own_formats(command: &Commands) -> (bool, bool)
   pub fn wraps(command: &Commands, format: OutputFormat) -> bool
@@ -3476,10 +4434,9 @@ macro_rules! trs_sentinels {
   fn maybe_rotate_active(path: &Path, now_ts: u64)
   fn peek_first_entry_ts(path: &Path) -> Option<u64>
   fn month_key_from_ts(ts: u64) -> String
-  fn open_user_only(path: &Path) -> std::io::Result<fs::File>
+  pub fn open_user_only(path: &Path) -> std::io::Result<fs::File>
   pub fn log_execution(cmd: &str, in_bytes: usize, out_bytes: usize, duration_ms: u64)
   pub fn log_run(cmd: &str, in_bytes: usize, out_bytes: usize, duration_ms: u64, ok: bool)
-  pub fn redact_secrets(cmd: &str) -> String
   pub fn log_bypass(cmd: &str, agent: Option<&str>)
   pub fn read_history() -> Vec<HistoryEntry>
   fn read_jsonl(path: &Path) -> Vec<HistoryEntry>
@@ -3495,17 +4452,12 @@ macro_rules! trs_sentinels {
   fn is_history_archive_recognizes_monthly_pattern()
   fn maybe_rotate_active_renames_when_month_differs()
   fn maybe_rotate_active_is_noop_in_same_month()
-  fn redact_curl_basic_auth()
-  fn redact_url_basic_auth()
-  fn redact_password_flag()
-  fn redact_authorization_header()
-  fn redact_token_shapes()
-  fn redact_leaves_normal_commands_alone()
   fn test_format_bytes_human()
   fn test_saved_pct_calculation()
   fn test_history_entry_serialization()
   fn test_history_entry_legacy_lines_deserialize()
   fn test_bypass_entry_round_trip()
+  fn log_bypass_stores_command_redacted()
 
 **uninstall.rs**
   pub struct UninstallOpts
@@ -3529,6 +4481,22 @@ macro_rules! trs_sentinels {
   pub fn output_saver_agent_id(tool: &AiTool) -> Option<&'static str>
   pub fn is_trs_plugin_dir_file(path: &Path) -> bool
   pub fn is_json(path: &Path) -> bool
+
+**update_check.rs**
+  pub fn print_notice()
+  pub fn latest_release() -> Option<String>
+  fn enabled() -> bool
+  fn cache_path() -> Option<PathBuf>
+  pub fn now() -> u64
+  fn latest_cached_or_fetched() -> Option<String>
+  fn store(latest: &str)
+  fn fetch() -> Option<String>
+  fn fresh(checked: u64, now: u64) -> bool
+  fn parse(v: &str) -> Option<(u64, u64, u64)>
+  fn newer(latest: &str, current: &str) -> bool
+  mod tests
+  fn compares_numerically_not_as_text()
+  fn a_check_is_fresh_for_a_day()
 
 **upgrade.rs**
   pub enum InstallMethod
@@ -3559,6 +4527,7 @@ pub(super) fn apply_budget(
 **collect_compress.rs**
   pub(super) struct CompressResult
   pub(super) fn read_and_compress(
+  fn looks_binary(bytes: &[u8]) -> bool
   fn compress(path: &Path, content: String, level: IngestLevel) -> Option<CompressResult>
 
 **collect_index.rs**
@@ -3949,6 +4918,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub fn is_error_line(line: &str) -> bool
   fn has_coded_diagnostic(lower: &str, word: &str) -> bool
   pub fn is_warning_line(line: &str) -> bool
+  pub fn is_rustc_tally(line: &str) -> bool
   pub fn output_has_failure_signal(text: &str) -> bool
   pub fn contains_credential(line: &str) -> bool
 
@@ -4074,6 +5044,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub mod run;
   pub mod search;
   pub mod stats;
+  pub mod stats_agents;
   pub mod stats_coverage;
   pub mod stats_efficiency;
   pub mod stats_render;
@@ -4210,6 +5181,15 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub fn handle_stats(input: &StatsInput)
   pub fn normalize_cmd(cmd: &str) -> String
 
+**stats_agents.rs**
+  pub fn agent_rows(entries: &[HistoryEntry]) -> Vec<(String, CommandAgg)>
+  pub fn print_by_agent(entries: &[HistoryEntry])
+  fn format_bypass_cell(bypass_count: usize, total_count: usize) -> String
+  mod tests
+  fn format_bypass_cell_zero_is_plain()
+  fn format_bypass_cell_includes_rate_when_nonzero()
+  fn format_bypass_cell_zero_total_omits_rate()
+
 **stats_coverage.rs**
   struct Agg
   impl Agg
@@ -4281,7 +5261,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
           .fold((0usize, 0usize), |(i, o), e| {
               (i + e.in_bytes, o + e.out_bytes)
           });
-      (i > 0).then(|| 100.0 * (1.0 - o as f64 / i as f64))
+      (i > 0).then_some(100.0 * (1.0 - o as f64 / i as f64))
   }
 
   pub(crate) fn print_bar(avg_pct: f64, window_days: Option<u64>) {
@@ -4304,11 +5284,14 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub struct CommandAgg
 
   impl CommandAgg
+  fn add(&mut self, entry: &HistoryEntry)
+  fn json(&self, key_name: &str, key: &str) -> serde_json::Value
   pub fn saved(&self) -> usize
-  fn avg_reduction_pct(&self) -> f64
+  pub fn avg_reduction_pct(&self) -> f64
+  pub fn aggregate(
+  pub fn command_rows(entries: &[HistoryEntry], limit: usize) -> Vec<(String, CommandAgg)>
+  pub fn print_rows_json(
   pub fn print_by_command(entries: &[HistoryEntry], limit: usize)
-  pub fn print_by_agent(entries: &[HistoryEntry])
-  fn format_bypass_cell(bypass_count: usize, total_count: usize) -> String
   pub fn print_summary(entries: &[HistoryEntry], top_limit: usize, window_days: Option<u64>)
   fn today_entries(entries: &[HistoryEntry], offset: time::UtcOffset) -> Vec<&HistoryEntry>
   pub fn print_history(entries: &[HistoryEntry], limit: usize)
@@ -4318,11 +5301,59 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   mod tests
 
 **stats_render_tests.rs**
-  fn format_bypass_cell_zero_is_plain()
-  fn format_bypass_cell_includes_rate_when_nonzero()
-  fn format_bypass_cell_zero_total_omits_rate()
-  fn recent_efficiency_ignores_an_old_outlier()
-  fn failed_and_oversized_runs_stay_out_of_the_totals()
+
+  #[test]
+  fn recent_efficiency_ignores_an_old_outlier() {
+      const DAY: u64 = 86_400;
+      let now = 100 * DAY;
+      let e = |days_ago: u64, inb: usize, outb: usize| HistoryEntry {
+          ts: now - days_ago * DAY,
+          cmd: "x".into(),
+          in_bytes: inb,
+          out_bytes: outb,
+          saved_pct: 0,
+          ms: 0,
+          cwd: String::new(),
+          agent: None,
+          bypass: None,
+          ok: None,
+          ptr: None,
+      };
+      let entries = vec![
+          e(21, 380_000_000, 370_000_000), // the aws-shaped week: ~3% saved
+          e(3, 1_000_000, 150_000),        // recent work: 85% saved
+          e(1, 1_000_000, 150_000),
+      ];
+
+      use super::super::stats_efficiency::efficiency_since;
+      let d7 = efficiency_since(&entries, now, 7).unwrap();
+      let d30 = efficiency_since(&entries, now, 30).unwrap();
+      assert!(d7 > 80.0, "last 7d should reflect recent work, got {d7}");
+      assert!(d30 < 10.0, "30d still contains the outlier, got {d30}");
+
+      assert!(efficiency_since(&entries, now, 0).is_none());
+  }
+
+  #[test]
+  fn failed_and_oversized_runs_stay_out_of_the_totals() {
+      let e = |in_bytes: usize, ok: Option<bool>| HistoryEntry {
+          ts: 0,
+          cmd: "x".into(),
+          in_bytes,
+          out_bytes: 0,
+          saved_pct: 100,
+          ms: 0,
+          cwd: String::new(),
+          agent: None,
+          bypass: None,
+          ok,
+          ptr: None,
+      };
+      assert!(e(500, None).counts_toward_totals());
+      assert!(e(500, Some(true)).counts_toward_totals());
+      assert!(!e(500, Some(false)).counts_toward_totals());
+      assert!(!e(30_001, None).counts_toward_totals());
+  }
 
 **tail.rs**
   pub struct TailHandler
@@ -4616,21 +5647,42 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   impl ParseHandler
   pub fn handle_gh_pr(
   pub fn handle_gh_issue(
-  pub fn handle_gh_pr_view(
   pub fn handle_gh_pr_checks(
 
   struct Check
-  fn strip_html_comments(text: &str) -> String
 
 **gh_run.rs**
   impl ParseHandler
   pub fn handle_gh_run(
   pub fn handle_gh_run_view(
 
+**gh_view.rs**
+  pub enum ViewKind
+
+  impl ViewKind
+  fn label() -> &'static str
+  fn reducer() -> &'static str
+
+  struct Comment
+  impl Comment
+  fn get(&self, key: &str) -> &str
+  fn heading(&self) -> String
+  fn header_field(line: &str) -> Option<(String, String)>
+  fn parse_comments(input: &str) -> Option<Vec<Comment>>
+  fn clean_body(lines: &[&str]) -> String
+  fn json_object(
+  fn render_comments(comments: Vec<Comment>, format: OutputFormat) -> String
+
+  impl ParseHandler
+  pub fn handle_gh_view(
+  fn render_view(input: &str, format: OutputFormat, kind: ViewKind) -> Option<String>
+  fn strip_html_comments(text: &str) -> String
+
 **git_branch.rs**
   impl ParseHandler
   pub fn handle_git_branch(
   fn render_compact(current: &str, local: &[String], remote: &[String]) -> String
+  fn shadowed_line(local: &[String], remote: &[String]) -> String
   fn nest_tails(tails: &[&str]) -> Vec<String>
   fn render_group(out: &mut String, branches: &[&String], indent: &str)
   mod tests
@@ -4681,6 +5733,23 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   fn entry(path: &str) -> GitDiffEntry
   fn generated_files_only_get_what_code_leaves()
 
+**git_diff_moved.rs**
+  type Pos = (usize, usize, usize)
+
+  struct Move
+  fn body(line: &str, sign: char) -> Option<&str>
+  pub(super) fn collapse_moved(paths: &[&str], rendered: &mut [Vec<Vec<String>>])
+  fn lines_with_pos(rendered: &[Vec<Vec<String>>]) -> impl Iterator<Item = (Pos, &str)>
+  fn find_moves(rendered: &[Vec<Vec<String>>]) -> Vec<Move>
+  fn run(del: &[String], add: &[String], free: impl Fn(usize) -> bool) -> usize
+  fn worth_a_marker(lines: &[String]) -> bool
+  mod tests
+  fn hunk(lines: Vec<String>) -> Vec<String>
+  fn signed(sign: char, indent: &str) -> Vec<String>
+  fn a_block_moved_across_files_prints_once()
+  fn a_block_moved_inside_one_file_says_so()
+  fn short_reindented_or_elided_runs_stay()
+
 **git_log.rs**
   fn apply_truncate(subject: &str, max: Option<usize>) -> String
   fn with_time(block: &str, time: &str) -> String
@@ -4722,6 +5791,40 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   fn test_grouped_single_status_no_count()
   fn test_root_files_grouped_as_dot()
 
+**go_crash.rs**
+  pub(super) fn cause(output: &str) -> String {
+      let lines: Vec<&str> = output
+          .lines()
+          .filter(|l| !l.is_empty() && !l.starts_with("exit status "))
+          .collect();
+      let is_panic = |l: &&&str| l.starts_with("panic: ") || l.starts_with("fatal error: ");
+      let Some(panic) = lines.iter().find(is_panic) else {
+          return lines[lines.len().saturating_sub(3)..].join("\n");
+      };
+      let mut out = vec![*panic];
+      out.extend(
+          lines
+              .iter()
+              .skip_while(|l| **l != "running tests:")
+              .nth(1)
+              .copied(),
+      );
+      out.extend(lines.iter().find_map(|l| own_source_line(l)));
+      out.join("\n")
+  }
+
+  fn own_source_line(line: &str) -> Option<&str> {
+      let at = line.split(" +0x").next()?;
+      let (file, number) = at.rsplit_once(':')?;
+      let own = file.ends_with(".go")
+          && file != "_testmain.go"
+          && (file.ends_with("_test.go")
+              || !["/runtime/", "/testing/", "/time/", "/internal/"]
+              .iter()
+              .any(|dir| file.contains(&format!("/src{dir}"))));
+      (own && number.bytes().all(|b| b.is_ascii_digit())).then_some(at)
+  }
+
 **go_test.rs**
   impl ParseHandler
   pub fn handle_go_test(
@@ -4732,6 +5835,8 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   fn format_go_test_compact(r: &GoTestResult) -> String
   fn format_go_test_json(r: &GoTestResult) -> String
   mod tests
+
+**go_test_tests.rs**
   fn test_go_test_verbose_all_pass()
   fn test_go_test_verbose_with_failure()
   fn test_go_test_default_mode()
@@ -4740,6 +5845,11 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   fn test_go_test_empty()
   fn test_go_test_compact_format()
   fn test_go_test_json_format()
+  fn plain_mode_keeps_the_message_under_its_failure()
+  fn a_subtest_message_goes_to_the_subtest_not_its_parent()
+  fn parallel_tests_keep_their_own_output()
+  fn a_panic_cause_stays_with_its_test()
+  fn a_blank_line_or_a_subtest_does_not_split_a_message()
 
 **gradle.rs**
   struct Gradle
@@ -4771,6 +5881,9 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub fn truncate_grep(
   pub fn parse_grep_line(line: &str) -> Option<(String, GrepMatch)>
   fn find_sep_digits(line: &str, sep: u8) -> Option<(String, Option<usize>, String)>
+  fn in_timestamp(b: &[u8], i: usize) -> bool
+  fn ends_in_hour(b: &[u8], i: usize) -> bool
+  fn fits(b: &[u8], shape: &[u8]) -> bool
   fn extract_column(s: String) -> (Option<usize>, String)
   fn extract_column_sep(s: String, sep: u8) -> (Option<usize>, String)
 
@@ -4810,6 +5923,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub fn handle_lint(
   fn parse_lint_issues(input: &str) -> Vec<LintIssue>
   fn extract_clippy_rule(lines: &[&str], start: usize) -> String
+  fn parse_tsc_pretty(line: &str) -> Option<LintIssue>
   fn parse_tsc_format(line: &str) -> Option<LintIssue>
   fn parse_colon_format(line: &str) -> Option<LintIssue>
   fn find_eslint_file_context(lines: &[&str], from: usize) -> String
@@ -4889,9 +6003,12 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub fn parse_long_format_line(line: &str) -> LsEntry
   pub fn detect_entry_type_from_perms(perms: &str) -> LsEntryType
   pub fn detect_entry_type_from_name(name: &str) -> LsEntryType
+  pub fn detect_entry_type_classified(name: &str) -> LsEntryType
   pub fn has_file_extension(name: &str) -> bool
 
 **ls_format.rs**
+  fn long_columns(e: &LsEntry) -> String
+
   impl ParseHandler
   pub fn format_ls(ls_output: &LsOutput, format: OutputFormat) -> String
   pub fn format_ls_json(ls_output: &LsOutput) -> String
@@ -4946,14 +6063,17 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub mod gh_api
   pub mod gh_pr
   pub mod gh_run
+  pub mod gh_view
   pub mod git_branch
   pub mod git_commit
   pub mod git_diff
   pub mod git_diff_format
+  pub mod git_diff_moved
   pub mod git_log
   pub mod git_pull
   pub mod git_status
   pub mod git_status_format
+  mod go_crash
   pub mod go_test
   pub mod gradle
   pub mod grep
@@ -4976,6 +6096,8 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub mod pnpm_parse
   pub mod pnpm_summary
   pub mod ps
+  mod pytest_coverage
+  mod pytest_failures
   pub mod pytest_format
   pub mod pytest_parse
   pub mod python_traceback
@@ -5097,6 +6219,33 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   fn passthrough_on_unknown_header()
   fn shorten_command_strips_huge_rustc_args()
 
+**pytest_coverage.rs**
+pub(super) fn report(input: &str) -> String {
+    let mut out = String::new();
+    let mut full = 0usize;
+    let mut in_table = false;
+    for line in input.lines() {
+        let t = line.trim();
+        if t.starts_with("Name ") && t.contains("Stmts") {
+            in_table = true;
+... (60 lines)
+
+**pytest_failures.rs**
+  pub(super) enum Section
+
+  struct Failure
+  pub(super) struct Failures
+
+  impl Failures
+  pub(super) fn block_line(&mut self, status: TestStatus, line: &str)
+  pub(super) fn name_line(&mut self, line: &str)
+  pub(super) fn merge_into(mut self, tests: &mut Vec<TestResult>)
+  fn block_test_name(title: &str) -> String
+  fn names_match(full: &str, name: &str) -> bool
+  fn attach(tests: &mut Vec<TestResult>, failure: Failure)
+  mod tests
+  fn a_parameter_with_a_dash_stays_in_the_name()
+
 **pytest_format.rs**
   impl ParseHandler
   pub fn format_pytest(output: &PytestOutput, format: OutputFormat) -> String
@@ -5109,7 +6258,6 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
 **pytest_parse.rs**
   impl ParseHandler
   pub fn parse_pytest(input: &str) -> CommandResult<PytestOutput>
-  fn attach_failure(tests: &mut [TestResult], name: String, message: &str)
   fn parse_pytest_quiet_progress(line: &str) -> Vec<TestResult>
   pub fn parse_pytest_test_line(line: &str) -> Option<TestResult>
   pub fn is_pytest_summary_line(line: &str) -> bool
@@ -5398,4 +6546,4 @@ pub(crate) enum LogLevel {
   fn test_replace_output_round_trip()
 
 ---
-*trs ingest v0.10.3 | 123ms | 190.3KB*
+*trs ingest v0.13.0 | 515ms | 233.3KB*

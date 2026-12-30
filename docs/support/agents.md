@@ -400,7 +400,7 @@ Output-saver only, with no `trs init` entry.
   `trs stats --by-agent` attributes runs to the backend agent
   (`claude`, `codex`, `gemini`, `opencode`), not to Zed.
 - **Roadmap:** ACP-level interception (covering the native agent
-  programmatically) is tracked separately under Research in
+  programmatically) is tracked under "After 1.0" in
   [`docs/roadmap/TASK_TODO.md`](../roadmap/TASK_TODO.md).
 - **Aliases:** `zed` (primary), `zed-ide`.
 

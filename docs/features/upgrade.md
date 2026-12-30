@@ -128,7 +128,7 @@ it is off when `CI` is set. Set `TRS_NO_UPDATE_CHECK=1` to turn it off.
 ## Roadmap
 
 Homebrew tap: low priority (npm + curl covers most users), tracked in
-[`docs/roadmap/TASK_TODO.md`](../roadmap/TASK_TODO.md) under Phase 1.
+[`docs/roadmap/TASK_TODO.md`](../roadmap/TASK_TODO.md) under "After 1.0".
 
 ## What happens after a successful upgrade
 
