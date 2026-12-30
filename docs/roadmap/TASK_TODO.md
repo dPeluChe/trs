@@ -4,6 +4,40 @@ Binary: `trs` | Language: Rust | Status: **Active development**
 
 ---
 
+## Audit, 25 Dec 2026
+
+Found by a read-only audit of `b9c0af8` (0.12.2) and a technical review on 29 Dec; worked the same day. The more
+than 40 parsers of `src/router/handlers/parse/` were only tried from the outside.
+
+### Done, 29 Dec 2026
+
+- [x] Failed `git push`/`pull`/`fetch` prints its output, and a hook's "up to date" line is not git's (#362)
+- [x] An output over 1 MB no longer ends in exit 101, and its saved copy keeps both ends (#361)
+- [x] `git commit -m "sort -n order"` is not blocked (#363); bypassed commands are logged redacted (#364)
+- [x] The hook no longer edits a heredoc body. Not in the audit: found live, shipped since 0.11.0 (#370)
+- [x] CI: Rust version in a file, job limits, action SHAs, `cargo audit`, no LTO build in a PR (#372)
+- [x] `ls -l` keeps permissions and dates, indentation stays, webpack warnings count, stopping trs stops its child,
+      and two sessions never share a tee file (#373)
+- [x] In Claude Code, `grep`, `find`, `rg` and background commands run as written (#374)
+- [x] `trs python3 x.py --json` and `trs curl --json` reach the program whole; `trs git status --json` is unchanged (#375)
+
+### Open
+
+- [ ] **The `--no-verify` check misses three shapes**: a command after a newline or a glued `;`, one with `$(...)` in
+      it, and `git -C dir commit -n`. The hook returns before the check for the first two, and the check looks for
+      `git commit` literally. Fix with one shell-aware segmenter; it would also give multi-line commands their agent
+      label back, lost in #370. Done when: a test has each shape, and a heredoc body never triggers it.
+- [ ] **P0-5: local builds and tests take every core** (low priority): `.cargo/config.toml` only sets `TRS_HOME`.
+      Several agents on one machine compete. Fix: document `CARGO_BUILD_JOBS` and `RUST_TEST_THREADS` for that case,
+      without touching CI. Done when: the contributing guide says it.
+
+### Decided to leave
+
+- `gh api` drops `url` and `node_id`: stdout must stay valid JSON, and `trs diff gh api <path>` shows what went.
+- `[trs] unchanged` may outlive the earlier output if an agent drops it without a compaction: the marker names the
+  saved copy.
+- `ureq` stays below 3.6, which always builds aws-lc for TLS: +1.5 MB of binary and +50% build time (#372).
+
 ## Phase 1: Release & Distribution
 
 - [x] Create first GitHub Release, v0.1.0 shipped
