@@ -29,6 +29,7 @@ pub(crate) mod git_log;
 pub(crate) mod git_pull;
 pub(crate) mod git_status;
 pub(crate) mod git_status_format;
+mod go_crash;
 pub(crate) mod go_test;
 pub(crate) mod gradle;
 pub(crate) mod grep;
@@ -51,6 +52,7 @@ pub(crate) mod pnpm_format;
 pub(crate) mod pnpm_parse;
 pub(crate) mod pnpm_summary;
 pub(crate) mod ps;
+mod pytest_failures;
 pub(crate) mod pytest_format;
 pub(crate) mod pytest_parse;
 pub(crate) mod python_traceback;
@@ -80,8 +82,16 @@ impl ParseHandler {
             String::from_utf8_lossy(&buffer).into_owned()
         };
 
+        // Colour codes hide the markers parsers look for (`CARGO_TERM_COLOR=always`
+        // read as 0 errors). In an uncoloured diff they are the file's own bytes.
+        let own_bytes = raw.starts_with("diff --git ") || raw.contains("\ndiff --git ");
+        let plain = if own_bytes {
+            raw
+        } else {
+            super::common::strip_ansi_codes(&raw)
+        };
         // Strip emojis by default — they waste tokens and confuse non-Claude LLMs
-        Ok(strip_emojis(&raw))
+        Ok(strip_emojis(&plain))
     }
 
     /// Read input without emoji stripping (for parsers that need emoji context).

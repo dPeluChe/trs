@@ -1,0 +1,8 @@
+.FE..FF.E                                                                [100%]
+=========================== short test summary info ============================
+FAILED tests/test_auth.py::test_token - AssertionError: token mismatch
+FAILED tests/test_cls.py::TestLogin::test_token - assert 1 == 2
+FAILED tests/test_cls.py::TestLogin::test_p[1.5] - assert 1.5 == 2
+ERROR tests/test_auth.py::test_uses - RuntimeError: no db-9
+ERROR tests/test_cls.py::test_td - RuntimeError: teardown no db-3
+3 failed, 4 passed, 2 errors in 0.02s

@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.10, pytest-7.4.3, pluggy-1.6.0
+rootdir: /work/app
+plugins: cov-4.1.0, asyncio-0.21.1, anyio-4.10.0, django-4.7.0, mock-3.12.0, langsmith-0.3.45, xdist-3.5.0
+asyncio: mode=Mode.STRICT
+collected 2 items / 1 error
+
+==================================== ERRORS ====================================
+______________________ ERROR collecting tests/test_imp.py ______________________
+ImportError while importing test module '/work/app/tests/test_imp.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/u/.pyenv/versions/3.11.10/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+tests/test_imp.py:1: in <module>
+    import nope
+E   ModuleNotFoundError: No module named 'nope'
+=========================== short test summary info ============================
+ERROR tests/test_imp.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.07s ===============================

@@ -231,7 +231,7 @@ impl ParseHandler {
             // `grep -n` on one file prints `3:x`, and `let x: u32` has a colon too.
             let is_path =
                 !path.contains(char::is_whitespace) && !path.bytes().all(|b| b.is_ascii_digit());
-            if !path.is_empty() && is_path {
+            if !path.is_empty() && is_path && !ends_in_hour(line.as_bytes(), pos) {
                 return Some((
                     path.to_string(),
                     GrepMatch {
@@ -270,6 +270,9 @@ fn find_sep_digits(line: &str, sep: u8) -> Option<(String, Option<usize>, String
         if !terminated {
             continue;
         }
+        if in_timestamp(bytes, i) {
+            return None;
+        }
         let path = line[..i].to_string();
         let lineno = line[digit_start..digit_end].parse::<usize>().ok();
         let content = if digit_end < bytes.len() {
@@ -282,6 +285,31 @@ fn find_sep_digits(line: &str, sep: u8) -> Option<(String, Option<usize>, String
     None
 }
 
+/// Whether the separator at `i` belongs to a date or a time in the matched text
+/// (`grep ERROR app.log` prints no path), so what surrounds it is not a location.
+fn in_timestamp(b: &[u8], i: usize) -> bool {
+    let after = &b[i + 1..];
+    // `12:10:00:00 x` is line 12 and then a time.
+    let hour = fits(after, b"dd:dd:dd") && !fits(after, b"dd:dd:dd:d");
+    // `2026-12-09`, from the year or from the first dash.
+    let date = fits(after, b"dddd-dd-dd") || i >= 4 && fits(&b[i - 4..], b"dddd-dd-dd");
+    hour || ends_in_hour(b, i) || b[i] == b'-' && date
+}
+
+/// `10` in `10:00:00`, with `i` at the first colon.
+fn ends_in_hour(b: &[u8], i: usize) -> bool {
+    i >= 2 && (i == 2 || !b[i - 3].is_ascii_digit()) && fits(&b[i - 2..], b"dd:dd:dd")
+}
+
+/// `d` in the shape is any digit; the rest must be equal.
+fn fits(b: &[u8], shape: &[u8]) -> bool {
+    b.len() >= shape.len()
+        && shape.iter().zip(b).all(|(s, c)| match s {
+            b'd' => c.is_ascii_digit(),
+            _ => s == c,
+        })
+}
+
 /// Extract an optional column number from a `"N:rest"` string (match lines).
 /// Returns `(Some(N), rest)` if the prefix is a valid usize; otherwise `(None, original)`.
 fn extract_column(s: String) -> (Option<usize>, String) {
@@ -291,6 +319,9 @@ fn extract_column(s: String) -> (Option<usize>, String) {
 /// Extract an optional column from `"N<sep>rest"` for any separator byte.
 fn extract_column_sep(s: String, sep: u8) -> (Option<usize>, String) {
     let bytes = s.as_bytes();
+    if fits(bytes, b"dd:dd:dd") || fits(bytes, b"dddd-dd-dd") {
+        return (None, s);
+    }
     let num_end = bytes
         .iter()
         .position(|&b| !b.is_ascii_digit())

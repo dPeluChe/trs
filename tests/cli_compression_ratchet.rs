@@ -20,6 +20,7 @@ const PARSERS: &[(&str, &[&str])] = &[
     ("logs_", &["logs"]),
     ("tail_", &["logs"]),
     ("pytest_", &["test", "--runner", "pytest"]),
+    ("go_test_", &["go-test"]),
     ("jest_", &["test", "--runner", "jest"]),
     ("vitest_", &["test", "--runner", "vitest"]),
     ("bun_test_", &["test", "--runner", "bun"]),
@@ -29,6 +30,46 @@ const PARSERS: &[(&str, &[&str])] = &[
 
 /// Literals a failure fixture's summary must still show.
 const MUST_PRESERVE: &[(&str, &[&str])] = &[
+    (
+        "pytest_real_fail_default.txt",
+        &[
+            "tests/test_auth.py::test_token",
+            "assert 'a' == 'b'",
+            "tests/test_auth.py::test_uses",
+            "tests/test_auth.py:3: RuntimeError",
+            "tests/test_cls.py::TestLogin::test_token",
+            "tests/test_cls.py:3: AssertionError",
+            "tests/test_cls.py::TestLogin::test_p[1.5]",
+            "tests/test_cls.py::test_td",
+            "teardown no db-3",
+        ],
+    ),
+    (
+        "pytest_real_fail_notb.txt",
+        &[
+            "tests/test_auth.py::test_token",
+            "tests/test_cls.py::TestLogin::test_p[1.5]",
+            "RuntimeError: teardown no db-3",
+        ],
+    ),
+    (
+        "pytest_real_fail_collect.txt",
+        &["tests/test_imp.py", "No module named 'nope'"],
+    ),
+    (
+        "go_test_real_crash.txt",
+        &[
+            "panic: assignment to entry in nil map",
+            "crash/a_test.go:5",
+            "DB is not set: cannot reach db-7",
+            "test timed out after 1s",
+            "slow/a_test.go:3",
+        ],
+    ),
+    (
+        "go_test_real_crash_v.txt",
+        &["TestCrash", "TestSlow", "db-7"],
+    ),
     (
         "pytest_all_failed.txt",
         &[

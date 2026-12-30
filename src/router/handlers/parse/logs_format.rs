@@ -270,11 +270,13 @@ impl ParseHandler {
                         first.line_number,
                         crate::text_util::truncate(&first.message, 80)
                     ));
-                    output.push_str(&format!(
-                        "     [...{} similar {} lines...]\n",
-                        count - 2,
-                        Self::level_name(entry.level)
-                    ));
+                    let level = Self::level_name(entry.level);
+                    let level = if level.is_empty() {
+                        ""
+                    } else {
+                        &format!("{level} ")
+                    };
+                    output.push_str(&format!("     [...{} more {level}lines...]\n", count - 2));
                     if last.message != first.message {
                         output.push_str(&format!(
                             "{} {} {}\n",

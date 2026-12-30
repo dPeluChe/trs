@@ -1,0 +1,62 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.10, pytest-7.4.3, pluggy-1.6.0
+rootdir: /work/app
+plugins: cov-4.1.0, asyncio-0.21.1, anyio-4.10.0, django-4.7.0, mock-3.12.0, langsmith-0.3.45, xdist-3.5.0
+asyncio: mode=Mode.STRICT
+collected 8 items
+
+tests/test_auth.py .FE                                                   [ 37%]
+tests/test_b.py ..                                                       [ 62%]
+tests/test_cls.py FF.E                                                   [100%]
+
+==================================== ERRORS ====================================
+_________________________ ERROR at setup of test_uses __________________________
+
+    @pytest.fixture
+>   def db(): raise RuntimeError("no db-9")
+E   RuntimeError: no db-9
+
+tests/test_auth.py:3: RuntimeError
+_________________________ ERROR at teardown of test_td _________________________
+
+    @pytest.fixture
+    def bad():
+        yield 1
+>       raise RuntimeError("teardown no db-3")
+E       RuntimeError: teardown no db-3
+
+tests/test_cls.py:9: RuntimeError
+=================================== FAILURES ===================================
+__________________________________ test_token __________________________________
+
+>   def test_token(): assert "a" == "b", "token mismatch"
+E   AssertionError: token mismatch
+E   assert 'a' == 'b'
+E     - b
+E     + a
+
+tests/test_auth.py:5: AssertionError
+_____________________________ TestLogin.test_token _____________________________
+
+self = <test_cls.TestLogin object at 0x1082fcd50>
+
+>   def test_token(self): assert 1 == 2
+E   assert 1 == 2
+
+tests/test_cls.py:3: AssertionError
+____________________________ TestLogin.test_p[1.5] _____________________________
+
+self = <test_cls.TestLogin object at 0x1082ffa90>, v = 1.5
+
+    @pytest.mark.parametrize("v", [1.5])
+>   def test_p(self, v): assert v == 2
+E   assert 1.5 == 2
+
+tests/test_cls.py:5: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_auth.py::test_token - AssertionError: token mismatch
+FAILED tests/test_cls.py::TestLogin::test_token - assert 1 == 2
+FAILED tests/test_cls.py::TestLogin::test_p[1.5] - assert 1.5 == 2
+ERROR tests/test_auth.py::test_uses - RuntimeError: no db-9
+ERROR tests/test_cls.py::test_td - RuntimeError: teardown no db-3
+==================== 3 failed, 4 passed, 2 errors in 0.05s =====================

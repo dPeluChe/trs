@@ -1,5 +1,6 @@
 use super::super::common::CommandResult;
 use super::super::types::*;
+use super::pytest_failures::{Failures, Section};
 use super::ParseHandler;
 
 impl ParseHandler {
@@ -7,9 +8,8 @@ impl ParseHandler {
     pub(crate) fn parse_pytest(input: &str) -> CommandResult<PytestOutput> {
         let mut output = PytestOutput::default();
         let mut current_test: Option<TestResult> = None;
-        let mut in_failure_section = false;
-        let mut failure_buffer = String::new();
-        let mut current_failed_test_name: Option<String> = None;
+        let mut section = Section::Results;
+        let mut failures = Failures::default();
 
         for line in input.lines() {
             let trimmed = line.trim();
@@ -17,6 +17,16 @@ impl ParseHandler {
             // Skip empty lines
             if trimmed.is_empty() {
                 continue;
+            }
+
+            // Inside a failure block only a banner, or the last line of a run
+            // with no banners, is pytest's; the rest is the test's own text.
+            if let Section::Blocks(status) = section {
+                let banner = trimmed.starts_with("===");
+                if !banner && !Self::is_pytest_summary_line(trimmed) {
+                    failures.block_line(status, line);
+                    continue;
+                }
             }
 
             // Parse header info
@@ -93,89 +103,21 @@ impl ParseHandler {
             // Section banners are padded to the terminal width
             // (`====== FAILURES ======`), so compare the title, not a prefix.
             let title = trimmed.trim_matches('=').trim();
-            if matches!(title, "FAILURES" | "ERRORS")
-                || title.starts_with("short test summary info")
-            {
-                // The last verbose result is still pending here; its failure
-                // block is next, so it must be in the list to receive it.
-                if let Some(test) = current_test.take() {
-                    output.tests.push(test);
-                }
-                if let Some(name) = current_failed_test_name.take() {
-                    Self::attach_failure(&mut output.tests, name, &failure_buffer);
-                }
-                failure_buffer.clear();
-                // The short summary repeats what FAILURES already gave.
-                in_failure_section = !title.starts_with("short test summary info");
-                continue;
-            }
-
-            // Parse failure details
-            if in_failure_section {
-                // Check if this is a new failure header: "____ test_name ____"
-                if trimmed.starts_with("____") && trimmed.ends_with("____") {
-                    // Save any previous failure info
-                    if let Some(name) = current_failed_test_name.take() {
-                        // Find test by matching the name at the end (after ::)
-                        // "____ test_name ____" matches "file.py::test_name"
-                        Self::attach_failure(&mut output.tests, name, &failure_buffer);
+            section = match title {
+                "FAILURES" => Section::Blocks(TestStatus::Failed),
+                "ERRORS" => Section::Blocks(TestStatus::Error),
+                _ if title.starts_with("short test summary info") => Section::Names,
+                _ => {
+                    if let Section::Names = section {
+                        failures.name_line(trimmed);
                     }
-                    let name = trimmed.trim_matches('_').trim().to_string();
-                    current_failed_test_name = Some(name);
-                    failure_buffer = String::new();
                     continue;
                 }
-
-                // Check for ERROR instead of FAILURES
-                // "ERROR at setup of test_name"
-                if trimmed.starts_with("ERROR at") || trimmed.starts_with("ERROR:") {
-                    in_failure_section = true;
-                    if let Some(name) = current_failed_test_name.take() {
-                        // Find test by matching the name at the end (after ::)
-                        Self::attach_failure(&mut output.tests, name, &failure_buffer);
-                    }
-                    // Extract test name from error line
-                    let name = if trimmed.starts_with("ERROR at setup of ") {
-                        trimmed
-                            .strip_prefix("ERROR at setup of ")
-                            .unwrap_or("")
-                            .to_string()
-                    } else if trimmed.starts_with("ERROR at teardown of ") {
-                        trimmed
-                            .strip_prefix("ERROR at teardown of ")
-                            .unwrap_or("")
-                            .to_string()
-                    } else {
-                        trimmed
-                            .strip_prefix("ERROR:")
-                            .unwrap_or("")
-                            .trim()
-                            .to_string()
-                    };
-                    current_failed_test_name = Some(name);
-                    failure_buffer = String::new();
-                    continue;
-                }
-
-                // Accumulate failure details
-                if current_failed_test_name.is_some() {
-                    failure_buffer.push_str(line);
-                    failure_buffer.push('\n');
-                }
-            }
+            };
         }
 
-        // Save any pending test
-        if let Some(test) = current_test.take() {
-            output.tests.push(test);
-        }
-
-        // Save last failure info
-        if let Some(name) = current_failed_test_name.take() {
-            // Find test by matching the name at the end (after ::)
-            // "____ test_name ____" matches "file.py::test_name"
-            Self::attach_failure(&mut output.tests, name, &failure_buffer);
-        }
+        output.tests.extend(current_test.take());
+        failures.merge_into(&mut output.tests);
 
         // Calculate totals if not already in summary
         if output.summary.total == 0 && !output.tests.is_empty() {
@@ -220,26 +162,14 @@ impl ParseHandler {
         Ok(output)
     }
 
-    /// Attach a FAILURES-section block to its test. Verbose runs match by name;
-    /// quiet runs have unnamed failures, which take the name in order.
-    fn attach_failure(tests: &mut [TestResult], name: String, message: &str) {
-        let suffix = format!("::{}", name);
-        let failed = |t: &TestResult| matches!(t.status, TestStatus::Failed | TestStatus::Error);
-        let idx = tests
-            .iter()
-            .position(|t| t.name == name || t.name.ends_with(&suffix))
-            .or_else(|| tests.iter().position(|t| failed(t) && t.name.is_empty()));
-        if let Some(i) = idx {
-            if tests[i].name.is_empty() {
-                tests[i].name = name;
-            }
-            tests[i].error_message = Some(message.trim().to_string());
-        }
-    }
-
     /// Parse a pytest quiet-mode progress line (e.g. ".....F..x.s  [100%]").
     /// Returns individual test results inferred from the progress characters.
     fn parse_pytest_quiet_progress(line: &str) -> Vec<TestResult> {
+        // Default mode puts the file first: "tests/test_a.py .FE   [ 37%]".
+        let (file, line) = match line.split_once(' ') {
+            Some((file, rest)) if file.ends_with(".py") => (Some(file.to_string()), rest.trim()),
+            _ => (None, line),
+        };
         // Strip trailing progress indicator like " [100%]" or "  [50%]"
         let chars_part = line
             .find('[')
@@ -267,13 +197,13 @@ impl ParseHandler {
                     'E' => TestStatus::Error,
                     _ => TestStatus::Passed,
                 };
-                // Quiet mode prints no names. Leave it empty: attach_failure
-                // fills in the real one from the FAILURES section.
+                // No names here. Leave it empty: `Failures` fills in the real
+                // one from the FAILURES section.
                 TestResult {
                     name: String::new(),
                     status,
                     duration: None,
-                    file: None,
+                    file: file.clone(),
                     line: None,
                     error_message: None,
                 }
@@ -359,6 +289,11 @@ impl ParseHandler {
         // "1 failed, 2 passed in 0.01s"
         // "=== 2 passed in 0.01s ==="
         if !(line.starts_with("===") || line.starts_with(|c: char| c.is_ascii_digit())) {
+            return false;
+        }
+        // `=== ERRORS ===` opens a section; a test may print "5 errors found".
+        let timed = line.starts_with("===") || line.contains(" in ");
+        if !timed || !line.contains(|c: char| c.is_ascii_digit()) {
             return false;
         }
         // xfailed/xpassed contain failed/passed, so they need no entry here.

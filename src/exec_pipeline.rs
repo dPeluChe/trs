@@ -277,6 +277,8 @@ pub(crate) fn generic_compress(input: &str) -> String {
     let mut prev_blank = false;
 
     for line in cleaned.lines() {
+        // `\r\r\n` (a pty over ssh): only a `\r` before text overwrites the line.
+        let line = line.trim_end_matches('\r');
         // Skip carriage-return progress lines
         if line.contains('\r') {
             if let Some(last) = line.rsplit('\r').next() {
@@ -306,6 +308,10 @@ pub(crate) fn generic_compress(input: &str) -> String {
         let compressed = collapse_whitespace(trimmed);
         result.push_str(&compressed);
         result.push('\n');
+    }
+
+    if result.trim().is_empty() && !cleaned.trim().is_empty() {
+        return input.to_string();
     }
 
     // Trim trailing whitespace
@@ -356,7 +362,19 @@ fn collapse_whitespace(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::collapse_whitespace;
+    use super::{collapse_whitespace, generic_compress};
+
+    #[test]
+    fn a_carriage_return_at_the_end_of_a_line_keeps_the_line() {
+        let row = |i: usize| format!("row {i}      value      of      db-7\r\r\n");
+        let out = generic_compress(&(0..12).map(row).collect::<String>());
+        assert_eq!(out.lines().count(), 12);
+        assert!(out.starts_with("row 0 value of db-7\n"), "{out}");
+        assert_eq!(
+            generic_compress("a  1\r50%\rresult: 1 failed\r"),
+            "result: 1 failed\n"
+        );
+    }
 
     #[test]
     fn indentation_is_data_and_padding_is_not() {

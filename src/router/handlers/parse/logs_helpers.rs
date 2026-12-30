@@ -224,6 +224,14 @@ impl ParseHandler {
             || Self::contains_error_keyword(&line_upper, "TIMEOUT ERROR")
             || Self::contains_error_keyword(&line_upper, "CONNECTION REFUSED")
             || Self::contains_error_keyword(&line_upper, "CONNECTION ERROR")
+            || Self::contains_error_keyword(&line_upper, "SEGMENTATION FAULT")
+            || Self::contains_error_keyword(&line_upper, "CORE DUMPED")
+            || Self::contains_error_keyword(&line_upper, "PERMISSION DENIED")
+            || Self::contains_error_keyword(&line_upper, "OUT OF MEMORY")
+            || Self::contains_error_keyword(&line_upper, "NO SPACE LEFT")
+            || line_upper
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .any(|w| matches!(w, "KILLED" | "OOMKILLED"))
         {
             return LogLevel::Error;
         }

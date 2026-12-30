@@ -303,7 +303,7 @@ fn test_format_logs_compact_collapses_consecutive_entries_with_levels() {
 
     // 3 INFO → folded (first + fold marker + last not shown since same message)
     assert!(output.contains("[I] 1 Starting"));
-    assert!(output.contains("similar info"));
+    assert!(output.contains("more info"));
     // ERROR/WARN always shown individually
     assert!(output.contains("[E] 4 Failed"));
     assert!(output.contains("[E] 5 Failed"));
