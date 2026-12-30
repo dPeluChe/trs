@@ -82,6 +82,11 @@ fn parse_go_test(input: &str) -> GoTestResult {
     let mut current = String::new();
     // Failures whose indented block is still open, innermost last.
     let mut open: Vec<usize> = Vec::new();
+    // First failure of the package being read, and those with no `--- FAIL`.
+    let mut package_start = 0usize;
+    let mut crashes = 0usize;
+    // The last named test already has its result: what follows is not its output.
+    let mut current_done = false;
 
     for line in input.lines() {
         let t = line.trim();
@@ -115,6 +120,7 @@ fn parse_go_test(input: &str) -> GoTestResult {
             }
             if let Some(name) = rest.split_whitespace().next() {
                 buffers.remove(name);
+                current_done |= name == current;
             }
             open.clear();
             continue;
@@ -125,6 +131,7 @@ fn parse_go_test(input: &str) -> GoTestResult {
             .find_map(|p| t.strip_prefix(p))
         {
             current = rest.trim().to_string();
+            current_done = false;
             open.clear();
             continue;
         }
@@ -153,6 +160,9 @@ fn parse_go_test(input: &str) -> GoTestResult {
         // Package summary: "ok  \tgithub.com/user/repo/pkg\t0.123s"
         if t.starts_with("ok") && t.contains('\t') {
             packages_ok += 1;
+            buffers.clear();
+            current.clear();
+            package_start = failed_tests.len();
             if let Some(dur) = t.rsplit('\t').next() {
                 let dur = dur.trim();
                 if dur.ends_with('s') {
@@ -177,12 +187,44 @@ fn parse_go_test(input: &str) -> GoTestResult {
                     }
                 }
             }
+            // A panic, `log.Fatal` or a timeout ends the package with no
+            // `--- FAIL`: its text is the only cause there is.
+            let output = buffers
+                .remove(&current)
+                .or_else(|| buffers.remove(""))
+                .unwrap_or_default();
+            if failed_tests.len() == package_start && compile_errors.is_empty() {
+                let message = super::go_crash::cause(&output);
+                if !message.is_empty() {
+                    crashes += 1;
+                    let package = parts.get(1).map_or("", |p| p.trim()).to_string();
+                    let in_test = !current.is_empty() && !current_done;
+                    failed_tests.push(GoFailedTest {
+                        name: if in_test {
+                            current.clone()
+                        } else {
+                            package.clone()
+                        },
+                        package,
+                        message,
+                        indent: 0,
+                    });
+                }
+            }
+            buffers.clear();
+            current.clear();
+            package_start = failed_tests.len();
             if let Some(dur) = parts.last() {
                 let dur = dur.trim();
                 if dur.ends_with('s') {
                     last_duration = Some(dur.to_string());
                 }
             }
+            continue;
+        }
+
+        // "?   \tpkg\t[no test files]"
+        if t.starts_with('?') && t.contains('\t') {
             continue;
         }
 
@@ -227,6 +269,8 @@ fn parse_go_test(input: &str) -> GoTestResult {
     if passed == 0 && failed == 0 && skipped == 0 && (packages_ok > 0 || packages_fail > 0) {
         passed = packages_ok;
         failed = packages_fail;
+    } else {
+        failed += crashes;
     }
 
     let total = passed + failed + skipped;
@@ -279,7 +323,7 @@ fn format_go_test_compact(r: &GoTestResult) -> String {
     if !r.failed_tests.is_empty() {
         out.push_str(&format!("failures ({}):\n", r.failed_tests.len()));
         for ft in &r.failed_tests {
-            if ft.package.is_empty() {
+            if ft.package.is_empty() || ft.package == ft.name {
                 out.push_str(&format!("  {}\n", ft.name));
             } else {
                 out.push_str(&format!("  {} ({})\n", ft.name, ft.package));

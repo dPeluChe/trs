@@ -244,6 +244,16 @@
     "in": 8,
     "out": 6
   },
+  "go_test_real_crash.txt": {
+    "handler": "go-test",
+    "in": 1845,
+    "out": 355
+  },
+  "go_test_real_crash_v.txt": {
+    "handler": "go-test",
+    "in": 2006,
+    "out": 378
+  },
   "grep_binary_file.txt": {
     "handler": "grep",
     "in": 39,
@@ -387,12 +397,12 @@
   "logs_all_levels.txt": {
     "handler": "logs",
     "in": 582,
-    "out": 1027
+    "out": 1024
   },
   "logs_application.txt": {
     "handler": "logs",
     "in": 1549,
-    "out": 1475
+    "out": 1460
   },
   "logs_colon_format.txt": {
     "handler": "logs",
@@ -422,7 +432,7 @@
   "logs_large.txt": {
     "handler": "logs",
     "in": 1702,
-    "out": 1818
+    "out": 1809
   },
   "logs_mixed_format.txt": {
     "handler": "logs",
@@ -432,7 +442,7 @@
   "logs_multiline_error.txt": {
     "handler": "logs",
     "in": 1238,
-    "out": 1620
+    "out": 1616
   },
   "logs_pipe_format.txt": {
     "handler": "logs",
@@ -442,7 +452,7 @@
   "logs_repeated_lines.txt": {
     "handler": "logs",
     "in": 365,
-    "out": 770
+    "out": 767
   },
   "logs_simple.txt": {
     "handler": "logs",
@@ -452,12 +462,12 @@
   "logs_syslog_format.txt": {
     "handler": "logs",
     "in": 384,
-    "out": 438
+    "out": 434
   },
   "logs_with_exceptions.txt": {
     "handler": "logs",
     "in": 997,
-    "out": 1306
+    "out": 1298
   },
   "logs_with_source.txt": {
     "handler": "logs",
@@ -682,12 +692,27 @@
   "pytest_real_default.txt": {
     "handler": "test --runner pytest",
     "in": 1334,
-    "out": 280
+    "out": 306
+  },
+  "pytest_real_fail_collect.txt": {
+    "handler": "test --runner pytest",
+    "in": 1155,
+    "out": 164
+  },
+  "pytest_real_fail_default.txt": {
+    "handler": "test --runner pytest",
+    "in": 2431,
+    "out": 632
+  },
+  "pytest_real_fail_notb.txt": {
+    "handler": "test --runner pytest",
+    "in": 527,
+    "out": 370
   },
   "pytest_real_quiet.txt": {
     "handler": "test --runner pytest",
     "in": 971,
-    "out": 280
+    "out": 306
   },
   "pytest_real_verbose.txt": {
     "handler": "test --runner pytest",
@@ -707,7 +732,7 @@
   "pytest_with_error.txt": {
     "handler": "test --runner pytest",
     "in": 416,
-    "out": 88
+    "out": 127
   },
   "pytest_with_header.txt": {
     "handler": "test --runner pytest",

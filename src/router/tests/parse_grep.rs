@@ -496,3 +496,37 @@ fn test_format_grep_json_no_truncation_when_within_limits() {
     assert_eq!(json["is_truncated"], false);
     assert!(json["truncation"].is_null());
 }
+
+/// `grep ERROR app.log` prints no path: a date or a time is not one.
+#[test]
+fn a_timestamp_is_not_a_path_and_line() {
+    for line in [
+        "2026-12-09 10:00:00 ERROR worker 0",
+        "2026-12-09T10:00:00Z ERROR worker 0",
+        "10.0.0.1 - - [09/Dec/2026:10:00:00 +0000] \"GET / HTTP/1.1\" 500",
+        "09-Dec-2026 10:00:00.123 SEVERE [main] x",
+        "[10:00:00] build failed",
+        "10:00:00 build failed",
+    ] {
+        assert!(ParseHandler::parse_grep_line(line).is_none(), "{line}");
+    }
+    let read = |line: &str| {
+        let (path, m) = ParseHandler::parse_grep_line(line).unwrap();
+        (path, m.line_number, m.line)
+    };
+    let text = "2026-12-09 10:00:00 ERROR x";
+    let app = || "app.log".to_string();
+    assert_eq!(read(&format!("app.log:{text}")), (app(), None, text.into()));
+    assert_eq!(
+        read(&format!("app.log:12:{text}")),
+        (app(), Some(12), text.into())
+    );
+    assert_eq!(
+        read(&format!("app.log-12-{text}")),
+        (app(), Some(12), text.into())
+    );
+    assert_eq!(
+        read("app.log:12:10:00:00 x"),
+        (app(), Some(12), "10:00:00 x".into())
+    );
+}

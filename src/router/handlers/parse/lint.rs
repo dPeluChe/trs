@@ -174,6 +174,13 @@ fn parse_lint_issues(input: &str) -> Vec<LintIssue> {
             }
         }
 
+        // tsc --pretty: "src/a.ts:1:5 - error TS2322: message"
+        if let Some(issue) = parse_tsc_pretty(line) {
+            issues.push(issue);
+            i += 1;
+            continue;
+        }
+
         // ruff/pylint format: "file.py:line:col: RULE message"
         if line.contains(".py:")
             || line.contains(".ts:")
@@ -215,6 +222,17 @@ fn extract_clippy_rule(lines: &[&str], start: usize) -> String {
         }
     }
     String::new()
+}
+
+/// The coloured terminal layout, as the plain `file(line,col): ` one.
+fn parse_tsc_pretty(line: &str) -> Option<LintIssue> {
+    let (loc, rest) = line.split_once(" - ")?;
+    if !(rest.starts_with("error TS") || rest.starts_with("warning TS")) {
+        return None;
+    }
+    let mut parts = loc.rsplitn(3, ':');
+    let (col, ln, file) = (parts.next()?, parts.next()?, parts.next()?);
+    parse_tsc_format(&format!("{file}({ln},{col}): {rest}"))
 }
 
 /// Parse TypeScript compiler format: "file.tsx(line,col): error TS6133: message".

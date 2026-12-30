@@ -151,6 +151,10 @@ impl ParseHandler {
             if line.starts_with("new file mode ") || line.starts_with("new file ") {
                 if let Some(ref mut file) = current_file {
                     file.change_type = "A".to_string();
+                    file.mode = line
+                        .strip_prefix("new file mode ")
+                        .filter(|m| *m != "100644")
+                        .map(str::to_string);
                 }
                 continue;
             }

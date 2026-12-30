@@ -52,6 +52,17 @@ impl ParseHandler {
                     awaiting_panic_msg = true;
                     continue;
                 }
+                // A test that returns `Err`, or a `should_panic` that did not.
+                let reason = trimmed.strip_prefix("note: ").unwrap_or(trimmed);
+                if ["Error: ", "test did not panic", "panic did not contain"]
+                    .iter()
+                    .any(|p| reason.starts_with(p))
+                {
+                    panic_info
+                        .entry(name.clone())
+                        .or_insert_with(|| reason.to_string());
+                    continue;
+                }
                 // First line after "panicked at" is the panic message.
                 if awaiting_panic_msg && !trimmed.is_empty() && !trimmed.starts_with("note:") {
                     if let Some(entry) = panic_info.get_mut(name) {
@@ -141,6 +152,7 @@ impl ParseHandler {
                         .split(" ... ")
                         .next()
                         .unwrap_or("")
+                        .trim_end_matches(" - should panic")
                         .to_string();
                     failed_names.push(name);
                 }

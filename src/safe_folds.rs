@@ -191,6 +191,14 @@ fn dense_kind(line: &str) -> Option<String> {
     if line.bytes().filter(|b| *b == b' ').count() * 100 >= len * 6 || is_json(line) {
         return None;
     }
+    // A list of paths (`echo src/*`) has few spaces too, and each one is a fact.
+    let words: Vec<&str> = line.split(' ').collect();
+    let is_path = |w: &&&str| {
+        w.contains('/') && w.len() < 200 && !w.contains(['{', '}', '(', ')', ';', '=', ','])
+    };
+    if words.len() > 3 && words.iter().filter(is_path).count() * 10 >= words.len() * 8 {
+        return None;
+    }
     if let Some(start) = line.find("data:") {
         if let Some(end) = line[start..].find(";base64,") {
             return Some(format!("data URI {}", &line[start + 5..start + end]));

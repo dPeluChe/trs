@@ -179,3 +179,12 @@ fn is_json_wants_one_complete_document() {
     assert!(!is_json(r#"{"a":"#));
     assert!(!is_json("42"));
 }
+
+#[test]
+fn a_list_of_paths_is_not_minified_text() {
+    let paths: Vec<String> = (0..60).map(|i| format!("src/app/file_{i}.rs")).collect();
+    let line = paths.join(" ");
+    assert_eq!(elide_dense(&line), (line.clone(), false));
+    let code = format!("!function(){{{}}}();", "a/b=c;d(e/f);".repeat(60));
+    assert!(elide_dense(&code).1);
+}

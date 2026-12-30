@@ -1,0 +1,54 @@
+=== RUN   TestBefore
+--- PASS: TestBefore (0.00s)
+=== RUN   TestCrash
+panic: assignment to entry in nil map
+
+goroutine 8 [running]:
+example.com/v/crash.TestCrash.func1()
+	/work/v/crash/a_test.go:5 +0x34
+created by example.com/v/crash.TestCrash in goroutine 7
+	/work/v/crash/a_test.go:5 +0x24
+FAIL	example.com/v/crash	0.011s
+2026/12/30 00:14:25 DB is not set: cannot reach db-7
+FAIL	example.com/v/fatal	0.012s
+=== RUN   TestFine
+    a_test.go:3: fine
+--- PASS: TestFine (0.00s)
+PASS
+ok  	example.com/v/ok	0.018s
+=== RUN   TestSlow
+panic: test timed out after 1s
+	running tests:
+		TestSlow (1s)
+
+goroutine 17 [running]:
+testing.(*M).startAlarm.func1()
+	/opt/homebrew/Cellar/go/1.24.2/libexec/src/testing/testing.go:2484 +0x308
+created by time.goFunc
+	/opt/homebrew/Cellar/go/1.24.2/libexec/src/time/sleep.go:215 +0x38
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0x14000003500, {0x102c2ace0?, 0x14000104b38?}, 0x102ca24a8)
+	/opt/homebrew/Cellar/go/1.24.2/libexec/src/testing/testing.go:1859 +0x388
+testing.runTests.func1(0x14000003500)
+	/opt/homebrew/Cellar/go/1.24.2/libexec/src/testing/testing.go:2279 +0x40
+testing.tRunner(0x14000003500, 0x14000104c68)
+	/opt/homebrew/Cellar/go/1.24.2/libexec/src/testing/testing.go:1792 +0xe4
+testing.runTests(0x1400000c018, {0x102d81e10, 0x1, 0x1}, {0x1400006c1c0?, 0x7?, 0x102d8b6e0?})
+	/opt/homebrew/Cellar/go/1.24.2/libexec/src/testing/testing.go:2277 +0x3ec
+testing.(*M).Run(0x1400007c140)
+	/opt/homebrew/Cellar/go/1.24.2/libexec/src/testing/testing.go:2142 +0x588
+main.main()
+	_testmain.go:45 +0x90
+
+goroutine 6 [sleep]:
+time.Sleep(0x12a05f200)
+	/opt/homebrew/Cellar/go/1.24.2/libexec/src/runtime/time.go:338 +0x158
+example.com/v/slow.TestSlow(0x140000036c0?)
+	/work/v/slow/a_test.go:3 +0x28
+testing.tRunner(0x140000036c0, 0x102ca24a8)
+	/opt/homebrew/Cellar/go/1.24.2/libexec/src/testing/testing.go:1792 +0xe4
+created by testing.(*T).Run in goroutine 1
+	/opt/homebrew/Cellar/go/1.24.2/libexec/src/testing/testing.go:1851 +0x374
+FAIL	example.com/v/slow	1.017s
+FAIL
