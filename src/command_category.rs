@@ -90,14 +90,18 @@ fn of_words(words: &[&str], line: &str) -> &'static str {
             return category;
         }
     }
-    let edits_in_place = |a: &&str| a.starts_with("-i") || a.starts_with("--in-place");
-    if matches!(prog, "sed" | "perl") && args.iter().any(edits_in_place) {
+    if edits_in_place(prog, args) {
         return "write";
     }
     CATEGORIES
         .iter()
         .find(|(_, programs)| programs.contains(&prog))
         .map_or(OTHER, |(name, _)| name)
+}
+
+pub(crate) fn edits_in_place(prog: &str, args: &[&str]) -> bool {
+    let in_place = |a: &&str| a.starts_with("-i") || a.starts_with("--in-place");
+    matches!(prog, "sed" | "perl") && args.iter().any(in_place)
 }
 
 /// Where the command starts that `prog` runs for the caller: `timeout 60 cargo

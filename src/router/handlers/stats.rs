@@ -85,6 +85,8 @@ pub struct StatsInput {
     pub by_agent: bool,
     /// Group by what the command is for; with `by_agent`, one row per agent.
     pub by_category: bool,
+    /// The files agents open, instead of the savings.
+    pub reads: bool,
     /// Aggregate by normalised command family (strips paths/flags).
     pub by_command: bool,
     /// Coverage analysis: which commands are passing through with poor
@@ -103,6 +105,9 @@ const DEFAULT_TOP_LIMIT: usize = 15;
 
 /// Execute the stats command and print results to stdout.
 pub fn handle_stats(input: &StatsInput) {
+    if input.reads {
+        return print_reads(input.days, input.project, input.limit, input.json);
+    }
     let entries = if input.project {
         tracker::read_project_history()
     } else {
@@ -115,11 +120,7 @@ pub fn handle_stats(input: &StatsInput) {
     // not get distorted by an old outlier, it just grows.
     let entries: Vec<tracker::HistoryEntry> = match input.days {
         Some(d) => {
-            let cutoff = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|x| x.as_secs())
-                .unwrap_or(0)
-                .saturating_sub(d * 86_400);
+            let cutoff = tracker::seconds_ago(d);
             entries.into_iter().filter(|e| e.ts >= cutoff).collect()
         }
         None => entries,
@@ -127,17 +128,25 @@ pub fn handle_stats(input: &StatsInput) {
 
     // `--history` lists every run; every other view shares one filtered set.
     let all = entries.len();
+    let project = input
+        .project
+        .then(|| std::env::current_dir().unwrap_or_default());
+    let since = input.days.map_or(0, tracker::seconds_ago);
+    let noted = crate::read_log::entries(since, project.as_deref());
     let (pointers, reads) = if input.history {
         (0, 0)
     } else {
-        crate::pointer_recall::recall(&entries)
+        crate::pointer_recall::recall(&entries, &noted)
     };
     let reruns = (!input.history && !input.json).then(|| crate::rerun_rate::analyze(&entries));
     let mut entries = entries;
-    if !input.history {
+    if input.by_category {
+        entries.retain(|e| e.is_measured());
+        entries.extend(noted.into_iter().map(|r| r.into_history()));
+    } else if !input.history {
         entries.retain(|e| e.counts_toward_totals());
     }
-    let left_out = all - entries.len();
+    let left_out = all.saturating_sub(entries.len());
 
     if input.coverage {
         let limit = input.limit.unwrap_or(15);
@@ -196,10 +205,11 @@ pub fn handle_stats(input: &StatsInput) {
     } else {
         let top_limit = input.limit.unwrap_or(DEFAULT_TOP_LIMIT);
         print_summary(&entries, top_limit, input.days);
+        print_section(input.days, input.project);
     }
     if left_out > 0 && !input.history {
         println!(
-            "\n{left_out} runs left out of the totals (failed, or over {} KB raw).",
+            "\n{left_out} runs left out of the totals (failed, over {} KB raw, or a file read trs left as it was).",
             tracker::HistoryEntry::TOTALS_MAX_BYTES / 1000
         );
     }
@@ -284,6 +294,7 @@ pub(crate) fn normalize_cmd(cmd: &str) -> String {
 
 use super::stats_agents::{agent_rows, print_by_agent};
 use super::stats_category::{print_by_agent_category, print_by_category, print_by_category_json};
+use super::stats_reads::{print_reads, print_section};
 use super::stats_render::{
     command_rows, print_by_command, print_history, print_json, print_rows_json, print_summary,
 };

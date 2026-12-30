@@ -97,8 +97,8 @@ pub(crate) fn print_by_agent_category(entries: &[HistoryEntry]) {
         println!();
     }
     println!();
-    println!("trs does not wrap the same commands for every agent (file reads only in");
-    println!("Claude Code), so a gap between two agents can be the hook, not a habit.");
+    println!("trs does not see the same commands from every agent, so a gap between two");
+    println!("of them can be the hook, not a habit.");
     print_footer();
 }
 
@@ -108,7 +108,7 @@ fn share(count: usize, total: usize) -> f64 {
 
 fn print_footer() {
     println!();
-    println!("Only commands that ran through trs. An agent's own Read, Edit and Write");
+    println!("Commands that ran through trs, plus the file reads its hook notes. An agent's own Read, Edit and Write");
     println!("tools are not commands, so read and write are lower bounds.");
     println!();
     println!("More: https://github.com/dPeluChe/trs/blob/main/docs/features/stats.md");

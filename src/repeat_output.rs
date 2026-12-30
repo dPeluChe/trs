@@ -33,13 +33,22 @@ fn seen_dir() -> Option<PathBuf> {
     crate::tracker::trs_dir().map(|d| d.join("seen"))
 }
 
+/// Which conversation a hook call belongs to: `<session>` or `<session>.<agent>`.
+pub(crate) fn context_key(json: &serde_json::Value) -> Option<String> {
+    let session = json["session_id"].as_str().filter(|s| valid_id(s))?;
+    let agent = json["agent_id"].as_str().filter(|s| valid_id(s));
+    Some(agent.map_or(session.to_string(), |a| format!("{session}.{a}")))
+}
+
 /// Hook side: the context key for this envelope (a subagent never saw its
 /// parent's outputs), after dropping what a compaction since the last call
 /// erased. A subagent's own transcript is `<session>/subagents/agent-<id>.jsonl`.
 pub(crate) fn enter_context(json: &serde_json::Value) -> Option<String> {
-    let session = json["session_id"].as_str().filter(|s| valid_id(s))?;
-    let agent = json["agent_id"].as_str().filter(|s| valid_id(s));
-    let key = agent.map_or(session.to_string(), |a| format!("{session}.{a}"));
+    let key = context_key(json)?;
+    let (session, agent) = match key.split_once('.') {
+        Some((session, agent)) => (session, Some(agent)),
+        None => (key.as_str(), None),
+    };
     if let (Some(transcript), Some(dir)) = (json["transcript_path"].as_str(), seen_dir()) {
         let transcript = Path::new(transcript);
         sync_in(&dir, session, transcript);

@@ -68,9 +68,22 @@ impl HistoryEntry {
         self.agent.as_deref().unwrap_or("(untagged)")
     }
 
-    /// Failed and oversized runs do not count toward savings percentages.
-    pub fn counts_toward_totals(&self) -> bool {
+    /// The run succeeded and its size is one an agent would have read whole.
+    pub fn is_measured(&self) -> bool {
         self.ok != Some(false) && self.in_bytes <= Self::TOTALS_MAX_BYTES
+    }
+
+    /// Savings percentages also leave out a file read that trs printed as it
+    /// was; one that an older version compressed still counts.
+    pub fn counts_toward_totals(&self) -> bool {
+        self.is_measured() && !self.is_untouched_read()
+    }
+
+    fn is_untouched_read(&self) -> bool {
+        let prog = self.cmd.split_whitespace().next().unwrap_or("");
+        self.bypass.is_none()
+            && self.in_bytes == self.out_bytes
+            && crate::read_log::is_reader(crate::text_util::cmd_basename(prog))
     }
 }
 
@@ -98,6 +111,14 @@ pub(crate) fn home_dir() -> Option<PathBuf> {
     std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)
+}
+
+/// The Unix time `days` days ago.
+pub(crate) fn seconds_ago(days: u64) -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+        .saturating_sub(days.saturating_mul(86_400))
 }
 
 /// Append a single entry to `~/.trs/history.jsonl`. Fire-and-forget:
@@ -191,7 +212,7 @@ fn peek_first_entry_ts(path: &Path) -> Option<u64> {
 
 /// `YYYY-MM` key derived from a unix timestamp (UTC). Used both for
 /// archive filenames and for cheap month-equality comparisons.
-fn month_key_from_ts(ts: u64) -> String {
+pub(crate) fn month_key_from_ts(ts: u64) -> String {
     use time::OffsetDateTime;
     let dt = OffsetDateTime::from_unix_timestamp(ts as i64).unwrap_or(OffsetDateTime::UNIX_EPOCH);
     format!("{:04}-{:02}", dt.year(), u8::from(dt.month()))

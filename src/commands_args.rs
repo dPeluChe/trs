@@ -178,6 +178,10 @@ pub struct StatsArgs {
     /// npm run lint…), strips paths and flags, groups variants.
     #[arg(long = "by-command")]
     pub by_command: bool,
+    /// The files agents open and how often, shell reads and Claude Code's
+    /// Read tool. Last 30 days unless --days says otherwise.
+    #[arg(long)]
+    pub reads: bool,
     /// Coverage analysis: which commands pass through with poor
     /// compression vs which have effective parsers. Use `--json`
     /// to share a report for parser-gap requests.

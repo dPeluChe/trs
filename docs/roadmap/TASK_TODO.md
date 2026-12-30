@@ -16,8 +16,6 @@ Only open work lives here. What was finished or turned down, with the reason, is
       Kiro, Devin CLI (`updatedInput`), the Cursor output-saver plugin. Try each one, or say so in
       `docs/support/agents.md`. For Hermes, check first that a change made in place to `args` has any effect.
 - [ ] **Agree on what 1.0 promises to keep**: subcommands, `--json` shapes, the config file, the history format.
-- [ ] **Keep wrapping plain reads in Claude Code?** `cat`, `sed`, `awk` and `head` are wrapped only for the repeat
-      marker, which saves about 0.01% of shell output. Needs the owner's decision.
 
 ## Waiting for something we do not have
 

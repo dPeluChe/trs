@@ -243,12 +243,16 @@ fn build_hook_response(
         return None;
     }
 
+    // Unit tests must not write to the user's folder.
+    if !cfg!(test) {
+        crate::read_log::note(cmd, json, label);
+    }
+
     // The repeated-output marker needs the session; no env prefix on Windows.
     let ctx = crate::rewrite_gate::policy(label)
         .filter(|p| p.context && !cfg!(windows))
         .and_then(|_| crate::repeat_output::enter_context(json));
     let caller = crate::rewrite_decide::Caller {
-        reads: ctx.is_some(),
         search_is_function: label == "claude",
     };
     // Cheap decisions first: the gate below reads the agent's settings files.

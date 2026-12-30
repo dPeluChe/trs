@@ -7,9 +7,19 @@ const MAX_DEPTH: usize = 40;
 
 /// Every simple command in `src` as its words, with the quotes removed.
 pub(crate) fn commands(src: &str) -> Vec<Vec<String>> {
+    lex(src, true)
+}
+
+/// The same without the files that `>` and `>>` write to.
+pub(crate) fn commands_without_outputs(src: &str) -> Vec<Vec<String>> {
+    lex(src, false)
+}
+
+fn lex(src: &str, outputs: bool) -> Vec<Vec<String>> {
     let mut lexer = Lexer {
         src: src.chars().collect(),
         at: 0,
+        outputs,
         out: Vec::new(),
     };
     lexer.list(None, 0);
@@ -19,6 +29,8 @@ pub(crate) fn commands(src: &str) -> Vec<Vec<String>> {
 struct Lexer {
     src: Vec<char>,
     at: usize,
+    /// Keep the target of `>` as a word.
+    outputs: bool,
     out: Vec<Vec<String>>,
 }
 
@@ -27,6 +39,8 @@ struct Lexer {
 struct Current {
     words: Vec<String>,
     word: Option<String>,
+    /// The next word is the target of a `>` the caller does not want.
+    skip_word: bool,
 }
 
 impl Current {
@@ -35,7 +49,11 @@ impl Current {
     }
 
     fn end_word(&mut self) {
-        self.words.extend(self.word.take());
+        let word = self.word.take();
+        if word.is_some() && std::mem::take(&mut self.skip_word) {
+            return;
+        }
+        self.words.extend(word);
     }
 
     /// `2>f`: the digit names a descriptor, it is not an argument.
@@ -59,6 +77,7 @@ impl Lexer {
 
     fn end_command(&mut self, cur: &mut Current) {
         cur.end_word();
+        cur.skip_word = false;
         if !cur.words.is_empty() {
             self.out.push(std::mem::take(&mut cur.words));
         }
@@ -99,12 +118,14 @@ impl Lexer {
                 }
                 '<' | '>' => {
                     cur.end_word_before_redirect();
+                    cur.skip_word = c == '>' && !self.outputs;
                     while matches!(self.peek(0), Some('<' | '>' | '|')) {
                         self.at += 1;
                     }
                     // `>&1`, `>&-`: a descriptor, not a file name.
                     if self.peek(0) == Some('&') {
                         self.at += 1;
+                        cur.skip_word = false;
                         while self.peek(0).is_some_and(|c| c.is_ascii_digit() || c == '-') {
                             self.at += 1;
                         }

@@ -238,14 +238,13 @@ environment.
 ## Repeated output (Claude Code)
 
 An agent often runs the same command twice and gets the same bytes back:
-the file it read ten minutes ago and has not changed, `git status` while
-waiting. The first copy is still in the conversation, and every later
+`git status` while waiting, a build that has nothing new to say. The first copy is still in the conversation, and every later
 turn re-reads both. In Claude Code, the hook knows which session (and
 which subagent) a command runs in, so it adds `TRS_CTX=<session>` next to
 `TRS_AGENT`:
 
 ```bash
-TRS_AGENT=claude TRS_CTX=6f1c...-a2 trs cat src/main.rs
+TRS_AGENT=claude TRS_CTX=6f1c...-a2 trs git status
 ```
 
 When the output (stdout, stderr and exit code, same command, same
@@ -263,11 +262,10 @@ context, trs prints one line instead:
   the transcript lines added since its last call (the subagent's own
   transcript too) and starts over when it finds one. Records older than two days are deleted
   (`~/.trs/seen/`).
-- **File reads.** With a session, `cat`, `head`, `sed`, `nl` and `awk` on
-  their own or in an `&&` chain (no pipe, no redirect) also go through trs, which still hands
-  them back byte for byte; the only change is the marker on a repeat.
-  A `sed` or `awk` script trs cannot read (`sed -e`, `awk -f`) runs as
-  written, so Claude Code applies its own rules to it.
+- **File reads run as written.** `cat`, `head`, `sed`, `nl` and `awk` are
+  not wrapped: agents rarely print the same lines twice (about 0.01% of shell
+  output), and trs would hand the bytes back unchanged anyway. The hook only
+  notes which file was read, for [`trs stats --reads`](stats.md#--reads-which-files-agents-open).
 - **Other agents** get no tag: they do not tell the hook which session or
   subagent a command belongs to, nor when the context was compacted.
 - **Rewind is not seen.** `/rewind` drops later messages without a marker

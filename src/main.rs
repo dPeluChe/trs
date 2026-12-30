@@ -81,6 +81,7 @@ mod path_display;
 mod pointer_recall;
 mod process;
 mod prompt;
+mod read_log;
 mod redact;
 mod repeat_output;
 mod report;
@@ -124,6 +125,7 @@ mod child_output;
 mod fast_find;
 #[cfg(unix)]
 mod fd_mode;
+mod file_reads;
 #[cfg(unix)]
 mod forward_signal;
 mod fs_atomic;
@@ -437,6 +439,7 @@ fn run() {
             by_agent,
             by_category,
             by_command,
+            reads,
             coverage,
             days,
             limit,
@@ -448,6 +451,7 @@ fn run() {
                 json: *json,
                 by_agent: *by_agent,
                 by_category: *by_category,
+                reads: *reads,
                 by_command: *by_command,
                 coverage: *coverage,
                 days: *days,

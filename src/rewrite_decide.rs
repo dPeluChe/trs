@@ -39,9 +39,6 @@ pub(crate) fn maybe_rewrite(cmd: &str) -> Option<String> {
 /// What the calling agent changes about the decision.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Caller {
-    /// Also wrap plain file reads (`cat`, `sed -n`, ...), for when trs can tell
-    /// their output repeats in the agent's context; bytes still pass untouched.
-    pub reads: bool,
     /// `grep`, `find` and `rg` are functions of this agent's shell. A child
     /// process cannot see them, so wrapping would run another program.
     pub search_is_function: bool,
@@ -184,8 +181,7 @@ fn decide_in(cmd: &str, caller: Caller) -> Option<String> {
     // `column` falls back to 80 columns before anything downstream can help.
     let rest = &trimmed[first.len()..];
     if crate::command_registry::is_verbatim_invocation(first, rest) {
-        let read = crate::command_registry::is_file_read(first);
-        return (caller.reads && read).then(|| format!("{} {trimmed}", trs_bin()));
+        return None;
     }
     if crate::classifier_args::is_help_request(first, &rest.split_whitespace().collect::<Vec<_>>())
     {

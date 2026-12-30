@@ -21,56 +21,37 @@ fn claude(cmd: &str, extra: serde_json::Value) -> serde_json::Value {
 
 #[test]
 #[cfg(not(windows))]
-fn a_claude_session_tags_the_command_and_wraps_file_reads() {
+fn a_claude_session_tags_the_command() {
     let session = serde_json::json!({"session_id": "s-1"});
     assert_eq!(
-        rewritten(claude("git status", session.clone()), Some("claude")).as_deref(),
+        rewritten(claude("git status", session), Some("claude")).as_deref(),
         Some("TRS_AGENT=claude TRS_CTX=s-1 trs git status")
-    );
-    assert_eq!(
-        rewritten(
-            claude("cd src && sed -n 1,9p a.rs", session.clone()),
-            Some("claude")
-        )
-        .as_deref(),
-        Some("cd src && TRS_AGENT=claude TRS_CTX=s-1 trs sed -n 1,9p a.rs")
-    );
-    assert_eq!(
-        rewritten(claude("git status && cat a.rs", session.clone()), Some("claude")).as_deref(),
-        Some("TRS_AGENT=claude TRS_CTX=s-1 trs git status && TRS_AGENT=claude TRS_CTX=s-1 trs cat a.rs")
     );
     let sub = serde_json::json!({"session_id": "s-1", "agent_id": "a7"});
     assert_eq!(
-        rewritten(claude("cat a.rs", sub), Some("claude")).as_deref(),
-        Some("TRS_AGENT=claude TRS_CTX=s-1.a7 trs cat a.rs")
+        rewritten(claude("git status", sub), Some("claude")).as_deref(),
+        Some("TRS_AGENT=claude TRS_CTX=s-1.a7 trs git status")
     );
 }
 
 #[test]
 #[cfg(not(windows))]
-fn a_read_with_its_stderr_folded_or_dropped_is_still_wrapped() {
+fn file_reads_run_as_written() {
     let session = serde_json::json!({"session_id": "s-1"});
-    for tail in ["2>&1", "2>/dev/null"] {
-        let cmd = format!("cat a.rs {tail}");
-        let want = format!("TRS_AGENT=claude TRS_CTX=s-1 trs cat a.rs {tail}");
-        let got = rewritten(claude(&cmd, session.clone()), Some("claude"));
-        assert_eq!(got.as_deref(), Some(want.as_str()));
+    for cmd in [
+        "cat a.rs",
+        "cat a.rs 2>&1",
+        "cd src && sed -n 1,9p a.rs",
+        "cat a.rs | wc -l",
+        "cat a > b",
+    ] {
+        let got = rewritten(claude(cmd, session.clone()), Some("claude"));
+        assert_eq!(got, None, "{cmd}");
     }
-}
-
-#[test]
-fn without_a_session_file_reads_stay_unwrapped() {
     assert_eq!(
-        rewritten(claude("cat a.rs", serde_json::json!({})), None),
-        None
+        rewritten(claude("git status && cat a.rs", session), Some("claude")).as_deref(),
+        Some("TRS_AGENT=claude TRS_CTX=s-1 trs git status && cat a.rs")
     );
-    // A pipe or a redirect is never wrapped, session or not.
-    let session = serde_json::json!({"session_id": "s-1"});
-    assert_eq!(
-        rewritten(claude("cat a.rs | wc -l", session.clone()), None),
-        None
-    );
-    assert_eq!(rewritten(claude("cat a > b", session), None), None);
 }
 
 #[test]

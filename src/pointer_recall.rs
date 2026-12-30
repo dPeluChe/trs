@@ -1,7 +1,8 @@
 //! How often a `[trs] full output: <path>` pointer is followed. The run that
 //! prints one marks its history line (`ptr`); a later shell command that reads
-//! a saved file shows up in the history by its path.
+//! a saved file shows up by its path, in the history or in the log of file reads.
 
+use crate::read_log::ReadEntry;
 use crate::tracker::HistoryEntry;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -17,15 +18,16 @@ pub(crate) fn printed() -> bool {
 }
 
 /// (runs that printed a pointer, shell commands that read a saved file back).
-/// A read through the agent's own file tool never reaches the history, so the
+/// A read through the agent's own file tool reaches neither log, so the
 /// second figure is a lower bound.
-pub(crate) fn recall(entries: &[HistoryEntry]) -> (usize, usize) {
+pub(crate) fn recall(entries: &[HistoryEntry], noted: &[ReadEntry]) -> (usize, usize) {
+    let saved = |text: &str| text.contains("/tee/") && text.contains(".log");
     let pointers = entries.iter().filter(|e| e.ptr == Some(true)).count();
-    let reads = entries
+    let ran = entries
         .iter()
-        .filter(|e| e.bypass.is_none() && e.cmd.contains("/tee/") && e.cmd.contains(".log"))
-        .count();
-    (pointers, reads)
+        .filter(|e| e.bypass.is_none() && saved(&e.cmd));
+    let as_written = noted.iter().filter(|r| r.files.iter().any(|f| saved(f)));
+    (pointers, ran.count() + as_written.count())
 }
 
 #[cfg(test)]
@@ -50,6 +52,13 @@ mod tests {
             entry("cat /home/u/.trs/tee/17_git_show.log", None, None),
             entry("cat /home/u/.trs/tee/18_x.log", None, Some(true)),
         ];
-        assert_eq!(recall(&entries), (2, 1));
+        assert_eq!(recall(&entries, &[]), (2, 1));
+        let noted = ["/home/u/.trs/tee/17_git_show.log", "/x/a.rs"].map(|f| ReadEntry {
+            ts: 1,
+            agent: None,
+            ctx: None,
+            files: vec![f.into()],
+        });
+        assert_eq!(recall(&entries, &noted), (2, 2));
     }
 }
