@@ -179,7 +179,14 @@ pub(crate) fn is_verbatim_invocation(cmd: &str, rest: &str) -> bool {
 /// What follows `-c`, without the quotes the hook still sees around it.
 fn shell_script(rest: &str) -> Option<&str> {
     let flag = rest.split_whitespace().find(|t| is_shell_command_flag(t))?;
-    let after = rest[flag.as_ptr() as usize - rest.as_ptr() as usize + flag.len()..].trim();
+    let mut after = rest[flag.as_ptr() as usize - rest.as_ptr() as usize + flag.len()..].trim();
+    // More options may follow: `bash -c -e "script"`.
+    while let Some((_, rest)) = after
+        .split_once(char::is_whitespace)
+        .filter(|(word, _)| word.starts_with('-'))
+    {
+        after = rest.trim_start();
+    }
     let quoted = ['"', '\'']
         .iter()
         .find_map(|q| after.strip_prefix(*q)?.strip_suffix(*q));
