@@ -144,6 +144,8 @@ fn every_file_program_stays_in_the_project() {
         r#"awk '{print > "/etc/x"}' a.txt"#,
         r#"awk 'BEGIN{while((getline l < "/etc/passwd")) print l}' a.txt"#,
         "awk -f /etc/x a.txt",
+        "awk -i lib '{print}' a.txt",
+        "awk -l ext '{print}' a.txt",
         r#"awk -F : 'BEGIN{system("id")}' a.txt"#,
         r#"awk -v x=1 '{print | "sh"}' a.txt"#,
         r#"awk 'BEGIN{ARGV[1]="/etc/passwd"} 1' a.txt"#,
@@ -177,5 +179,24 @@ fn every_file_program_stays_in_the_project() {
         "curl http://localhost:3000/api",
     ] {
         assert!(place.holds(cmd), "{cmd}");
+    }
+}
+
+#[test]
+fn only_a_script_that_cannot_be_read_is_reported() {
+    for cmd in [
+        "sed -e 's/a/b/' a.txt",
+        "awk -- '{print $1}' a.txt",
+        "awk -i lib '{print}' a.txt",
+        "cat a.txt && LC_ALL=C sed 's/a/b/w out' a.txt",
+    ] {
+        assert!(has_unread_script(cmd), "{cmd}");
+    }
+    for cmd in [
+        "sed -n 1,9p a.txt",
+        "awk '{print $1}' a.txt",
+        "git log --grep=sed",
+    ] {
+        assert!(!has_unread_script(cmd), "{cmd}");
     }
 }

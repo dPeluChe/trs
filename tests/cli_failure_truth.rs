@@ -159,3 +159,35 @@ fn a_text_command_prints_a_line_table() {
         .assert()
         .stdout("line\n\"a.txt\"\n\"b.txt\"\n");
 }
+
+/// The path is the way back to what was not shown. With the whole output on
+/// screen it is 130 bytes about nothing.
+#[cfg(unix)]
+#[test]
+fn a_failure_shown_whole_carries_no_path() {
+    let home = tempfile::tempdir().unwrap();
+    let footer = |script: &str| {
+        let out = Command::cargo_bin("trs")
+            .unwrap()
+            .args(["sh", "-c", script])
+            .env("TRS_HOME", home.path())
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(3), "{script}");
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        text.lines().last().unwrap().to_string()
+    };
+    assert_eq!(footer("echo a; echo b; exit 3"), "[trs] exit 3");
+    assert_eq!(footer("exit 3"), "[trs] exit 3");
+    for script in [
+        // stderr goes to another stream, which agents often discard.
+        "echo a; echo why >&2; exit 3",
+        "echo why >&2; exit 3",
+        // Spacing changed.
+        "echo 'a      b'; exit 3",
+        // Whole, but long enough for the agent to cut it.
+        "i=0; while [ $i -lt 2000 ]; do echo line-$i-abc; i=$((i+1)); done; exit 3",
+    ] {
+        assert!(footer(script).contains("full output: "), "{script}");
+    }
+}

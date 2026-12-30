@@ -194,7 +194,7 @@ fn decide_in(cmd: &str, caller: Caller) -> Option<String> {
 
     // Unknown command — generic compression (whitespace + ANSI). Skip
     // bare assignment-like patterns to avoid wrapping `FOO=bar`.
-    if trimmed.contains('=') && !trimmed.contains(' ') {
+    if trimmed.contains('=') && !trimmed.contains(char::is_whitespace) {
         return None;
     }
 
