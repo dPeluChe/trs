@@ -95,6 +95,7 @@ trs init --all --global --dry-run  # preview without writing
 trs stats                          # dashboard
 trs stats --by-agent               # breakdown per AI agent
 trs stats --by-category            # what agents run: read, search, git, build...
+trs stats --reads                  # which files they open, and how often
 trs stats -n 30                    # custom row limit
 
 # 3. Walk back when you want: symmetric removal

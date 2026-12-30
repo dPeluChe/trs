@@ -19,7 +19,7 @@ struct Report {
     usage: Usage,
 }
 
-fn claude_dir() -> Option<PathBuf> {
+pub(crate) fn claude_dir() -> Option<PathBuf> {
     let home = crate::init::home_dir().ok()?;
     Some(crate::agent_home::path(&home, ".claude"))
 }

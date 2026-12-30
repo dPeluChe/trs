@@ -109,8 +109,8 @@ fn plain_script(words: &[String]) -> bool {
     plain.next().is_some_and(|script| sed.is_match(script)) && !plain.any(|w| w.starts_with('-'))
 }
 
-/// A `sed` or `awk` script trs cannot vouch for. Wrapped, Claude Code no longer
-/// sees which program it is and always asks; as written, it decides by itself.
+/// A `sed` or `awk` script trs cannot vouch for. With another part of the chain
+/// wrapped, Claude Code always asks; as written, it decides by itself.
 pub(crate) fn has_unread_script(cmd: &str) -> bool {
     commands(cmd).iter().any(|words| {
         let words = without_env(words);
@@ -123,7 +123,7 @@ pub(crate) fn has_unread_script(cmd: &str) -> bool {
 
 /// The arguments that can be files. The first plain word of a search, `sed` or
 /// `awk` is its pattern or script unless `-e`/`-f` gives one.
-fn file_args(words: &[String]) -> impl Iterator<Item = &str> {
+pub(crate) fn file_args(words: &[String]) -> impl Iterator<Item = &str> {
     let search = matches!(program(&words[0]), "grep" | "rg" | "sed" | "awk" | "jq");
     let explicit = words
         .iter()
@@ -143,7 +143,7 @@ fn file_args(words: &[String]) -> impl Iterator<Item = &str> {
         .skip(usize::from(search && !explicit))
 }
 
-fn without_env(words: &[String]) -> &[String] {
+pub(crate) fn without_env(words: &[String]) -> &[String] {
     let skip = words
         .iter()
         .take_while(|w| crate::rewrite_decide::looks_like_env_assignment(w))
@@ -151,8 +151,8 @@ fn without_env(words: &[String]) -> &[String] {
     &words[skip..]
 }
 
-/// `word` seen from `dir`, with `..` and links followed as far as it exists.
-fn resolve(dir: &Path, word: &str) -> PathBuf {
+/// `word` seen from `dir`, without `.` and `..`; the disk is not looked at.
+pub(crate) fn normalized(dir: &Path, word: &str) -> PathBuf {
     let mut path = PathBuf::new();
     for part in dir.join(word).components() {
         match part {
@@ -163,6 +163,12 @@ fn resolve(dir: &Path, word: &str) -> PathBuf {
             other => path.push(other),
         }
     }
+    path
+}
+
+/// `word` seen from `dir`, with `..` and links followed as far as it exists.
+fn resolve(dir: &Path, word: &str) -> PathBuf {
+    let path = normalized(dir, word);
     // The part that exists decides: `/tmp/new/a` is `/private/tmp/new/a`.
     for known in path.ancestors() {
         if let Ok(real) = known.canonicalize() {

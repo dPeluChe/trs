@@ -243,8 +243,8 @@ fn a_call_from_a_script_gets_the_raw_output() {
     }
 }
 
-/// Wrapped, `sed -e` is a program Claude Code cannot see into, so it asked
-/// every time; as written it applies its own rules.
+/// Next to a wrapped command, a script trs cannot vouch for made Claude Code
+/// ask every time; as written it applies its own rules.
 #[cfg(unix)]
 #[test]
 fn a_script_that_cannot_be_read_runs_as_written() {
@@ -261,8 +261,9 @@ fn a_script_that_cannot_be_read_runs_as_written() {
             None,
         )
     };
-    assert!(hook("sed -n 1,9p a.txt").is_some());
-    for cmd in ["sed -e 's/a/b/' a.txt", "awk -i lib '{print}' a.txt"] {
-        assert!(hook(cmd).is_none(), "{cmd}");
+    assert!(hook("git status && sed -n 1,9p a.txt").is_some());
+    for script in ["sed -e 's/a/b/' a.txt", "awk -i lib '{print}' a.txt"] {
+        let cmd = format!("git status && {script}");
+        assert!(hook(&cmd).is_none(), "{cmd}");
     }
 }

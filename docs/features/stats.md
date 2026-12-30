@@ -21,6 +21,7 @@ trs stats --history    # per-command log (most recent 20)
 trs stats -n 30        # override row cap (top 30 in summary, last 30 in --history)
 trs stats --by-agent   # breakdown by which AI agent triggered the run
 trs stats --by-category # what the commands are for: read, search, git, build...
+trs stats --reads      # which files agents open, and how often
 trs stats --by-command # breakdown by normalized command family (e.g. "git diff", "npm run lint")
 trs stats --coverage   # parser-gap analysis (what compresses well, what falls through)
 trs stats --days 7     # scope every view to the last N days
@@ -91,8 +92,10 @@ percentage sitting well below the recent one, as it does here, is the
 normal shape after a bad day early in the history: the cumulative mean
 never forgets it.
 
-Failed runs and runs over 30 KB raw are left out of the totals (the line
-under the table says how many). A `Saved-output pointers` line counts the runs
+Failed runs, runs over 30 KB raw and file reads that trs left as they were are
+out of the totals (the line under the table says how many). trs does not cut
+what an agent reads, so counting those runs only pulled the percentage down. A
+read that an older version did compress still counts. A `Saved-output pointers` line counts the runs
 that printed `[trs] full output: <path>` and the shell commands that later read
 a saved file; a read through the agent's own file tool is not visible, so the
 second number is a lower bound.
@@ -269,13 +272,51 @@ out when the view is shown, so old history is covered too.
 
 Two limits when you compare agents:
 
-- Only commands that ran through trs are here, and trs does not wrap the same
-  ones for every agent. File reads, for example, are wrapped only in Claude Code.
+- Only commands that ran through trs are here, plus the file reads its hook
+  notes, and trs does not wrap the same ones for every agent. Claude Code's
+  `grep`, `find` and `rg` run without trs, so its `search` is low; an agent
+  without a hook shows only what it typed as `trs <cmd>`.
 - An agent's own Read, Edit and Write tools are not commands. `read` and
   `write` are lower bounds.
 
 With `--json` the rows are in `by_category` (keyed by `category`), or in
 `by_agent_category` with both flags, one row per `agent` and `category`.
+
+## `--reads`: which files agents open
+
+```bash
+trs stats --reads              # last 30 days
+trs stats --reads --days 7 -n 30
+trs stats --reads --project    # only files under this folder
+```
+
+```
+trs file reads: last 30 days
+============================================================
+  SOURCE                      READS    FILES    AGAIN
+  Shell commands               2719      840     1300
+  Claude Code's Read tool       613      402       98
+  Both                         3332     1105     1512
+
+   READS  AGAIN SESSIONS  FILE
+────────────────────────────────────────────────────────────
+      41     29       12  src/rewrite.rs
+      ...
+```
+
+- **Shell commands** are `cat`, `sed`, `awk`, `head`, `tail`, `nl`, `tac`,
+  `less` and `bat`, also inside a chain or a pipe. trs runs them as written; the
+  hook notes the file name in `~/.trs/reads/`, kept for this month and the one
+  before. It starts with the version that added it. A name the shell builds
+  (`$f`, `*.md`) is not counted, nor is `sed -i`.
+- **Claude Code's Read tool** comes from its own transcripts, which it keeps for
+  30 days by default. Other agents do not offer that, so theirs is missing.
+- **AGAIN** is a file the same session had already opened. It may have read other
+  lines, or the file may have changed: it is a sign of a file that is hard to
+  find your way in, not of waste.
+
+File names stay on this machine: `trs report` does not include them. `--json`
+prints `shell`, `read_tool` and `by_file`.
 
 ## `--coverage`: parser-gap analysis
 

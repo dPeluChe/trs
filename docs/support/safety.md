@@ -43,11 +43,10 @@ that from happening.
   space. trs neither rewrites these at the hook nor compresses them
   when called directly, at any output size. The same holds for a script
   that runs one of them anywhere (`bash -c "cd x && awk …"`).
-  One exception, in Claude Code only: a file read (`cat`, `head`,
-  `sed`, `nl`, `awk`) that prints exactly what it printed earlier in
-  the same conversation comes back as one `[trs] unchanged` line, with
-  the path to the full text. Any other output, including the first
-  read, is byte for byte. See [Repeated output](../features/init.md#repeated-output-claude-code).
+  The hook only notes which files they read, in `~/.trs/reads/` on this
+  machine: names, not contents, for this month and the one before.
+  `trs report` does not include them. See
+  [`trs stats --reads`](../features/stats.md#--reads-which-files-agents-open).
 
 ## Failure recovery
 

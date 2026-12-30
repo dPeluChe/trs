@@ -89,35 +89,46 @@ impl Tokens {
     }
 }
 
-pub(crate) fn scan(claude_dir: &Path, since: SystemTime) -> Usage {
+/// `read` of every transcript changed since then, on a few threads.
+pub(crate) fn each_transcript<T: Send>(
+    claude_dir: &Path,
+    since: SystemTime,
+    read: impl Fn(&Path) -> T + Sync,
+) -> Vec<T> {
     let mut files = Vec::new();
     transcripts(&claude_dir.join("projects"), since, &mut files);
     // Biggest first, so no thread is left alone with a huge file at the end.
     files.sort_by_key(|(_, size)| std::cmp::Reverse(*size));
-    let cut = since
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64);
-
-    let (next, all) = (AtomicUsize::new(0), Mutex::new(Found::default()));
+    let (next, all) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
     std::thread::scope(|s| {
         for _ in 0..THREADS.min(files.len()) {
             s.spawn(|| {
                 while let Some((path, _)) = files.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let found = read(path, cut);
-                    let mut all = all.lock().unwrap_or_else(|e| e.into_inner());
-                    all.calls.extend(found.calls);
-                    for (id, (cost, pause)) in found.requests {
-                        let r = all.requests.entry(id).or_insert((0.0, false));
-                        *r = (r.0.max(cost), r.1 || pause);
-                    }
+                    let found = read(path);
+                    all.lock().unwrap_or_else(|e| e.into_inner()).push(found);
                 }
             });
         }
     });
+    all.into_inner().unwrap_or_else(|e| e.into_inner())
+}
 
-    let found = all.into_inner().unwrap_or_else(|e| e.into_inner());
+pub(crate) fn scan(claude_dir: &Path, since: SystemTime) -> Usage {
+    let cut = since
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64);
+    let all = each_transcript(claude_dir, since, |path| read(path, cut));
+    let sessions = all.len();
+    let mut found = Found::default();
+    for one in all {
+        found.calls.extend(one.calls);
+        for (id, (cost, pause)) in one.requests {
+            let r = found.requests.entry(id).or_insert((0.0, false));
+            *r = (r.0.max(cost), r.1 || pause);
+        }
+    }
     let mut usage = Usage {
-        sessions: files.len(),
+        sessions,
         ..Usage::default()
     };
     for call in found.calls.into_values() {
@@ -241,7 +252,7 @@ fn calls(line: &[u8], out: &mut HashMap<String, Call>) {
 }
 
 /// Seconds since 1970 of `2026-12-30T10:20:30.123Z`, the only form Claude Code writes.
-fn epoch(stamp: &str) -> Option<i64> {
+pub(crate) fn epoch(stamp: &str) -> Option<i64> {
     let n = |range: std::ops::Range<usize>| stamp.get(range)?.parse::<u8>().ok();
     let month = time::Month::try_from(n(5..7)?).ok()?;
     let date = time::Date::from_calendar_date(stamp.get(..4)?.parse().ok()?, month, n(8..10)?);
