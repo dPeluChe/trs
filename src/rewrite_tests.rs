@@ -334,6 +334,41 @@ fn tagging_leaves_operators_and_trs_inside_quotes_alone() {
     );
 }
 
+/// Shipped in 0.11.0: a file written through a heredoc got `TRS_AGENT=... ` in it
+/// when its text had the word `trs` and an ` && `.
+#[test]
+fn a_heredoc_body_is_never_tagged() {
+    for cmd in [
+        "cat > a.rs <<'E'\n// trs prints\nif a && b {}\nE",
+        "cat > a.md <<'E'\nrun it with && trs git status\nE",
+        "python3 - <<'E'\ns = 'x && y' # trs note\nE",
+        "trs git status && cat <<E\na && trs b\nE",
+        "trs git status\ntrs git log && trs git diff",
+    ] {
+        let call = serde_json::json!({
+            "hook_event_name": "PreToolUse",
+            "tool_name": "Bash",
+            "session_id": "s-1",
+            "tool_input": {"command": cmd},
+        });
+        assert_eq!(build_hook_response(&call, Some("claude")), None, "{cmd}");
+    }
+}
+
+#[test]
+fn only_a_segment_that_runs_trs_is_tagged() {
+    let tag = |cmd| tag_with_agent_for(cmd, "x", false);
+    assert_eq!(tag("grep trs file"), "grep trs file");
+    assert_eq!(
+        tag("cat trs && A=1 trs git status"),
+        "cat trs && TRS_AGENT=x A=1 trs git status"
+    );
+    assert_eq!(
+        tag("time trs cargo test"),
+        "TRS_AGENT=x time trs cargo test"
+    );
+}
+
 #[test]
 fn copilot_cli_is_told_apart_from_vscode_by_its_env_marker() {
     // One ~/.copilot/hooks/trs.json serves both, so both say `--caller vscode`.

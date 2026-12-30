@@ -391,7 +391,9 @@ fn tag_segments(cmd: &str, tags: &str, is_windows: bool) -> String {
     crate::rewrite_decide::split_and_chain(cmd)
         .into_iter()
         .map(|seg| {
-            let invokes_trs = crate::rewrite_guard::words(seg).contains(&trs.as_str());
+            // `trs` as an argument (`grep trs f`) is not a run of trs.
+            let command = crate::rewrite_permissions::strip_wrappers(seg);
+            let invokes_trs = command.split_whitespace().next() == Some(trs.as_str());
             if invokes_trs && !seg.starts_with("TRS_AGENT=") {
                 format!("{tags} {seg}")
             } else {
