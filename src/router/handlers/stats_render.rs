@@ -33,7 +33,7 @@ impl CommandAgg {
     }
 
     /// One JSON row; the caller adds the row's key under its own name.
-    fn json(&self, key_name: &str, key: &str) -> serde_json::Value {
+    pub(crate) fn json(&self, key_name: &str, key: &str) -> serde_json::Value {
         serde_json::json!({
             key_name: key,
             "count": self.count,
@@ -60,17 +60,17 @@ impl CommandAgg {
 }
 
 /// Rows keyed by `key`, most bytes saved first; a `None` key skips the entry.
-pub(crate) fn aggregate(
+pub(crate) fn aggregate<K: Ord>(
     entries: &[HistoryEntry],
-    key: impl Fn(&HistoryEntry) -> Option<String>,
-) -> Vec<(String, CommandAgg)> {
-    let mut agg: BTreeMap<String, CommandAgg> = BTreeMap::new();
+    key: impl Fn(&HistoryEntry) -> Option<K>,
+) -> Vec<(K, CommandAgg)> {
+    let mut agg: BTreeMap<K, CommandAgg> = BTreeMap::new();
     for entry in entries {
         if let Some(k) = key(entry) {
             agg.entry(k).or_default().add(entry);
         }
     }
-    let mut rows: Vec<(String, CommandAgg)> = agg.into_iter().collect();
+    let mut rows: Vec<(K, CommandAgg)> = agg.into_iter().collect();
     rows.sort_by_key(|(_, a)| std::cmp::Reverse(a.saved()));
     rows
 }
@@ -90,9 +90,14 @@ pub(crate) fn print_rows_json(
     key_name: &str,
     rows: &[(String, CommandAgg)],
 ) {
+    let list = rows.iter().map(|(k, a)| a.json(key_name, k)).collect();
+    print_view_json(entries, view, list);
+}
+
+/// The period plus one view's rows, under the view's own name.
+pub(crate) fn print_view_json(entries: &[HistoryEntry], view: &str, list: Vec<serde_json::Value>) {
     let first = entries.iter().map(|e| e.ts).min().map(format_date);
     let last = entries.iter().map(|e| e.ts).max().map(format_date);
-    let list: Vec<serde_json::Value> = rows.iter().map(|(k, a)| a.json(key_name, k)).collect();
     let json = serde_json::json!({
         "total_commands": entries.len(),
         "period_start": first,

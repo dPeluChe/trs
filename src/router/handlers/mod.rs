@@ -15,6 +15,7 @@ pub mod run;
 pub mod search;
 pub mod stats;
 pub mod stats_agents;
+pub mod stats_category;
 pub mod stats_coverage;
 pub mod stats_efficiency;
 pub mod stats_render;

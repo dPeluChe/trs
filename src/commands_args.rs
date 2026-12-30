@@ -170,6 +170,10 @@ pub struct StatsArgs {
     /// (codex, antigravity, devin) show as "(untagged)".
     #[arg(long = "by-agent")]
     pub by_agent: bool,
+    /// Group commands by what they are for: read, search, git, build,
+    /// script, write, network, system. Add --by-agent to compare agents.
+    #[arg(long = "by-category")]
+    pub by_category: bool,
     /// Aggregate by normalised command family (git diff, cargo test,
     /// npm run lint…), strips paths and flags, groups variants.
     #[arg(long = "by-command")]

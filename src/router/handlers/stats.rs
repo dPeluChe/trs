@@ -83,6 +83,8 @@ pub struct StatsInput {
     pub json: bool,
     /// Break down totals by AI agent (from `TRS_AGENT` attribution).
     pub by_agent: bool,
+    /// Group by what the command is for; with `by_agent`, one row per agent.
+    pub by_category: bool,
     /// Aggregate by normalised command family (strips paths/flags).
     pub by_command: bool,
     /// Coverage analysis: which commands are passing through with poor
@@ -151,7 +153,9 @@ pub fn handle_stats(input: &StatsInput) {
     if input.json {
         let history_limit = input.limit.unwrap_or(DEFAULT_HISTORY_LIMIT);
         let top_limit = input.limit.unwrap_or(DEFAULT_TOP_LIMIT);
-        if input.by_agent {
+        if input.by_category {
+            print_by_category_json(&entries, input.by_agent);
+        } else if input.by_agent {
             print_rows_json(&entries, "by_agent", "agent", &agent_rows(&entries));
         } else if input.by_command {
             let rows = command_rows(&entries, input.limit.unwrap_or(usize::MAX));
@@ -164,6 +168,14 @@ pub fn handle_stats(input: &StatsInput) {
 
     if entries.is_empty() {
         println!("No history yet. Run some commands through trs to start tracking.");
+        return;
+    }
+
+    if input.by_category {
+        match input.by_agent {
+            true => print_by_agent_category(&entries),
+            false => print_by_category(&entries),
+        }
         return;
     }
 
@@ -271,6 +283,7 @@ pub(crate) fn normalize_cmd(cmd: &str) -> String {
 }
 
 use super::stats_agents::{agent_rows, print_by_agent};
+use super::stats_category::{print_by_agent_category, print_by_category, print_by_category_json};
 use super::stats_render::{
     command_rows, print_by_command, print_history, print_json, print_rows_json, print_summary,
 };
