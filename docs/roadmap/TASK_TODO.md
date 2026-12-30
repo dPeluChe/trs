@@ -25,7 +25,7 @@ was fixed the same day (0.13.0).
   Rewriting chains and pipes would save about 2% of shell output, 0.5% of the bill
   ([context-cost-research.md](../development/context-cost-research.md)).
 - [ ] **What a session loads and never uses**: `trs doctor --context` lists MCP servers and skills with their size and
-      last use, and the cost of resuming after a long pause. 2% to 3% of the bill, up to 6% more for the pauses.
+      last use, and the cost of resuming after a long pause. About 1% of the bill, up to 6% more for the pauses.
 - [ ] `sed -n A,Bp file` and `cat file` are most of the simple commands left. They are file reads, so there is little to
       cut; check only that a repeated one is answered with the repeat marker.
 - [ ] Claude Code's PowerShell tool on Windows gets no hook: the matcher is only `Bash`. Needs a Windows machine.

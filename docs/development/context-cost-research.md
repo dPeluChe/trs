@@ -88,7 +88,7 @@ Together that is about 0.5% of the bill. Heredocs and loops were not estimated.
 
 | Idea | Possible saving | Decision |
 |---|---|---|
-| Report what a session loads and what is never used: MCP servers, skills, pauses | 2% to 3% for unused MCP and skills, up to 6% for the pauses; the user acts on it | Build, in `trs doctor --context` |
+| Report what a session loads and what is never used: MCP servers, skills, pauses | About 1% for unused MCP and skills (5k tokens of a 51k start here), up to 6% for the pauses; the user acts on it | Build, in `trs doctor --context` |
 | Read less of large files (outputs over 10 KB are 71% of the text read) | 2% if agents read 10% less | Needs an A/B: reply rules failed every test so far |
 | Compact earlier | Unknown: a compaction costs too | Needs a test |
 | Rewrite pipes and chains | 0.5% | No: each attempt broke something (#162, #315, #370) |
