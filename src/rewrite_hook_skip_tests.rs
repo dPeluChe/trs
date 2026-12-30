@@ -85,9 +85,9 @@ fn options_of_the_lead_do_not_hide_the_commit() {
         "bash -c -e 'git commit -n'",
         "git --config-env user.email=X commit -n",
     ] {
-        assert!(skips_git_hooks(cmd), "{cmd}");
+        assert!(super::skips_git_hooks(cmd), "{cmd}");
     }
     for cmd in ["sudo -u root git commit -m x", "bash -ce 'git commit -m x'"] {
-        assert!(!skips_git_hooks(cmd), "{cmd}");
+        assert!(!super::skips_git_hooks(cmd), "{cmd}");
     }
 }
