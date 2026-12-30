@@ -15,7 +15,7 @@ All three checks must pass before submitting a PR:
 
 ```bash
 cargo fmt -- --check           # formatting
-cargo clippy -- -D warnings    # no warnings allowed
+cargo clippy --all-targets -- -D warnings    # no warnings allowed
 cargo test                     # 2,186+ tests, 0 failures
 ```
 
