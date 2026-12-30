@@ -322,7 +322,7 @@ pub fn log_bypass(cmd: &str, agent: Option<&str>) {
 
     append_history_entry(&HistoryEntry {
         ts,
-        cmd: cmd.to_string(),
+        cmd: redact_secrets(cmd),
         in_bytes: 0,
         out_bytes: 0,
         saved_pct: 0,
