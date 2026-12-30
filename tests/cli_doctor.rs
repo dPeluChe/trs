@@ -47,3 +47,16 @@ fn test_doctor_shows_sub_details() {
     assert!(stdout.contains(&version), "expected {version}: {stdout}");
     assert!(stdout.contains("path:"), "expected path sub-detail");
 }
+
+#[test]
+fn a_new_install_has_a_writable_history() {
+    let home = tempfile::tempdir().unwrap();
+    let out = assert_cmd::Command::cargo_bin("trs")
+        .unwrap()
+        .arg("doctor")
+        .env("TRS_HOME", home.path().join("not-yet"))
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("history writable"), "{text}");
+}
