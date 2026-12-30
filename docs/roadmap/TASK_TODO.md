@@ -18,8 +18,6 @@ Only open work lives here. What was finished or turned down, with the reason, is
 - [ ] **Agree on what 1.0 promises to keep**: subcommands, `--json` shapes, the config file, the history format.
 - [ ] **Keep wrapping plain reads in Claude Code?** `cat`, `sed`, `awk` and `head` are wrapped only for the repeat
       marker, which saves about 0.01% of shell output. Needs the owner's decision.
-- [ ] **`memory/` is tracked in the repo**: four working notes from an agent, one about a plan already done. Needs the
-      owner's decision.
 
 ## Waiting for something we do not have
 
