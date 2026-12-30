@@ -215,15 +215,23 @@ fn build_hook_response(
         crate::tracker::log_bypass(cmd, Some(label));
         return None;
     }
+    // trs prints once the command ends; a background one is read while it runs.
+    if json["tool_input"]["run_in_background"] == true {
+        return None;
+    }
 
     // The repeated-output marker needs the session; no env prefix on Windows.
     let ctx = crate::rewrite_gate::policy(label)
         .filter(|p| p.context && !cfg!(windows))
         .and_then(|_| crate::repeat_output::enter_context(json));
+    let caller = crate::rewrite_decide::Caller {
+        reads: ctx.is_some(),
+        search_is_function: label == "claude",
+    };
     // Cheap decisions first: the gate below reads the agent's settings files.
     // An agent that types `trs` itself (Codex, told to by AGENTS.md) got no
     // rewrite, so its runs lost their label; tag them anyway.
-    let rewritten = match crate::rewrite_decide::maybe_rewrite_with(cmd, ctx.is_some()) {
+    let rewritten = match crate::rewrite_decide::maybe_rewrite_with(cmd, caller) {
         Some(r) => r,
         None if tag_with_agent(cmd, label, None) != cmd => cmd.to_string(),
         None => return None,
