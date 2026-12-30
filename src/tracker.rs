@@ -63,6 +63,11 @@ impl HistoryEntry {
     /// it raw would have had it cut anyway, so most "saved" bytes were never real.
     pub const TOTALS_MAX_BYTES: usize = 30_000;
 
+    /// The agent that ran it; runs without a label share one name.
+    pub fn agent_label(&self) -> &str {
+        self.agent.as_deref().unwrap_or("(untagged)")
+    }
+
     /// Failed and oversized runs do not count toward savings percentages.
     pub fn counts_toward_totals(&self) -> bool {
         self.ok != Some(false) && self.in_bytes <= Self::TOTALS_MAX_BYTES

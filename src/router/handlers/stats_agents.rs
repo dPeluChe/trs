@@ -5,9 +5,7 @@ use crate::tracker::{format_bytes_human, HistoryEntry};
 
 /// Most tokens saved first; untagged runs are one "(untagged)" row.
 pub(crate) fn agent_rows(entries: &[HistoryEntry]) -> Vec<(String, CommandAgg)> {
-    aggregate(entries, |e| {
-        Some(e.agent.as_deref().unwrap_or("(untagged)").to_string())
-    })
+    aggregate(entries, |e| Some(e.agent_label().to_string()))
 }
 
 /// Per-agent breakdown. Aggregates count / tokens saved / avg

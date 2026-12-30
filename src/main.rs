@@ -37,6 +37,7 @@ mod classifier_transfer;
 mod cli;
 mod codex;
 mod codex_sandbox;
+mod command_category;
 mod command_registry;
 mod command_verbatim;
 mod commands;
@@ -434,6 +435,7 @@ fn run() {
             project,
             json,
             by_agent,
+            by_category,
             by_command,
             coverage,
             days,
@@ -445,6 +447,7 @@ fn run() {
                 project: *project,
                 json: *json,
                 by_agent: *by_agent,
+                by_category: *by_category,
                 by_command: *by_command,
                 coverage: *coverage,
                 days: *days,

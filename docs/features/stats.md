@@ -20,6 +20,7 @@ trs stats              # summary dashboard (top 15 commands)
 trs stats --history    # per-command log (most recent 20)
 trs stats -n 30        # override row cap (top 30 in summary, last 30 in --history)
 trs stats --by-agent   # breakdown by which AI agent triggered the run
+trs stats --by-category # what the commands are for: read, search, git, build...
 trs stats --by-command # breakdown by normalized command family (e.g. "git diff", "npm run lint")
 trs stats --coverage   # parser-gap analysis (what compresses well, what falls through)
 trs stats --days 7     # scope every view to the last N days
@@ -240,6 +241,41 @@ trs Token Savings: by command
 Normalization strips paths, flags, and IDs, `git diff HEAD~1` and
 `git diff main..feature` both count as `git diff`. `npm run lint`
 and `pnpm run lint` are separate entries (binary is kept).
+
+## `--by-category`: what the commands are for
+
+```bash
+trs stats --by-category             # calls, share and savings per category
+trs stats --by-category --by-agent  # one row per agent, to compare how they work
+```
+
+| Category | Examples |
+|---|---|
+| `read` | `cat`, `sed -n`, `head`, `tail`, `wc`, `jq`, `diff` |
+| `search` | `grep`, `rg`, `find`, `ls`, `tree` |
+| `git` | `git`, `gh` |
+| `build` | builds, tests, linters and package managers: `cargo`, `npm`, `pytest`, `tsc` |
+| `script` | `python`, `node`, a shell running a script file |
+| `write` | `cp`, `mv`, `rm`, `mkdir`, `sed -i` |
+| `network` | `curl`, `ssh`, `aws` |
+| `system` | `docker`, `ps`, `du`, `psql`, `brew` |
+| `other` | everything else |
+
+Rows are sorted by calls, because this view is about what agents do and not
+about what trs saves. A wrapper takes the category of what it runs:
+`timeout 60 cargo test` and `poetry run pytest` are `build`, and `bash -c "cd x
+&& npm test"` takes its first command that is not setup. The category is worked
+out when the view is shown, so old history is covered too.
+
+Two limits when you compare agents:
+
+- Only commands that ran through trs are here, and trs does not wrap the same
+  ones for every agent. File reads, for example, are wrapped only in Claude Code.
+- An agent's own Read, Edit and Write tools are not commands. `read` and
+  `write` are lower bounds.
+
+With `--json` the rows are in `by_category` (keyed by `category`), or in
+`by_agent_category` with both flags, one row per `agent` and `category`.
 
 ## `--coverage`: parser-gap analysis
 

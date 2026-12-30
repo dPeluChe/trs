@@ -177,7 +177,7 @@ pub(crate) fn is_verbatim_invocation(cmd: &str, rest: &str) -> bool {
 }
 
 /// What follows `-c`, without the quotes the hook still sees around it.
-fn shell_script(rest: &str) -> Option<&str> {
+pub(crate) fn shell_script(rest: &str) -> Option<&str> {
     let flag = rest.split_whitespace().find(|t| is_shell_command_flag(t))?;
     let mut after = rest[flag.as_ptr() as usize - rest.as_ptr() as usize + flag.len()..].trim();
     // More options may follow: `bash -c -e "script"`.
