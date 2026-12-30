@@ -1,0 +1,9 @@
+# What repokit runs here: https://github.com/dPeluChe/repokit
+# Agents: if `repokit` is not installed, none of this runs on commit or push. Ask the person to install it.
+checks:
+  lint: cargo fmt -- --check && cargo clippy --all-targets -- -D warnings
+  build: cargo build
+  test: cargo test --no-fail-fast
+push: [lint]
+limits:
+  file_lines: 500
