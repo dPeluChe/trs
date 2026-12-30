@@ -119,7 +119,7 @@ show up as `claude` in attribution today.
 | | |
 |---|---|
 | Type | Hook |
-| Config | `~/.claude/settings.json` (global) or `hooks/hooks.json` (project) |
+| Config | `~/.claude/settings.json` (global) or `.claude/settings.local.json` (project). `hooks.json` is only read inside a plugin; `trs init` removes the one it wrote up to 0.12.2 |
 | Event | `PreToolUse` with `matcher: "Bash"` |
 | Template | `CLAUDE_HOOKS` |
 | Test prompt | hook-based |

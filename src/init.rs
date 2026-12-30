@@ -6,6 +6,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::hook_json::has_trs_hook;
 use crate::init_collision;
 use crate::init_install::{install_from_spec, Outcome};
 use crate::init_install_plugins::{install_hermes_plugin, install_openclaw_plugin};
@@ -197,10 +198,26 @@ pub(crate) fn install_hook(tool: &AiTool, opts: InstallOpts, batch: bool) -> Out
     if opts.global && matches!(tool, AiTool::Codex) {
         install_codex_hook(opts);
     }
+    if outcome != Outcome::Failed && matches!(tool, AiTool::Claude) {
+        retire_unread_claude_hook(opts);
+    }
     if outcome != Outcome::Failed && opts.global {
         crate::sandbox_grant::after_install(tool, opts.dry_run);
     }
     outcome
+}
+
+fn retire_unread_claude_hook(opts: InstallOpts) {
+    let path = match (opts.global, home_dir()) {
+        (true, Ok(home)) => crate::agent_home::path(&home, ".claude").join("hooks.json"),
+        (true, Err(_)) => return,
+        (false, _) => PathBuf::from("hooks/hooks.json"),
+    };
+    match crate::hook_json::retire(&path, opts.dry_run) {
+        Ok(Some(done)) => detail_row(&done),
+        Ok(None) => {}
+        Err(e) => eprintln!("  warning: {}: {}", path.display(), e),
+    }
 }
 
 /// Write `trs.md` (output-saver + input-rewrite rules) for agents that load
@@ -381,28 +398,23 @@ pub(crate) fn check_tool(tool: &AiTool) -> bool {
         }
         _ => {}
     }
-    if let Some(spec) = tool.spec() {
-        // Check local
-        let local_path = Path::new(spec.local_dir).join(spec.filename);
-        if check_file_contains_path(&local_path, "trs") {
-            return true;
-        }
-        // Check global
-        if let Some(global) = spec.global_dir {
-            if let Ok(home) = home_dir() {
-                let global_path = crate::agent_home::path(&home, global).join(spec.filename);
-                if check_file_contains_path(&global_path, "trs") {
-                    return true;
-                }
-                // Also check settings.json (hooks can live there too)
-                let settings_path = home.join(global).join("settings.json");
-                if check_file_contains_path(&settings_path, "trs rewrite") {
-                    return true;
-                }
-            }
-        }
-    }
-    false
+    [false, true]
+        .iter()
+        .any(|global| tool.spec().is_some_and(|s| spec_installed(&s, *global)))
+}
+
+/// Claude Code reads a project hook from two files; for other agents
+/// `settings.json` is the target itself or does not exist.
+fn spec_installed(spec: &HookSpec, global: bool) -> bool {
+    let path = if global {
+        let (Some(dir), Ok(home)) = (spec.global_dir, home_dir()) else {
+            return false;
+        };
+        crate::agent_home::path(&home, dir).join(spec.filename)
+    } else {
+        PathBuf::from(spec.local_file)
+    };
+    has_trs_hook(&path) || has_trs_hook(&path.with_file_name("settings.json"))
 }
 
 /// `check_tool` limited to the scope being installed. A project hook in the
@@ -419,19 +431,9 @@ pub(crate) fn check_tool_in_scope(tool: &AiTool, global: bool) -> bool {
             has_any_trs_marker_at("AGENTS.md")
         };
     }
-    let Some(spec) = tool.spec() else {
-        return check_tool(tool);
-    };
-    if !global {
-        return check_file_contains_path(&Path::new(spec.local_dir).join(spec.filename), "trs");
-    }
-    match (spec.global_dir, home_dir()) {
-        (Some(dir), Ok(home)) => {
-            let dir = crate::agent_home::path(&home, dir);
-            check_file_contains_path(&dir.join(spec.filename), "trs")
-                || check_file_contains_path(&dir.join("settings.json"), "trs rewrite")
-        }
-        _ => false,
+    match tool.spec() {
+        Some(spec) => spec_installed(&spec, global),
+        None => check_tool(tool),
     }
 }
 
@@ -453,7 +455,7 @@ pub(crate) fn file_has_any_trs_marker(content: &str) -> bool {
     // appended to an AGENTS.md that already had one.
     content.contains("trs (Token-Reducing Shell)")
         || content.contains("`trs` (Token-Reducing Shell)")
-        || content.contains("trs rewrite")
+        || crate::hook_json::is_hook_text(content)
         || content.contains(crate::init_templates::CODEX_AGENTS_SENTINEL_START)
 }
 
@@ -497,11 +499,4 @@ pub(crate) fn home_dir() -> Result<PathBuf, String> {
         .or_else(|_| std::env::var("USERPROFILE"))
         .map(PathBuf::from)
         .map_err(|_| "HOME not set".to_string())
-}
-
-fn check_file_contains_path(path: &Path, needle: &str) -> bool {
-    path.exists()
-        && fs::read_to_string(path)
-            .map(|c| c.contains(needle))
-            .unwrap_or(false)
 }

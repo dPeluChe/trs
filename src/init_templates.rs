@@ -26,8 +26,7 @@ pub(crate) const CLAUDE_HOOKS: &str = r#"{
             "type": "command",
             "command": "trs rewrite"
           }
-        ],
-        "description": "Route commands through trs for token-optimized output"
+        ]
       }
     ]
   }

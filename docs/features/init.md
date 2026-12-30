@@ -20,7 +20,7 @@ trs init <agent> --replace           # migrate cleanly from another compressor
 
 | Agent | Type | Target |
 |---|---|---|
-| Claude Code | JSON hook | `~/.claude/settings.json` (or `~/.claude/hooks.json`) |
+| Claude Code | JSON hook | `~/.claude/settings.json`; per project, `.claude/settings.local.json` |
 | Gemini CLI | JSON hook | `~/.gemini/settings.json` |
 | Cursor | JSON hook | `~/.cursor/hooks.json` |
 | Factory Droid | JSON hook | `~/.factory/settings.json` |

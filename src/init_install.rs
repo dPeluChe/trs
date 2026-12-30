@@ -3,8 +3,9 @@
 //! All paths honor `opts.dry_run` — they preview instead of writing.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
+use crate::hook_json::{contains_trs_rewrite, drop_trs};
 use crate::init::{has_trs_marker, home_dir, HookSpec, InstallOpts};
 use crate::init_collision;
 
@@ -41,9 +42,9 @@ pub(crate) fn install_from_spec(spec: &HookSpec, opts: InstallOpts) -> Result<St
         }
         eprintln!("note: --global not supported for this tool, installing locally instead");
     }
-    let dir = PathBuf::from(spec.local_dir);
-    let path = dir.join(spec.filename);
-    write_hook(&dir, &path, spec.content, opts)
+    let path = Path::new(spec.local_file);
+    let dir = path.parent().unwrap_or(Path::new("."));
+    write_hook(dir, path, spec.content, opts)
 }
 
 pub(crate) fn ensure_parent(path: &Path) -> Result<(), String> {
@@ -66,7 +67,11 @@ fn resolve_trs_invocation(content: &str) -> String {
     let Ok(exe) = std::env::current_exe() else {
         return content.to_string();
     };
-    let path = exe.to_string_lossy();
+    // Forward slashes work in every Windows shell and need no JSON escape.
+    let path = match cfg!(windows) {
+        true => exe.to_string_lossy().replace('\\', "/"),
+        false => exe.to_string_lossy().into_owned(),
+    };
     let known = crate::upgrade::detect_install_method(Some(&exe))
         != crate::upgrade::InstallMethod::Unknown
         || ["/usr/local/bin/", "/home/linuxbrew/"]
@@ -78,7 +83,7 @@ fn resolve_trs_invocation(content: &str) -> String {
     let bin = if path.contains(' ') {
         format!("'{}'", path)
     } else {
-        path.into_owned()
+        path
     };
     substitute_trs_invocation(content, &bin)
 }
@@ -149,12 +154,13 @@ pub(crate) fn merge_json_hook(
         .get("hooks")
         .ok_or_else(|| "internal: template has no `hooks` key".to_string())?;
 
+    let base = fs::read_to_string(path).unwrap_or_default();
     let mut root = if path.exists() {
-        let content = fs::read_to_string(path).unwrap_or_default();
+        let content = base.trim_start_matches('\u{feff}');
         if content.trim().is_empty() {
             serde_json::json!({})
         } else {
-            serde_json::from_str(&content).map_err(|e| {
+            serde_json::from_str(content).map_err(|e| {
                 format!(
                     "{} is not valid JSON ({}). Fix it manually or back up and re-run.",
                     path.display(),
@@ -166,9 +172,7 @@ pub(crate) fn merge_json_hook(
         serde_json::json!({})
     };
 
-    // Snapshot before mutable borrows so we can detect true no-ops at the
-    // end (matters for template changes that map to the same JSON shape).
-    let before_snapshot = serde_json::to_string(&root).unwrap_or_default();
+    let before = root.clone();
 
     let Some(root_obj) = root.as_object_mut() else {
         return Err(format!("{} root is not a JSON object", path.display()));
@@ -200,17 +204,15 @@ pub(crate) fn merge_json_hook(
     // templates can migrate event between releases (Cursor moved
     // beforeShellExecution → preToolUse) and we don't want orphans.
     // User entries that don't reference `trs rewrite` are preserved.
-    for (_event, event_val) in existing_hooks_obj.iter_mut() {
+    let mut places = std::collections::HashMap::new();
+    for (event, event_val) in existing_hooks_obj.iter_mut() {
         if let Some(arr) = event_val.as_array_mut() {
-            arr.retain(|e| {
-                if contains_trs_rewrite(e) {
-                    return false;
-                }
-                if replace && init_collision::is_competitor_hook(e) {
-                    return false;
-                }
-                true
-            });
+            if replace {
+                arr.retain(|e| contains_trs_rewrite(e) || !init_collision::is_competitor_hook(e));
+            }
+            if let Some(at) = drop_trs(arr) {
+                places.insert(event.clone(), at);
+            }
         }
     }
 
@@ -227,14 +229,12 @@ pub(crate) fn merge_json_hook(
         }
         let event_arr_mut = event_arr.as_array_mut().unwrap();
         if let Some(tmpl_arr) = tmpl_entries.as_array() {
-            for entry in tmpl_arr {
-                event_arr_mut.push(entry.clone());
-            }
+            let at = places.get(event).copied().unwrap_or(event_arr_mut.len());
+            event_arr_mut.splice(at..at, tmpl_arr.iter().cloned());
         }
     }
 
-    let after_snapshot = serde_json::to_string(&root).unwrap_or_default();
-    if path.exists() && before_snapshot == after_snapshot {
+    if path.exists() && before == root {
         return Ok(format!("{} (already configured)", path.display()));
     }
 
@@ -248,20 +248,14 @@ pub(crate) fn merge_json_hook(
     }
     fs::create_dir_all(dir).map_err(|e| format!("Cannot create {}: {}", dir.display(), e))?;
     let pretty = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
-    crate::fs_atomic::write_atomic(path, &format!("{}\n", pretty))
-        .map_err(|e| format!("Cannot write {}: {}", path.display(), e))?;
-    Ok(path.display().to_string())
-}
-
-/// Shared with `uninstall::scrub_trs_from_json` so both sides of the
-/// install/uninstall loop key on the same hook signature.
-pub(crate) fn contains_trs_rewrite(val: &serde_json::Value) -> bool {
-    match val {
-        serde_json::Value::String(s) => s.contains("trs rewrite"),
-        serde_json::Value::Object(o) => o.values().any(contains_trs_rewrite),
-        serde_json::Value::Array(a) => a.iter().any(contains_trs_rewrite),
-        _ => false,
+    let text = format!("{}\n", pretty);
+    if path.exists() {
+        crate::fs_atomic::write_if_unchanged(path, &base, &text)
+    } else {
+        crate::fs_atomic::write_atomic(path, &text)
     }
+    .map_err(|e| format!("Cannot write {}: {}", path.display(), e))?;
+    Ok(path.display().to_string())
 }
 
 #[cfg(test)]

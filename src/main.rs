@@ -57,6 +57,7 @@ mod help_text_more;
 mod ingest;
 mod main_args;
 use main_args::{is_closed_pipe_panic, is_external_fast_path, CLOSED_PIPE_EXIT};
+mod hook_json;
 mod init;
 mod init_collision;
 mod init_install;
@@ -279,9 +280,10 @@ fn run() {
             } else if let Some(tool_name) = tool {
                 match init::AiTool::from_str(tool_name) {
                     Some(t) => {
-                        if init::install_hook(&t, opts, false) != init_install::Outcome::Failed {
-                            init::install_finished(opts);
+                        if init::install_hook(&t, opts, false) == init_install::Outcome::Failed {
+                            std::process::exit(1);
                         }
+                        init::install_finished(opts);
                     }
                     None => {
                         eprintln!(

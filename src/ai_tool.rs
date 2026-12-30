@@ -76,7 +76,7 @@ pub(crate) enum AiTool {
 
 /// Hook installation spec — data-driven to avoid per-tool code duplication.
 pub(crate) struct HookSpec {
-    pub local_dir: &'static str,
+    pub local_file: &'static str,
     pub global_dir: Option<&'static str>,
     pub filename: &'static str,
     pub content: &'static str,
@@ -382,20 +382,22 @@ impl AiTool {
 
     pub(crate) fn spec(&self) -> Option<HookSpec> {
         match self {
+            // Project scope takes the personal file: the hook can hold a path of
+            // this machine, and `.claude/settings.json` is committed.
             Self::Claude => Some(HookSpec {
-                local_dir: "hooks",
+                local_file: ".claude/settings.local.json",
                 global_dir: Some(".claude"),
-                filename: "hooks.json",
+                filename: "settings.json",
                 content: CLAUDE_HOOKS,
             }),
             Self::Gemini => Some(HookSpec {
-                local_dir: ".gemini",
+                local_file: ".gemini/settings.json",
                 global_dir: Some(".gemini"),
                 filename: "settings.json",
                 content: GEMINI_HOOKS,
             }),
             Self::Cursor => Some(HookSpec {
-                local_dir: ".cursor",
+                local_file: ".cursor/hooks.json",
                 global_dir: Some(".cursor"),
                 filename: "hooks.json",
                 content: CURSOR_HOOKS,
@@ -405,7 +407,7 @@ impl AiTool {
             // `~/.config/opencode/plugins/`. No opencode.json registration is
             // needed for file-based plugins.
             Self::OpenCode => Some(HookSpec {
-                local_dir: ".opencode/plugins",
+                local_file: ".opencode/plugins/trs.ts",
                 global_dir: Some(".config/opencode/plugins"),
                 filename: "trs.ts",
                 content: OPENCODE_PLUGIN,
@@ -416,7 +418,7 @@ impl AiTool {
             // prefix distinguishes Kilo invocations from OpenCode in
             // history.jsonl attribution.
             Self::Kilo => Some(HookSpec {
-                local_dir: ".kilo/plugins",
+                local_file: ".kilo/plugins/trs.ts",
                 global_dir: Some(".config/kilo/plugins"),
                 filename: "trs.ts",
                 content: KILO_PLUGIN,
@@ -425,19 +427,19 @@ impl AiTool {
             // (global) and `.pi/extensions/` (project). The extension overrides
             // the bash tool with a spawnHook (see PI_EXTENSION).
             Self::Pi => Some(HookSpec {
-                local_dir: ".pi/extensions",
+                local_file: ".pi/extensions/trs.ts",
                 global_dir: Some(".pi/agent/extensions"),
                 filename: "trs.ts",
                 content: PI_EXTENSION,
             }),
             Self::Trae => Some(HookSpec {
-                local_dir: ".trae",
+                local_file: ".trae/hooks.json",
                 global_dir: Some(".trae"),
                 filename: "hooks.json",
                 content: TRAE_HOOKS,
             }),
             Self::Droid => Some(HookSpec {
-                local_dir: ".factory",
+                local_file: ".factory/settings.json",
                 global_dir: Some(".factory"),
                 filename: "settings.json",
                 content: DROID_HOOKS,
@@ -445,7 +447,7 @@ impl AiTool {
             // VS Code Copilot agent hooks: any *.json under the hooks dir is
             // loaded; we own trs.json entirely.
             Self::VsCode => Some(HookSpec {
-                local_dir: ".github/hooks",
+                local_file: ".github/hooks/trs.json",
                 global_dir: Some(".copilot/hooks"),
                 filename: "trs.json",
                 content: VSCODE_HOOKS,
@@ -454,7 +456,7 @@ impl AiTool {
             // `~/.config/devin/`) under the `hooks` key — the merge path
             // preserves the user's other config (model, org_id, theme).
             Self::DevinCLI => Some(HookSpec {
-                local_dir: ".devin",
+                local_file: ".devin/config.json",
                 global_dir: Some(".config/devin"),
                 filename: "config.json",
                 content: DEVIN_CLI_HOOKS,

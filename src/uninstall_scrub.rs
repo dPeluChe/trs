@@ -6,8 +6,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::hook_json::drop_trs;
 use crate::init::{file_has_any_trs_marker, AiTool};
-use crate::init_install::contains_trs_rewrite;
 
 /// Filter `hooks.*[]` arrays in a JSON config to drop entries whose
 /// `command` contains `trs rewrite`. Empty arrays are kept (they're
@@ -18,7 +18,7 @@ pub(crate) fn scrub_trs_from_json(path: &Path, dry_run: bool) -> Result<Option<S
         return Ok(None);
     }
     let content = fs::read_to_string(path).map_err(|e| e.to_string())?;
-    if !content.contains("trs rewrite") {
+    if !crate::hook_json::is_hook_text(&content) {
         return Ok(None);
     }
     let mut val: serde_json::Value = serde_json::from_str(&content).map_err(|e| e.to_string())?;
@@ -26,9 +26,7 @@ pub(crate) fn scrub_trs_from_json(path: &Path, dry_run: bool) -> Result<Option<S
     if let Some(hooks) = val.get_mut("hooks").and_then(|h| h.as_object_mut()) {
         for (_event, event_val) in hooks.iter_mut() {
             if let Some(arr) = event_val.as_array_mut() {
-                let before = arr.len();
-                arr.retain(|e| !contains_trs_rewrite(e));
-                removed += before - arr.len();
+                removed += usize::from(drop_trs(arr).is_some());
             }
         }
     }
@@ -43,7 +41,9 @@ pub(crate) fn scrub_trs_from_json(path: &Path, dry_run: bool) -> Result<Option<S
         )));
     }
     let pretty = serde_json::to_string_pretty(&val).map_err(|e| e.to_string())?;
-    crate::fs_atomic::write_atomic(path, &format!("{}\n", pretty)).map_err(|e| e.to_string())?;
+    // The agent itself writes this file while it runs.
+    crate::fs_atomic::write_if_unchanged(path, &content, &format!("{}\n", pretty))
+        .map_err(|e| e.to_string())?;
     Ok(Some(format!(
         "scrubbed {} trs entry/entries from {}",
         removed,
