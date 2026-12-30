@@ -1,0 +1,129 @@
+# Conventions
+
+The rules a change to trs is held to. The long form, with the parser
+walkthrough, is [`CONTRIBUTING.md`](../CONTRIBUTING.md); agent-specific
+guidance is in [`AGENTS.md`](../AGENTS.md); the machine-readable gate
+commands are in the `ship config` block of [`CLAUDE.md`](../CLAUDE.md).
+How the pieces fit together is in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+## Gates
+
+Run before every push. CI runs the same on ubuntu, macOS and Windows, and
+the tracked `.githooks/pre-push` mirrors it.
+
+```bash
+cargo fmt -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test --no-fail-fast
+```
+
+- Zero warnings. `cargo fmt` before committing, no exceptions.
+- `--no-fail-fast` so one failing suite does not hide the others.
+- Activate the hooks once: `git config core.hooksPath .githooks`.
+- `allow(dead_code)` and `allow(unused)` are not allowed in shipped code:
+  delete what is unused (`tests/no_dead_code_allows.rs`).
+- No fixed-byte slices of user text (`&msg[..77]`): they panic on a multibyte
+  character. Use `text_util::truncate` or `truncate_chars`
+  (`tests/no_fixed_byte_cuts.rs`).
+
+## File size and the modular split
+
+- Target: **500 lines or fewer per file**. When a file grows past that, split
+  it. A few feature-complete modules sit at or just over the line because
+  splitting would scatter one feature; do not use that as a reason to grow
+  them.
+- Split by responsibility, not by line count. The pattern is a small
+  coordinator plus siblings named after the part they own:
+  `rewrite.rs`, `rewrite_decide.rs`, `rewrite_guard.rs`, `rewrite_gate.rs`;
+  `init.rs`, `init_install.rs`, `init_collision.rs`.
+- Rust allows several `impl` blocks for one type across files. Use that
+  rather than a god object.
+- A module's `//!` header says what it owns and what lives next to it.
+- Flat per-command facts go in one row of `command_registry.rs`, not in
+  several matches.
+- Prefer simple code to clever code. Three similar lines beat a premature
+  abstraction. Doc comments only where the logic is not obvious.
+
+## Tests
+
+| Kind | Where | Name |
+|---|---|---|
+| Unit | beside the code: `feature_x.rs` + `feature_x_tests.rs` | `#[cfg(test)] #[path = "feature_x_tests.rs"] mod tests;` at the end of `feature_x.rs` |
+| Router and parser unit | `src/router/tests/` and `*_tests.rs` next to the parser | by command, e.g. `parse_grep.rs` |
+| CLI integration | `tests/cli_{area}.rs` | run the real binary |
+| Other integration | `tests/test_{feature}_{category}.rs` | e.g. `test_replace_edge.rs` |
+| Fixtures | `tests/fixture_data/{tool}_{scenario}.txt` | real captured output where possible |
+
+- A new parser needs at least three tests: basic input, an edge case, empty
+  input.
+- `unwrap()` is fine in tests.
+- Do not assert on timing (`duration_ms > 0`): fast runners finish in under a
+  millisecond.
+- Tests that touch the live network are `#[ignore]`d; run them with
+  `cargo test -- --ignored`.
+- Tests that write trs data set `TRS_HOME` to a temp dir so they never touch
+  the real `~/.trs` (see `tests/support/`).
+- Guard tests pin invariants (`docs_version_sync`, `docs_voice`,
+  `spawn_through_build_command`, `cli_subcommands_reach_clap`). If one fails,
+  fix the cause rather than loosening the test.
+
+## Error handling and exit codes
+
+- **No `unwrap()` in production code.** Use `?` or handle the case. `expect`
+  is reserved for startup invariants that cannot fail in practice.
+- Handlers return `CommandResult` (`CommandError`: `ExecutionError`,
+  `InvalidArguments`, `IoError`, `Reported`). `Reported` means the output
+  already said what went wrong; exit with the code and print nothing more.
+- Under `--json`, a failure with no child output still prints one JSON
+  document on stdout (`exec_verdict::exit_with_error`), never stderr noise
+  that would break a `2>&1` pipe.
+- Exit codes trs sets itself:
+
+  | Code | Meaning |
+  |---|---|
+  | child's code | A wrapped command exits with its own status. A signal gives `128 + signal`. |
+  | 127 | Command not found |
+  | 126 | Command found but could not start |
+  | 141 | Closed pipe (`trs ... \| head`) |
+  | 2 | Unknown tool name, or arguments trs cannot read |
+  | 1 | `trs doctor` found a failing check |
+  | 101 | The worker thread panicked |
+
+- Bookkeeping (history, tee, update checks) is best effort and must not
+  fail the command the user asked for.
+- Never make a summary worse than the raw output: if in doubt, print raw and
+  save the full text (see the 3-tier fallback in
+  [`ARCHITECTURE.md`](ARCHITECTURE.md)).
+- Anything that edits a file the user also edits goes through `fs_atomic`.
+
+## Writing
+
+- **No em dashes** (the long dash character) in anything a person reads: CLI
+  strings, docs, comments, commit messages. Use a colon for a label and its
+  explanation, a comma for an aside, a period for two independent clauses.
+  Exceptions: a lone dash in a table cell meaning "no value", and numeric
+  ranges (en dash). Check with `grep -rnP '\x{2014}' src/ docs/ README.md`.
+- Keep `AGENTS.md` and `CLAUDE.md` short. They are re-read every session.
+- Docs are served by GitHub Pages (Jekyll). A literal double curly brace in
+  a Markdown file stops the build; `docs/_config.yml` excludes the code
+  digest for that reason.
+
+## Commits and PRs
+
+- [Conventional Commits](https://www.conventionalcommits.org/): `feat:`,
+  `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `bench:`, optionally with
+  a scope, e.g. `feat(output-saver): ...`. PR number goes in the subject on
+  merge.
+- `CHANGELOG.md` is generated with `git cliff` at release time. Do not edit
+  it by hand, and do not bump the version outside a release.
+- Release steps are in `CLAUDE.md` under "Release".
+- Keep a change small and focused, and update the docs and
+  `docs/roadmap/completed/` entry that describe it.
+
+## Naming
+
+- Parser files: `{tool}_parse.rs` and `{tool}_format.rs` (`npm_parse.rs`,
+  `npm_format.rs`), under `src/router/handlers/parse/`.
+- Wiring a parser: variant in `commands_parse.rs`, arm in
+  `classify_command`, one row in `command_registry.rs`. The full steps are in
+  [`CONTRIBUTING.md`](../CONTRIBUTING.md#adding-a-new-parser).
