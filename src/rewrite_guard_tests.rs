@@ -1,4 +1,4 @@
-use super::{accepted, never_wrap, rewrite_is_sound};
+use super::{accepted, never_wrap, rewrite_is_sound, skips_git_hooks as skips};
 use crate::rewrite_decide::{decide, maybe_rewrite};
 
 #[test]
@@ -340,4 +340,37 @@ fn a_rewritten_command_does_exactly_what_the_original_does() {
         }
     }
     assert!(rewritten >= 10, "only {rewritten} cases were rewritten");
+}
+
+#[test]
+fn only_a_real_option_skips_the_git_hooks() {
+    for c in [
+        "git commit --no-verify -m x",
+        "git commit -n -m x",
+        "git commit -an -m x",
+        "git commit -m x -n",
+        "git commit -m x --no-verify",
+        "git push --no-verify",
+        "git push origin main --no-verify",
+        "git commit -m x & git push --no-verify",
+        "git commit -m x && git commit -n",
+    ] {
+        assert!(skips(c), "{c}");
+    }
+    for c in [
+        r#"git commit -m "sort -n order""#,
+        "git commit -m 'use -n here'",
+        r#"git commit -m "--no-verify is banned""#,
+        "git commit -m -n",
+        "git commit -m x -- -n",
+        "git commit -m x && sort -n f",
+        "git commit -mfoo-n",
+        "git commit -uno -m x",
+        "git commit -Snkey -m x",
+        "git push -n",
+        "git push --dry-run -n origin",
+        r#"git push -o "a -n b""#,
+    ] {
+        assert!(!skips(c), "{c}");
+    }
 }
