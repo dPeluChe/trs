@@ -262,6 +262,9 @@ fn build_hook_response(
     if git_in_claude_worktree(json.get("cwd").and_then(|v| v.as_str()), cmd) {
         return None;
     }
+    if label == "claude" && crate::rewrite_paths::has_unread_script(cmd) {
+        return None;
+    }
     // Agents match their permission rules against the rewritten command, so
     // the hook applies them to the original one (rewrite_gate.rs).
     let gate = crate::rewrite_gate::gate_for(label, cmd, json);

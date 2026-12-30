@@ -97,7 +97,9 @@ fn plain_script(words: &[String]) -> bool {
         // `-F :` puts a word before the script, so every word is looked at.
         let acts = ["system", "getline", "ARGV", ">", "|", "@"];
         return !words[1..].iter().any(|w| {
-            w.starts_with("-f") || w.starts_with("--") || acts.iter().any(|a| w.contains(a))
+            // Any other option can load code: `-f`, `-i`, `-l`, `-E`, `--file`.
+            let option = w.starts_with('-') && !w.starts_with("-F") && !w.starts_with("-v");
+            option || acts.iter().any(|a| w.contains(a))
         });
     }
     let mut plain = words[1..].iter().skip_while(|w| {
@@ -105,6 +107,18 @@ fn plain_script(words: &[String]) -> bool {
             .is_some_and(|o| !o.is_empty() && o.chars().all(|c| "nErsuz".contains(c)))
     });
     plain.next().is_some_and(|script| sed.is_match(script)) && !plain.any(|w| w.starts_with('-'))
+}
+
+/// A `sed` or `awk` script trs cannot vouch for. Wrapped, Claude Code no longer
+/// sees which program it is and always asks; as written, it decides by itself.
+pub(crate) fn has_unread_script(cmd: &str) -> bool {
+    commands(cmd).iter().any(|words| {
+        let words = without_env(words);
+        words
+            .first()
+            .is_some_and(|p| matches!(program(p), "sed" | "awk"))
+            && !plain_script(words)
+    })
 }
 
 /// The arguments that can be files. The first plain word of a search, `sed` or

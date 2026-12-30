@@ -60,3 +60,28 @@ fn a_new_install_has_a_writable_history() {
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(text.contains("history writable"), "{text}");
 }
+
+#[test]
+fn codex_with_rules_but_no_hook_is_reported() {
+    let home = tempfile::tempdir().unwrap();
+    let codex = home.path().join(".codex");
+    std::fs::create_dir_all(&codex).unwrap();
+    let doctor = || {
+        let out = support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
+            .arg("doctor")
+            .current_dir(home.path())
+            .env("HOME", home.path())
+            .env("USERPROFILE", home.path())
+            .env("TRS_HOME", home.path().join(".trs"))
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let warning = "Codex has the trs rules but no rewrite hook";
+    assert!(!doctor().contains(warning));
+    std::fs::write(codex.join("AGENTS.md"), "# trs (Token-Reducing Shell)\n").unwrap();
+    assert!(doctor().contains(warning), "{}", doctor());
+    let hook = r#"{"hooks":{"PreToolUse":[{"hooks":[{"command":"trs rewrite --caller codex"}]}]}}"#;
+    std::fs::write(codex.join("hooks.json"), hook).unwrap();
+    assert!(!doctor().contains(warning));
+}

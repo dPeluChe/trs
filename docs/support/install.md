@@ -135,11 +135,10 @@ or similar) or reordering `PATH`.
 | npm | `npm uninstall -g @dpeluche/trs` |
 | built from source | `cargo uninstall trs-cli` |
 
-Remove hook integrations before (or after) uninstalling the binary:
+Remove what trs wrote in your agents' configs before you uninstall the binary:
 
 ```bash
-trs init --remove --all         # before: cleans hooks using the current binary
-trs output-saver --remove       # removes the rules block from agent configs
+trs uninstall --all             # hooks, plugins and rules blocks, every agent
 ```
 
 These can also be done manually: the integration files live under

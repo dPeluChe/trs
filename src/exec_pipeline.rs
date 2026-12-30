@@ -203,7 +203,12 @@ impl<'a> Pipeline<'a> {
         // Never-worse guard: ties go to raw too, the parse saved nothing.
         let smaller = self.wants_format() || parsed.len() < input.len();
         if !smaller || summary_hides_failure || parsed_nothing {
-            return self.print_as_is(input);
+            let shown = self.print_as_is(input);
+            // The parser already reported the size of a summary nobody saw.
+            if self.ctx.stats {
+                eprintln!("  Printed instead: the output as is, {shown} bytes");
+            }
+            return shown;
         }
         print!("{}", parsed);
         // Failures already get this from the footer.
