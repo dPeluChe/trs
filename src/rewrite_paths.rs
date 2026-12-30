@@ -1,0 +1,200 @@
+//! What Claude Code checks besides its `Bash(...)` rules: the files a command
+//! names and the folder it runs in. It does not know which arguments of
+//! `trs wc` are files, so these checks run here, on the original command.
+//! Observed cases: docs/development/agent-integrations.md.
+
+use crate::rewrite_permissions::glob;
+use crate::shell_lex::commands;
+use std::path::{Component, Path, PathBuf};
+
+const READERS: [&str; 9] = [
+    "ls", "cat", "head", "tail", "wc", "grep", "rg", "diff", "git",
+];
+
+/// Where the command is allowed to be: the session's folder and the extra ones
+/// of `permissions.additionalDirectories`.
+pub(crate) struct Place<'a> {
+    pub(crate) cwd: &'a Path,
+    pub(crate) extra: &'a [PathBuf],
+}
+
+impl Place<'_> {
+    /// No part reads or moves out of the allowed folders, and git never runs
+    /// after a `cd` into another one: Claude asks for those even with an
+    /// `allow` rule.
+    pub(crate) fn holds(&self, cmd: &str) -> bool {
+        let mut dir = resolve(self.cwd, "");
+        let mut moved = false;
+        for words in commands(cmd) {
+            let words = without_env(&words);
+            let Some(prog) = words.first() else { continue };
+            match prog.as_str() {
+                "cd" => {
+                    let target = words.get(1).map_or("~", String::as_str);
+                    if target == "-" || !self.reaches(&dir, target) {
+                        return false;
+                    }
+                    let to = resolve(&dir, target);
+                    moved |= to != dir;
+                    dir = to;
+                }
+                "pushd" | "popd" => return false,
+                _ if moved && words.iter().any(|w| w == "git") => return false,
+                p if READERS.contains(&p) => {
+                    let mut files = file_args(words);
+                    if !files.all(|f| self.reaches(self.cwd, f) && self.reaches(&dir, f)) {
+                        return false;
+                    }
+                }
+                _ => {}
+            }
+        }
+        true
+    }
+
+    fn reaches(&self, dir: &Path, word: &str) -> bool {
+        if word.starts_with('~') || word.contains(['$', '`']) || word.contains("{/") {
+            return false;
+        }
+        let path = resolve(dir, word);
+        let root = resolve(self.cwd, "");
+        path.starts_with(root) || self.extra.iter().any(|d| path.starts_with(resolve(d, "")))
+    }
+}
+
+/// The arguments that can be files. The first plain word of a search is its
+/// pattern unless `-e`/`-f` gives one.
+fn file_args(words: &[String]) -> impl Iterator<Item = &str> {
+    let search = matches!(words[0].as_str(), "grep" | "rg");
+    let explicit = words
+        .iter()
+        .any(|w| w.starts_with("-e") || w.starts_with("-f"));
+    let git = words[0] == "git";
+    words[1..]
+        .iter()
+        .filter_map(move |w| match w.strip_prefix('-') {
+            None => Some(w.as_str()),
+            Some(opt) if !git => opt.split_once('=').map(|(_, v)| v),
+            Some(_) => None,
+        })
+        .skip(usize::from(search && !explicit))
+}
+
+fn without_env(words: &[String]) -> &[String] {
+    let skip = words
+        .iter()
+        .take_while(|w| crate::rewrite_decide::looks_like_env_assignment(w))
+        .count();
+    &words[skip..]
+}
+
+/// `word` seen from `dir`, with `..` and links followed as far as it exists.
+fn resolve(dir: &Path, word: &str) -> PathBuf {
+    let mut path = PathBuf::new();
+    for part in dir.join(word).components() {
+        match part {
+            Component::ParentDir => {
+                path.pop();
+            }
+            Component::CurDir => {}
+            other => path.push(other),
+        }
+    }
+    if let Ok(real) = path.canonicalize() {
+        return real;
+    }
+    match (
+        path.parent().and_then(|p| p.canonicalize().ok()),
+        path.file_name(),
+    ) {
+        (Some(parent), Some(name)) => parent.join(name),
+        _ => path,
+    }
+}
+
+/// A word of `cmd` names a file that a `Read(...)` or `Edit(...)` rule covers.
+/// Errs towards yes: the only cost is that the command runs uncompressed.
+pub(crate) fn names_ruled_file<'a>(
+    cmd: &str,
+    cwd: &Path,
+    rules: impl Iterator<Item = &'a String>,
+) -> bool {
+    let patterns: Vec<String> = rules.filter_map(|r| pattern(r)).collect();
+    if patterns.is_empty() {
+        return false;
+    }
+    let mut dir = cwd.to_path_buf();
+    for words in commands(cmd) {
+        let words = without_env(&words);
+        if words.first().is_some_and(|w| w == "cd") {
+            dir = resolve(&dir, words.get(1).map_or("", String::as_str));
+        }
+        for word in words.iter().skip(1) {
+            // `--file=x`, `HEAD:x`.
+            let tails = word.match_indices(['=', ':']).map(|(i, _)| &word[i + 1..]);
+            for name in std::iter::once(word.as_str()).chain(tails) {
+                let name = name.strip_prefix("~/").unwrap_or(name);
+                let seen = [cwd.join(name), resolve(cwd, name), resolve(&dir, name)];
+                let covered = |p: &PathBuf| {
+                    let p = comparable(&p.to_string_lossy());
+                    patterns.iter().any(|pat| covers(pat, &p))
+                };
+                if seen.iter().any(covered) {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+fn comparable(path: &str) -> String {
+    path.replace('\\', "/").to_lowercase()
+}
+
+fn covers(pattern: &str, path: &str) -> bool {
+    glob(format!("*/{pattern}").as_bytes(), path.as_bytes())
+        || glob(format!("*/{pattern}/*").as_bytes(), path.as_bytes())
+}
+
+/// The part of a file rule that identifies the file, wherever the rule is
+/// anchored (`//abs`, `~/home`, `/settings`, `./cwd`).
+fn pattern(rule: &str) -> Option<String> {
+    let (tool, rest) = rule.split_once('(').unwrap_or((rule, ")"));
+    if !matches!(tool, "Read" | "Edit" | "Write") {
+        return None;
+    }
+    let mut p = comparable(rest.strip_suffix(')')?);
+    if p.starts_with('!') {
+        return None;
+    }
+    while let Some(rest) = ["~/", "./", "**/", "/"]
+        .iter()
+        .find_map(|a| p.strip_prefix(a))
+    {
+        p = rest.to_string();
+    }
+    while let Some(rest) = ["/**", "/*", "/"].iter().find_map(|z| p.strip_suffix(z)) {
+        p = rest.to_string();
+    }
+    let mut out = String::new();
+    let mut chars = p
+        .replace("/**/", "/*")
+        .replace('?', "*")
+        .chars()
+        .collect::<Vec<_>>()
+        .into_iter();
+    while let Some(c) = chars.next() {
+        if c == '[' {
+            chars.find(|c| *c == ']');
+            out.push('*');
+        } else {
+            out.push(c);
+        }
+    }
+    Some(if out.is_empty() { "*".into() } else { out })
+}
+
+#[cfg(test)]
+#[path = "rewrite_paths_tests.rs"]
+mod tests;

@@ -1,0 +1,98 @@
+use super::*;
+
+fn ruled(rule: &str, cmd: &str) -> bool {
+    names_ruled_file(cmd, Path::new("/repo"), [rule.to_string()].iter())
+}
+
+#[test]
+fn a_file_rule_is_seen_in_every_spelling() {
+    for cmd in [
+        "wc -l .env",
+        "wc -l ./.env",
+        "wc -l '.env'",
+        "wc -l /repo/.env",
+        "cat sub/../.env",
+        "git diff HEAD -- .env",
+        "git show HEAD:.env",
+        "git status && head -3 .env",
+        "cd sub && cat ../.env",
+        "cat .ENV",
+    ] {
+        assert!(ruled("Read(./.env)", cmd), "{cmd}");
+        assert!(ruled("Read(**/.env)", cmd), "{cmd}");
+        assert!(ruled("Read", cmd), "{cmd}");
+    }
+    for cmd in [
+        "git status",
+        "wc -l a.env.md",
+        "cat env",
+        "grep -rn .environment src",
+    ] {
+        assert!(!ruled("Read(./.env)", cmd), "{cmd}");
+    }
+}
+
+#[test]
+fn folder_and_wildcard_rules() {
+    assert!(ruled("Read(./secrets/**)", "ls secrets"));
+    assert!(ruled("Read(./secrets/**)", "cat secrets/a/b.pem"));
+    assert!(ruled("Read(secrets/**/*.pem)", "cat secrets/b.pem"));
+    assert!(ruled("Read(~/.ssh/**)", "cat ~/.ssh/id_rsa"));
+    assert!(ruled("Read(//etc/**)", "wc -l /etc/passwd"));
+    assert!(ruled("Read(.env.*)", "cat .env.local"));
+    assert!(ruled("Edit(*.lock)", "git diff Cargo.lock"));
+    assert!(!ruled("Read(./secrets/**)", "cat src/main.rs"));
+    assert!(!ruled("Bash(cat:*)", "cat a"));
+    assert!(!ruled("Read(!.env)", "cat .env"));
+}
+
+fn holds(cmd: &str) -> bool {
+    let extra = [PathBuf::from("/other")];
+    let place = Place {
+        cwd: Path::new("/repo"),
+        extra: &extra,
+    };
+    place.holds(cmd)
+}
+
+#[test]
+fn a_command_inside_the_project_holds() {
+    for cmd in [
+        "git status",
+        "cd /repo && git status",
+        "cd . && git log",
+        "cd sub && cargo test",
+        "cd sub && wc -l a.txt",
+        "cat /repo/src/a.rs | head -5",
+        "grep -n '/api/v1' src/a.rs",
+        "wc -l /other/a",
+        "git log --grep=/x",
+    ] {
+        assert!(holds(cmd), "{cmd}");
+    }
+}
+
+#[test]
+fn leaving_the_project_or_git_after_cd_does_not() {
+    for cmd in [
+        "cd /etc && wc -l passwd",
+        "cd .. && ls",
+        "cd && ls",
+        "cd - && ls",
+        "cd $D && ls",
+        "cd sub && git status",
+        "cd sub && time git status",
+        "wc -l /etc/passwd",
+        "wc -l '/etc/passwd'",
+        "cat ~/.aws/credentials",
+        "cat $HOME/x",
+        "cat ../x",
+        "cd sub && wc -l ../a.txt",
+        "diff a /etc/passwd",
+        "grep -e x /etc/passwd",
+        "git diff --no-index /etc/passwd a",
+        "git status; cat /repository/x",
+    ] {
+        assert!(!holds(cmd), "{cmd}");
+    }
+}

@@ -136,11 +136,23 @@ them to the **original** command (every `&&`/`||`/`;`/`|` part):
 | Original command | Hook does |
 |---|---|
 | matches a `deny` or `ask` rule | no rewrite, Claude handles the original |
+| names a file that a `Read(...)`/`Edit(...)` deny or ask rule covers | no rewrite, Claude handles the original |
+| reads outside the project, leaves it with `cd`, or runs git after a `cd` elsewhere | rewrite, no decision |
 | every part matches an `allow` rule or is read-only (`ls`, `cat`, `git status`, …) | rewrite and `allow` |
 | anything else | rewrite, no decision: Claude's own prompt applies |
 | a settings file exists but cannot be parsed | no rewrite (fail closed) |
 
-Sources: `~/.claude` (or `CLAUDE_CONFIG_DIR`), managed settings, and
+The two path rows are `src/rewrite_paths.rs`. Observed on Claude Code 2.1.x
+without trs: `wc -l .env` is refused under `deny: Read(./.env)`, and `cd /etc &&
+wc -l passwd`, `wc -l /etc/passwd` and `cd sub && git status` are not run
+without asking even with an `allow` rule. A folder in
+`permissions.additionalDirectories` counts as inside; one added with
+`--add-dir` is invisible to the hook, so those commands ask. A call whose
+`tool_use_id` starts with `toolu_cc_` or `repl_` comes from a script that reads
+the output itself: no rewrite.
+
+Sources: `~/.claude` (or `CLAUDE_CONFIG_DIR`), managed settings (with
+`managed-settings.d/*.json`), and
 `.claude/settings{,.local}.json` from the cwd upwards. A project's `allow` counts
 only when `~/.claude.json` marks the folder trusted (Claude ignores it
 otherwise); its `deny`/`ask` always count. Rules passed with `--settings` are

@@ -85,6 +85,7 @@ mod tests {
             allow: own(allow),
             ask: own(ask),
             deny: own(deny),
+            ..Rules::default()
         }
     }
 

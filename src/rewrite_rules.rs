@@ -10,6 +10,8 @@ pub(crate) struct Rules {
     pub(crate) allow: Vec<String>,
     pub(crate) ask: Vec<String>,
     pub(crate) deny: Vec<String>,
+    /// Folders the agent may use besides the project.
+    pub(crate) dirs: Vec<PathBuf>,
 }
 
 impl Rules {

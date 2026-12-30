@@ -21,10 +21,9 @@ use crate::rewrite_gate::Gate;
 /// shell-agnostic attribution channel (the `TRS_AGENT=x` command prefix is
 /// POSIX-only; PowerShell/cmd parse it as a bogus command name).
 pub(crate) fn run_rewrite(agent_flag: Option<&str>, segments: bool, json_out: bool) {
-    let mut input = String::new();
-    if std::io::stdin().read_to_string(&mut input).is_err() {
+    let Some(input) = read_input(std::io::stdin().lock()) else {
         return;
-    }
+    };
 
     let input = input.trim();
     if input.is_empty() {
@@ -55,6 +54,29 @@ pub(crate) fn run_rewrite(agent_flag: Option<&str>, segments: bool, json_out: bo
     if let Some(rewritten) = maybe_rewrite(input) {
         println!("{}", rewritten);
     }
+}
+
+/// Stops at the end of the hook's JSON object: an agent that keeps the pipe
+/// open would hang its own command.
+fn read_input(mut from: impl Read) -> Option<String> {
+    let mut bytes = Vec::new();
+    let mut chunk = [0u8; 64 * 1024];
+    loop {
+        match from.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(n) => bytes.extend_from_slice(&chunk[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => return None,
+        }
+        let text = bytes.trim_ascii();
+        if text.starts_with(b"{")
+            && text.ends_with(b"}")
+            && serde_json::from_slice::<serde_json::Value>(text).is_ok()
+        {
+            break;
+        }
+    }
+    String::from_utf8(bytes).ok()
 }
 
 fn handle_json_protocol(json: &serde_json::Value, agent_flag: Option<&str>) {
@@ -217,7 +239,7 @@ fn build_hook_response(
     }
     crate::rewrite_hook_skip::block(cmd);
     // trs prints once the command ends; a background one is read while it runs.
-    if json["tool_input"]["run_in_background"] == true {
+    if json["tool_input"]["run_in_background"] == true || from_a_script(json) {
         return None;
     }
 
@@ -292,6 +314,14 @@ fn build_hook_response(
         }
     };
     Some(response)
+}
+
+/// A call made by a script of the model, which reads the output itself and may
+/// parse it. Claude Code marks those by the prefix of the id.
+fn from_a_script(json: &serde_json::Value) -> bool {
+    json["tool_use_id"]
+        .as_str()
+        .is_some_and(|id| id.starts_with("toolu_cc_") || id.starts_with("repl_"))
 }
 
 /// The updated input replaces the whole original: sending `command` alone made
