@@ -37,7 +37,6 @@ Only open work lives here. What was finished or turned down, with the reason, is
 - [ ] A test that every agent of `trs init` has a row in `README.md`, `README.es.md` and `docs/support/agents.md`.
 - [ ] End-to-end tests for the last lines of `trs init`: `--all`, one tool, `--dry-run`, an unknown tool.
 - [ ] Failure cases for `xcodebuild` and Gradle in `tests/quality_harness.rs`.
-- [ ] `install_rules` does not refresh a rules file that is already there. Reproduce it first.
 
 ## Measure first, build only if it pays
 
