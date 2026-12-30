@@ -61,6 +61,69 @@ fn a_new_install_has_a_writable_history() {
     assert!(text.contains("history writable"), "{text}");
 }
 
+/// A home with one session of the project at `cwd`, named as Claude Code names it.
+fn home_with_session(cwd: &std::path::Path) -> tempfile::TempDir {
+    let home = tempfile::tempdir().unwrap();
+    let folder: String = cwd
+        .canonicalize()
+        .unwrap()
+        .to_string_lossy()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .collect();
+    let dir = home.path().join(".claude/projects").join(folder);
+    std::fs::create_dir_all(&dir).unwrap();
+    let lines = [
+        r#"{"attachment":{"type":"deferred_tools_delta","addedNames":["mcp__db__query"],"addedLines":["mcp__db__query"]}}"#,
+        r#"{"timestamp":"2026-12-30T10:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"1","name":"Bash","input":{"command":"git status"}}]}}"#,
+    ];
+    std::fs::write(dir.join("s.jsonl"), lines.join("\n")).unwrap();
+    home
+}
+
+fn trs_in(cwd: &std::path::Path, home: &std::path::Path, args: &[&str]) -> std::process::Output {
+    support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
+        .args(args)
+        .current_dir(cwd.canonicalize().unwrap())
+        .env("HOME", home)
+        .env("USERPROFILE", home)
+        .env("TRS_HOME", home.join(".trs"))
+        .output()
+        .unwrap()
+}
+
+// Windows adds a `\\?\` prefix to a canonical path, which Claude Code never writes.
+#[cfg(unix)]
+#[test]
+fn context_and_discover_find_a_project_with_symbols_in_its_path() {
+    let base = tempfile::tempdir().unwrap();
+    let cwd = base.path().join("_code_/my.app");
+    std::fs::create_dir_all(&cwd).unwrap();
+    let home = home_with_session(&cwd);
+
+    let out = trs_in(&cwd, home.path(), &["doctor", "--context"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{out:?}");
+    let row = text.lines().find(|l| l.contains("  db ")).unwrap();
+    assert!(row.ends_with("none"), "{text}");
+
+    let out = trs_in(&cwd, home.path(), &["doctor"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("carries 1 MCP server and 0 skills"), "{text}");
+
+    let out = trs_in(&cwd, home.path(), &["discover"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("git status"), "{text}");
+}
+
+#[test]
+fn context_without_a_session_says_so() {
+    let (cwd, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let out = trs_in(cwd.path(), home.path(), &["doctor", "--context"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("no Claude Code session"));
+}
+
 #[test]
 fn codex_with_rules_but_no_hook_is_reported() {
     let home = tempfile::tempdir().unwrap();

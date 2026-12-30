@@ -79,31 +79,7 @@ pub(crate) fn run_discover(all_projects: bool, since_days: usize) {
     } else {
         // Current project only — find by cwd
         let cwd = std::env::current_dir().unwrap_or_default();
-        let project_slug = cwd
-            .to_string_lossy()
-            .replace('/', "-")
-            .trim_start_matches('-')
-            .to_string();
-        let project_dir = projects_dir.join(&project_slug);
-        if project_dir.exists() {
-            vec![project_dir]
-        } else {
-            // Try to find a matching dir
-            fs::read_dir(&projects_dir)
-                .ok()
-                .map(|entries| {
-                    entries
-                        .filter_map(|e| e.ok().map(|e| e.path()))
-                        .filter(|p| {
-                            p.is_dir()
-                                && p.file_name()
-                                    .map(|n| n.to_string_lossy().contains(&project_slug))
-                                    .unwrap_or(false)
-                        })
-                        .collect()
-                })
-                .unwrap_or_default()
-        }
+        vec![projects_dir.join(crate::context_load::project_folder(&cwd))]
     };
 
     let cutoff =
