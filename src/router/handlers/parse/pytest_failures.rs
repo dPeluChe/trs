@@ -140,3 +140,19 @@ fn attach(tests: &mut Vec<TestResult>, failure: Failure) {
         }),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_parameter_with_a_dash_stays_in_the_name() {
+        let mut f = Failures::default();
+        f.name_line("FAILED t.py::test_a[x - y] - AssertionError: a - b");
+        f.name_line("FAILED t.py::test_b - KeyError: 'k'");
+        assert_eq!(f.names[0].name, "t.py::test_a[x - y]");
+        assert_eq!(f.names[0].message, "AssertionError: a - b");
+        assert_eq!(f.names[1].name, "t.py::test_b");
+        assert_eq!(f.names[1].message, "KeyError: 'k'");
+    }
+}

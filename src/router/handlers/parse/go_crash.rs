@@ -29,8 +29,10 @@ fn own_source_line(line: &str) -> Option<&str> {
     let (file, number) = at.rsplit_once(':')?;
     let own = file.ends_with(".go")
         && file != "_testmain.go"
-        && !["/runtime/", "/testing/", "/time/", "/internal/"]
+        // A project may live in `~/src/testing/`; Go's own tests never run here.
+        && (file.ends_with("_test.go")
+            || !["/runtime/", "/testing/", "/time/", "/internal/"]
             .iter()
-            .any(|dir| file.contains(&format!("/src{dir}")));
+            .any(|dir| file.contains(&format!("/src{dir}"))));
     (own && number.bytes().all(|b| b.is_ascii_digit())).then_some(at)
 }
