@@ -20,12 +20,12 @@ was fixed the same day (0.13.0).
 
 ### Open, by value
 
-- [ ] **Most agent commands never reach trs.** In a sample of commands typed by agents, 1% were rewritten: 59%
-      had a pipe, 30% a heredoc, and about 7% were chains with `;`, several lines or variables. All of those are left
-      as written on purpose, and each past attempt to edit them broke something (#162, #315, #370). `src/shell_lex.rs`
-      now reads the shell properly, which none of those attempts could. Measure first how many output bytes sit behind
-      a last `| head`/`| tail`, or in the plain commands of a chain; then decide whether a rewrite is worth the risk.
-      Done when: a number for each group, and a decision.
+- [-] **Most agent commands never reach trs.**
+  **Not doing:** Measured 30 Dec 2026: 74% of shell output comes from chains, but most of it is files being read.
+  Rewriting chains and pipes would save about 2% of shell output, 0.5% of the bill
+  ([context-cost-research.md](../development/context-cost-research.md)).
+- [ ] **What a session loads and never uses**: `trs doctor --context` lists MCP servers and skills with their size and
+      last use, and the cost of resuming after a long pause. 2% to 3% of the bill, up to 6% more for the pauses.
 - [ ] `sed -n A,Bp file` and `cat file` are most of the simple commands left. They are file reads, so there is little to
       cut; check only that a repeated one is answered with the repeat marker.
 - [ ] Claude Code's PowerShell tool on Windows gets no hook: the matcher is only `Bash`. Needs a Windows machine.
@@ -529,7 +529,8 @@ Context-compression layer (Python+Rust): compresses tool outputs / logs / files 
 ### Research before building
 
 - [ ] **trs MCP server (desktop chat apps), value analysis FIRST**: Claude Desktop / ChatGPT-Codex / Gemini desktop don't run a shell; they only execute commands via an MCP server (e.g. Desktop Commander). The only attach surface is shipping a trs MCP with a `run` tool that returns compacted output. OPEN QUESTION (do not build until answered): is it actually valuable, given the user must register the MCP server + grant directory access in the desktop app? Weigh friction vs token savings before any implementation. Framework reference: ECC's capability-surface-selection guide: "Avoid MCP when the job is a one-shot local command" (trs is exactly that for CLI agents → CLI+hooks stays primary); MCP is justified ONLY to reach MCP-only clients (desktop GUI apps), so the whole question reduces to "is reaching desktop-GUI users worth the long-lived-server overhead?"
-- [ ] **Context cost ideas, review 2026-12-18**: data and ranking in [context-cost-research.md](../development/context-cost-research.md). (A) repeated-output marker shipped in #346; a 30-day replay catches 1.2% of Bash output, while repeats behind a pipe, `;` or heredoc hold ~6x more (next: mark the repeat on the whole command's output, keeping Claude Code's persistent `cd`). Decide among: (B) read-only context audit in `trs doctor` (static prefix median 52k tokens per request, unused MCP servers, resumes after 1h = 71% of cache rebuilds); (C) compress MCP/Read output via PostToolUse `updatedToolOutput`, only after testing it works for built-in tools on the installed Claude Code; (D) cache-aware `trs stats`, weighting each saved token by the measured re-read multiplier (~51 reads, ~4.5x input price on Opus 5.5). Rerun `scripts/context-cost.py` first.
+- [x] **Context cost ideas**: measured again 30 Dec 2026, decisions in
+  [context-cost-research.md](../development/context-cost-research.md). The 18.7% of repeated output was a counting error (0.01%).
 - [ ] **ACP (Agent Client Protocol) tracking**: JetBrains+Zed open standard (JSON-RPC stdio), now in Devin Local, Kiro, 25+ agents. Editor mediates terminal access. Potential future universal attach surface; investigate whether trs can sit in the ACP terminal path.
 
 ---
