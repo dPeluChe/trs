@@ -109,3 +109,20 @@ fn a_folder_reached_through_a_link_is_the_same_folder() {
     assert!(place.holds(&format!("wc -l '{}/new/a.txt'", real.display())));
     assert!(place.holds("wc -l new/deep/a.txt"));
 }
+
+#[test]
+fn a_wildcard_may_name_a_ruled_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let rules = ["Read(./.env)".to_string()];
+    let ruled = |cmd: &str| names_ruled_file(cmd, dir.path(), rules.iter());
+    for cmd in ["wc -l .en?", "wc -l .e*", "wc -l .en[v]", "wc -l {.env,a}"] {
+        assert!(ruled(cmd), "{cmd}");
+    }
+    assert!(!ruled("git show HEAD@{1}"));
+    let place = Place {
+        cwd: dir.path(),
+        extra: &[],
+    };
+    assert!(!place.holds("wc -l {a.txt,/etc/passwd}"));
+    assert!(place.holds("wc -l *.txt"));
+}

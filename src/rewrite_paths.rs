@@ -53,13 +53,19 @@ impl Place<'_> {
     }
 
     fn reaches(&self, dir: &Path, word: &str) -> bool {
-        if word.starts_with('~') || word.contains(['$', '`']) || word.contains("{/") {
+        if word.starts_with('~') || word.contains(['$', '`']) || braces(word) {
             return false;
         }
         let path = resolve(dir, word);
         let root = resolve(self.cwd, "");
         path.starts_with(root) || self.extra.iter().any(|d| path.starts_with(resolve(d, "")))
     }
+}
+
+/// `{a,b}` and `{1..3}` name several files; `HEAD@{1}` does not.
+fn braces(word: &str) -> bool {
+    word.split_once('{')
+        .is_some_and(|(_, rest)| rest.contains(',') || rest.contains(".."))
 }
 
 /// The arguments that can be files. The first plain word of a search is its
@@ -128,6 +134,10 @@ pub(crate) fn names_ruled_file<'a>(
             dir = resolve(&dir, words.get(1).map_or("", String::as_str));
         }
         for word in words.iter().skip(1) {
+            // The shell decides which files these are, so a rule may cover one.
+            if word.contains(['*', '?', '[']) || braces(word) {
+                return true;
+            }
             // `--file=x`, `HEAD:x`.
             let tails = word.match_indices(['=', ':']).map(|(i, _)| &word[i + 1..]);
             for name in std::iter::once(word.as_str()).chain(tails) {
