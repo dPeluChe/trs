@@ -172,6 +172,13 @@ pub(crate) fn runner_inner_at<S: AsRef<str>>(cmd: &str, args: &[S]) -> Option<us
 /// cargo build` and `bash -c "cargo build"` are all a cargo build. Same
 /// wrappers `classify_command` looks through, so parser and policy agree.
 pub(crate) fn stderr_owner(name: &str, args: &[String]) -> (String, String) {
+    let (owner, args) = inner_command(name, args);
+    let sub = subcommand(&owner, &args);
+    (owner, sub)
+}
+
+/// The program behind the wrappers, and its own arguments.
+fn inner_command(name: &str, args: &[String]) -> (String, Vec<String>) {
     let name = crate::text_util::cmd_basename(name);
     let inner = match name {
         "timeout" | "gtimeout" => unwrap_timeout(args),
@@ -179,8 +186,8 @@ pub(crate) fn stderr_owner(name: &str, args: &[String]) -> (String, String) {
         _ => unwrap_runner(name, args).map(<[String]>::to_vec),
     };
     match inner.as_deref().and_then(<[String]>::split_first) {
-        Some((cmd, rest)) => stderr_owner(cmd, rest),
-        None => (name.to_string(), subcommand(name, args)),
+        Some((cmd, rest)) => inner_command(cmd, rest),
+        None => (name.to_string(), args.to_vec()),
     }
 }
 
@@ -300,11 +307,8 @@ pub(crate) fn trs_flag(arg: &str) -> Option<Flag> {
 pub(crate) fn child_owns_format_flag(cmd: &str, args: &[String], flag: &str) -> bool {
     let name = crate::text_util::cmd_basename(cmd);
     // `timeout 5 python3 x.py --json`, `uv run python x.py --json`
-    let (owner, _) = stderr_owner(name, args);
-    if owner != name {
-        return child_owns_format_flag(&owner, &[], flag);
-    }
-    match (name, flag) {
+    let (owner, args) = inner_command(name, args);
+    match (owner.as_str(), flag) {
         // An interpreter's arguments are its script's, whatever they look like.
         ("python" | "python3", _) => true,
         (
@@ -313,7 +317,7 @@ pub(crate) fn child_owns_format_flag(cmd: &str, args: &[String], flag: &str) -> 
             "--json",
         ) => true,
         ("git", "--raw") => matches!(
-            strip_git_global_opts(args).first().map(String::as_str),
+            strip_git_global_opts(&args).first().map(String::as_str),
             Some(
                 "diff" | "log" | "show" | "diff-tree" | "diff-index" | "diff-files" | "whatchanged"
             )

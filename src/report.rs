@@ -9,7 +9,7 @@
 //! two lines in the docs:
 //!
 //! 1. Redact what is mechanically detectable (credential shapes via
-//!    `tracker::redact_secrets`, the home directory rewritten to `~`).
+//!    `redact::redact_secrets`, the home directory rewritten to `~`).
 //! 2. Print the entire payload first. Redaction catches token shapes; it
 //!    cannot know that `ssh prod-db-01` names your infrastructure. A human
 //!    reading the actual bytes is the real safety net.
@@ -26,7 +26,7 @@ const REPO: &str = "dPeluChe/trs";
 /// Deliberately not exhaustive, and the caller is told so: an internal
 /// hostname or a client's project name is not a pattern anything can detect.
 pub(crate) fn scrub(text: &str) -> String {
-    let masked = crate::tracker::redact_secrets(text);
+    let masked = crate::redact::redact_secrets(text);
     match std::env::var("HOME") {
         Ok(home) if !home.is_empty() => masked.replace(&home, "~"),
         _ => masked,

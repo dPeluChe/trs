@@ -54,6 +54,8 @@ fn git_raw_is_gits_for_diff_and_log_even_after_global_options() {
         kept(&["git", "-C", "repo", "diff", "--raw"]),
         ["git", "-C", "repo", "diff", "--raw"]
     );
+    let wrapped = ["timeout", "5", "git", "log", "--raw"];
+    assert_eq!(kept(&wrapped), wrapped);
 }
 
 #[test]

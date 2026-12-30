@@ -48,6 +48,7 @@ pub(crate) struct Caller {
 }
 
 pub(crate) fn maybe_rewrite_with(cmd: &str, caller: Caller) -> Option<String> {
+    crate::rewrite_hook_skip::block(cmd);
     let rewritten = decide_in(cmd, caller)?;
     crate::rewrite_guard::accepted(cmd, &rewritten).then_some(rewritten)
 }
@@ -175,14 +176,6 @@ fn decide_in(cmd: &str, caller: Caller) -> Option<String> {
 
     if trimmed.contains("$(") || trimmed.contains('`') {
         return None;
-    }
-
-    // Security: don't let agents skip pre-commit hooks via --no-verify.
-    if (trimmed.starts_with("git commit") || trimmed.starts_with("git push"))
-        && crate::rewrite_guard::skips_git_hooks(trimmed)
-    {
-        eprintln!("[trs] blocked: --no-verify is not allowed (protects pre-commit hooks)");
-        std::process::exit(2);
     }
 
     // Verbatim commands re-layout bytes; the generic catch-all below would
