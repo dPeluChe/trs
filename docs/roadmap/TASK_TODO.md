@@ -19,13 +19,10 @@ than 40 parsers of `src/router/handlers/parse/` were only tried from the outside
 - [x] `ls -l` keeps permissions and dates, indentation stays, webpack warnings count, stopping trs stops its child,
       and two sessions never share a tee file (#373)
 - [x] In Claude Code, `grep`, `find`, `rg` and background commands run as written (#374)
+- [x] `trs python3 x.py --json` and `trs curl --json` reach the program whole; `trs git status --json` is unchanged (#375)
 
 ### Open
 
-- [ ] **trs takes flags away from the program it runs** (#366): `src/classifier_args.rs` removes `--json`, `--csv`,
-      `--tsv`, `--agent`, `--compact`, `--raw` and `--stats` when the command is not in its table. `python3 x.py --json`
-      receives nothing, and `curl --json '{}' URL` takes the body for an address. Needs a decision: incompatible change.
-      Done when: a child outside the table receives its arguments untouched.
 - [ ] **The `--no-verify` check misses three shapes**: a command after a newline or a glued `;`, one with `$(...)` in
       it, and `git -C dir commit -n`. The hook returns before the check for the first two, and the check looks for
       `git commit` literally. Fix with one shell-aware segmenter; it would also give multi-line commands their agent
