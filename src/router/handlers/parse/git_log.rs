@@ -100,7 +100,9 @@ fn condense_body(msg: &[String], hash: &str) -> Vec<String> {
     let content = body.iter().filter(|l| !l.is_empty()).count();
     if content + 1 > kept.len() {
         let omitted = content.saturating_sub(kept.len() - usize::from(!files.is_empty()));
-        kept.push(format!("[+{} lines: git show {}]", omitted, hash));
+        if omitted > 0 {
+            kept.push(format!("[+{} lines: git show {}]", omitted, hash));
+        }
     }
     kept
 }

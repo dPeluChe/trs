@@ -182,6 +182,11 @@ impl ParseHandler {
                     }
                 }
             }
+            // pip freeze: name==version
+            if let Some((n, v)) = clean.split_once("==").filter(|(n, _)| !n.is_empty()) {
+                deps.push((n.to_string(), v.to_string()));
+                continue;
+            }
             // pip/cargo: name version
             let parts: Vec<&str> = clean.split_whitespace().collect();
             if parts.len() >= 2 {
@@ -191,6 +196,10 @@ impl ParseHandler {
                 }
                 deps.push((n, parts[1].trim_start_matches('v').to_string()));
             }
+        }
+
+        if Self::unread(deps.is_empty(), &input) {
+            return Self::emit_unparsed(&input, "deps", ctx);
         }
 
         let output = match ctx.format {
@@ -235,6 +244,7 @@ impl ParseHandler {
         let mut warnings = 0usize;
         let mut errors: Vec<String> = Vec::new();
         let mut summary = String::new();
+        let mut security = String::new();
 
         for line in input.lines() {
             let t = line.trim();
@@ -242,7 +252,11 @@ impl ParseHandler {
                 continue;
             }
             let lower = t.to_ascii_lowercase();
-            if (lower.contains("added") || lower.contains("removed")) && lower.contains("package") {
+            if lower.contains("vulnerabilit") && lower.starts_with(|c: char| c.is_ascii_digit()) {
+                security = t.to_string();
+            } else if (lower.contains("added") || lower.contains("removed"))
+                && lower.contains("package")
+            {
                 summary = t.to_string();
             } else if lower.starts_with("successfully installed") {
                 for pkg in t.split_whitespace().skip(2) {
@@ -259,10 +273,11 @@ impl ParseHandler {
         }
 
         let output = match ctx.format {
-            OutputFormat::Json => serde_json::json!({"summary": summary, "added": added, "added_count": added.len(), "warnings": warnings, "errors": errors.len()}).to_string(),
+            OutputFormat::Json => serde_json::json!({"summary": summary, "vulnerabilities": security, "added": added, "added_count": added.len(), "warnings": warnings, "errors": errors.len()}).to_string(),
             _ => {
                 let mut out = String::new();
                 if !summary.is_empty() { out.push_str(&format!("{}\n", summary)); }
+                if !security.is_empty() { out.push_str(&format!("{}\n", security)); }
                 if !added.is_empty() { out.push_str(&format!("added ({}): {}\n", added.len(), added.join(", "))); }
                 if warnings > 0 { out.push_str(&format!("warnings: {}\n", warnings)); }
                 if !errors.is_empty() { out.push_str(&format!("errors ({}):\n", errors.len())); for e in &errors { out.push_str(&format!("  {}\n", e)); } }

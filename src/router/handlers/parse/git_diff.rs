@@ -351,6 +351,16 @@ impl ParseHandler {
 /// `commit <hash>` / Author / Date / indented message, up to the first diff or
 /// stat line, as `<short hash> · <author> · <date>` plus the message.
 fn commit_header(input: &str) -> Option<String> {
+    // `git show <annotated tag>` prints the tag before its commit.
+    if input.starts_with("tag ") {
+        let at = input.find("\ncommit ")? + 1;
+        let tag: Vec<&str> = input[..at].lines().filter(|l| !l.is_empty()).collect();
+        return Some(format!(
+            "{}\n{}",
+            tag.join("\n"),
+            commit_header(&input[at..])?
+        ));
+    }
     let mut lines = input.lines();
     let hash = lines
         .next()?

@@ -125,6 +125,12 @@ pub(crate) fn is_warning_line(line: &str) -> bool {
     has_coded_diagnostic(&lower, "warning")
 }
 
+/// rustc's own count of what it printed above, not one more diagnostic:
+/// "warning: `x` (lib) generated 3 warnings".
+pub(crate) fn is_rustc_tally(line: &str) -> bool {
+    line.starts_with("warning: `") && line.contains("` (") && line.contains(") generated ")
+}
+
 /// True if the output contains a hard-failure signal: exit stack trace, panic,
 /// fatal, or known crash patterns. Used by the fail-open gate so we don't
 /// silently compress away a broken subprocess's output.

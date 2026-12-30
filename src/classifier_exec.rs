@@ -1,6 +1,8 @@
 //! Spawns an external command and hands its captured output to the
 //! `exec_pipeline` stages that decide what trs prints.
 
+use std::io::Write;
+
 use crate::classifier::{build_command, classify_command, keep_ratio};
 use crate::exec_pipeline::Pipeline;
 use crate::exec_verdict::exit_on_spawn_failure;
@@ -51,8 +53,16 @@ pub(crate) fn execute_and_parse(cmd: &str, args: &[String], ctx: &CommandContext
         p.git_transfer(subcmd);
     }
 
-    let input = p.parser_input(name);
     let parser = classify_command(cmd, args);
+    // Bytes that are not UTF-8 (`git show HEAD:latin1.txt`) would come out as
+    // replacement characters; with no parser to feed, print them as they are.
+    if parser.is_none() && !p.wants_format() && std::str::from_utf8(&output.stdout).is_err() {
+        let _ = std::io::stdout().write_all(&output.stdout);
+        let _ = std::io::stderr().write_all(&output.stderr);
+        p.done(output.stdout.len());
+        return;
+    }
+    let input = p.parser_input(name);
     // A table format with no table for this command: its lines are the rows,
     // unfolded, since every row is data.
     let line_rows = ctx.format.is_table() && !parser.as_ref().is_some_and(|p| p.has_table());

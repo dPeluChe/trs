@@ -264,6 +264,8 @@ pub(crate) fn has_structured_output_flag(args: &[String]) -> bool {
             || s == "--format" && args.iter().any(|b| b == "json")
             || s.starts_with("--format=json")
             || s.starts_with("--output=json")
+            || s.starts_with("--message-format=json")
+            || s == "--message-format" && args.iter().any(|b| b.starts_with("json"))
     })
 }
 

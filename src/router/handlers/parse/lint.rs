@@ -74,9 +74,9 @@ fn parse_lint_issues(input: &str) -> Vec<LintIssue> {
         if (line.starts_with("warning: ")
             || line.starts_with("error: ")
             || line.starts_with("error["))
-            && !line.contains("generated")
-            && !line.contains("aborting")
-            && !line.contains("could not compile")
+            && !super::super::common::is_rustc_tally(line)
+            && !line.starts_with("error: aborting due to ")
+            && !line.starts_with("error: could not compile ")
         {
             let level = if line.starts_with("error") {
                 LintLevel::Error
@@ -389,10 +389,15 @@ fn format_lint_compact(issues: &[LintIssue], errors: usize, warnings: usize) -> 
                     marker, issue.line, issue.col, issue.message
                 ));
             } else {
-                output.push_str(&format!(
-                    "  {} {} {}:{}\n",
-                    marker, issue.rule, issue.line, issue.col
-                ));
+                // The rule says what kind of problem it is; the message says
+                // which name or type, and the fix needs that.
+                let message = crate::text_util::truncate(&issue.message, 160);
+                let line = format!(
+                    "  {} {} {}:{} {}",
+                    marker, issue.rule, issue.line, issue.col, message
+                );
+                output.push_str(line.trim_end());
+                output.push('\n');
             }
         }
     }

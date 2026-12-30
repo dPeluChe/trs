@@ -52,6 +52,7 @@ pub(crate) mod pnpm_format;
 pub(crate) mod pnpm_parse;
 pub(crate) mod pnpm_summary;
 pub(crate) mod ps;
+mod pytest_coverage;
 mod pytest_failures;
 pub(crate) mod pytest_format;
 pub(crate) mod pytest_parse;

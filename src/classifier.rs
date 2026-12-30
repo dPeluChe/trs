@@ -159,9 +159,8 @@ pub(crate) fn classify_command(cmd: &str, args: &[String]) -> Option<ParseComman
                 runner: Some(TestRunner::Npm),
                 file: None,
             }),
-            "ls" | "list" => Some(ParseCommands::Deps { file: None }),
+            "ls" | "list" if flat_list(args_ref) => Some(ParseCommands::Deps { file: None }),
             "install" | "i" | "ci" => Some(ParseCommands::Install { file: None }),
-            "audit" | "outdated" => Some(ParseCommands::Deps { file: None }),
             "run" => {
                 let script = args_ref.get(1).map(|s| s.as_str()).unwrap_or("");
                 match script {
@@ -184,9 +183,7 @@ pub(crate) fn classify_command(cmd: &str, args: &[String]) -> Option<ParseComman
                 runner: Some(TestRunner::Pnpm),
                 file: None,
             }),
-            "ls" | "list" | "audit" | "outdated" | "why" => {
-                Some(ParseCommands::Deps { file: None })
-            }
+            "ls" | "list" if flat_list(args_ref) => Some(ParseCommands::Deps { file: None }),
             "install" | "i" | "add" | "update" | "up" => {
                 Some(ParseCommands::Install { file: None })
             }
@@ -259,7 +256,7 @@ pub(crate) fn classify_command(cmd: &str, args: &[String]) -> Option<ParseComman
                 }
             }
             "sync" | "add" | "remove" | "lock" => Some(ParseCommands::Install { file: None }),
-            "tree" => Some(ParseCommands::Deps { file: None }),
+            "tree" if args_ref.len() == 1 => Some(ParseCommands::Deps { file: None }),
             _ => None,
         },
         // poetry — Python dependency manager.
@@ -275,7 +272,8 @@ pub(crate) fn classify_command(cmd: &str, args: &[String]) -> Option<ParseComman
             "clippy" => Some(ParseCommands::Lint { file: None }),
             "build" | "check" => Some(ParseCommands::Build { file: None }),
             "test" => Some(ParseCommands::CargoTest { file: None }),
-            "tree" => Some(ParseCommands::Deps { file: None }),
+            // `-i`/`-d` ask who depends on what: the shape is the answer.
+            "tree" if args_ref.len() == 1 => Some(ParseCommands::Deps { file: None }),
             "install" => Some(ParseCommands::Install { file: None }),
             // Field data: 141 cmds at 89% low compression before this route.
             "fmt" => Some(ParseCommands::Fmt { file: None }),
@@ -444,6 +442,12 @@ pub(crate) fn classify_command(cmd: &str, args: &[String]) -> Option<ParseComman
 
         _ => None,
     }
+}
+
+/// `npm ls` as a list of direct dependencies. With a package name or `--all`
+/// the tree says who needs what, which a list loses.
+fn flat_list(args: &[String]) -> bool {
+    args[1..].iter().all(|a| a == "--depth=0")
 }
 
 #[cfg(test)]

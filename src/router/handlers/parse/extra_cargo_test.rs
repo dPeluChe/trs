@@ -29,6 +29,7 @@ impl ParseHandler {
         // assert_eq!/assert_ne! print the two values on the lines after the
         // message; they are what the fix needs, so they ride along.
         let mut awaiting_values = false;
+        let mut in_run = false;
 
         for line in input.lines() {
             let trimmed = line.trim();
@@ -159,7 +160,16 @@ impl ParseHandler {
                 continue;
             }
 
-            // Compile errors (before tests run)
+            // Compile errors come before the tests run; inside a run the same
+            // text is what a test printed, unless it is a doctest's block.
+            if trimmed.starts_with("running ") && trimmed.contains(" test") {
+                in_run = true;
+            } else if trimmed.starts_with("test result:") {
+                in_run = false;
+            }
+            if in_run && panic_test.is_none() {
+                continue;
+            }
             if trimmed.starts_with("error[") || trimmed.starts_with("error:") {
                 compile_errors.push(trimmed.to_string());
             }
