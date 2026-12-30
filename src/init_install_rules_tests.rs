@@ -177,3 +177,17 @@ fn a_crlf_rules_file_with_a_current_block_is_unchanged() {
     );
     assert_eq!(updated.as_deref(), Some(content));
 }
+
+#[test]
+fn the_trs_part_of_a_shared_file_is_found_exactly() {
+    let rules = crate::init_templates::WINDSURF_RULES.trim();
+    let file = format!("# Mine\n\nBefore.\n\n{rules}\n\n## After\n");
+    assert_eq!(&file[plain_rules_range(&file).unwrap()], rules);
+    assert_eq!(plain_rules_range(rules), Some(0..rules.len()));
+    // Without its last line the end is unknown.
+    assert_eq!(
+        plain_rules_range("# trs (Token-Reducing Shell)\nold\n"),
+        None
+    );
+    assert_eq!(plain_rules_range("# Mine\n"), None);
+}

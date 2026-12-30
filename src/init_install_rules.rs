@@ -235,9 +235,26 @@ pub(crate) fn install_antigravity_rules(opts: InstallOpts) -> Result<String, Str
     Ok(path.display().to_string())
 }
 
-/// Install a rules/instructions file (Antigravity, Windsurf). Project-local
-/// only — rules tools lack a global equivalent. Appends if the file exists,
-/// preserving any user-written prose.
+/// The trs rules in a file without sentinels: every version since 0.5.5 opens
+/// with this heading and closes with this line. None when either is missing.
+pub(crate) fn plain_rules_range(content: &str) -> Option<std::ops::Range<usize>> {
+    const CLOSING: &str = "Reference: https://github.com/dPeluChe/trs";
+    let start = match content.starts_with("# trs (") {
+        true => 0,
+        false => content.find("\n# trs (")? + 1,
+    };
+    let end = start + content[start..].find(CLOSING)? + CLOSING.len();
+    Some(start..end)
+}
+
+/// `.devin/rules/trs.md`: trs creates it whole, so no text in it is the user's.
+pub(crate) fn is_own_rules_file(path: &Path) -> bool {
+    path.file_name().is_some_and(|n| n == "trs.md")
+}
+
+/// Install a rules/instructions file (Devin, Windsurf). Project-local
+/// only: rules tools lack a global equivalent. In a file that exists, trs
+/// adds or refreshes its own part and leaves the rest as it is.
 pub(crate) fn install_rules(
     path_rel: &str,
     content: &str,
@@ -246,13 +263,25 @@ pub(crate) fn install_rules(
     let path = PathBuf::from(path_rel);
     if path.exists() {
         let existing = fs::read_to_string(&path).unwrap_or_default();
-        if has_trs_marker(&existing) {
+        let own = is_own_rules_file(&path);
+        let (updated, action) = if !has_trs_marker(&existing) && !own {
+            let joined = format!("{}\n\n{}", existing.trim_end(), content.trim_start());
+            (joined, "append")
+        } else if own {
+            (content.trim_start().to_string(), "refresh")
+        } else if let Some(range) = plain_rules_range(&existing) {
+            let mut text = existing.clone();
+            text.replace_range(range, content.trim());
+            (text, "refresh")
+        } else {
+            (existing.clone(), "refresh")
+        };
+        if updated == existing {
             return Ok(format!("{} (already configured)", path.display()));
         }
         if opts.dry_run {
-            return Ok(format!("{} (would append trs rules)", path.display()));
+            return Ok(format!("{} (would {action} trs rules)", path.display()));
         }
-        let updated = format!("{}\n\n{}", existing.trim_end(), content);
         crate::fs_atomic::write_if_unchanged(&path, &existing, &updated)
             .map_err(|e| e.to_string())?;
     } else {
