@@ -1,0 +1,28 @@
+name: Audit
+
+# Known vulnerabilities in Cargo.lock: weekly, because advisories appear
+# without a commit, and on any PR that changes dependencies.
+on:
+  schedule:
+    - cron: '0 13 * * 1'
+  pull_request:
+    branches: [main]
+    paths: ['**/Cargo.lock', '**/Cargo.toml', '.github/workflows/audit.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Cargo audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2
+        with:
+          tool: cargo-audit
+
+      - run: cargo audit

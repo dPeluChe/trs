@@ -1164,6 +1164,7 @@ dependencies = [
  "grep",
  "htmd",
  "ignore",
+ "libc",
  "predicates",
  "regex",
  "serde",

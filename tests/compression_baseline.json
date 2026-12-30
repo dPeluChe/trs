@@ -77,7 +77,7 @@
   "git_diff_added.txt": {
     "handler": "git-diff",
     "in": 220,
-    "out": 154
+    "out": 142
   },
   "git_diff_binary.txt": {
     "handler": "git-diff",
@@ -92,7 +92,7 @@
   "git_diff_deleted.txt": {
     "handler": "git-diff",
     "in": 245,
-    "out": 165
+    "out": 153
   },
   "git_diff_empty.txt": {
     "handler": "git-diff",
@@ -102,32 +102,32 @@
   "git_diff_large.txt": {
     "handler": "git-diff",
     "in": 1820,
-    "out": 958
+    "out": 878
   },
   "git_diff_long_paths.txt": {
     "handler": "git-diff",
     "in": 795,
-    "out": 292
+    "out": 278
   },
   "git_diff_mixed.txt": {
     "handler": "git-diff",
     "in": 1097,
-    "out": 611
+    "out": 559
   },
   "git_diff_modified.txt": {
     "handler": "git-diff",
     "in": 218,
-    "out": 107
+    "out": 101
   },
   "git_diff_multiple.txt": {
     "handler": "git-diff",
     "in": 528,
-    "out": 252
+    "out": 234
   },
   "git_diff_renamed.txt": {
     "handler": "git-diff",
     "in": 309,
-    "out": 154
+    "out": 148
   },
   "git_status_ahead.txt": {
     "handler": "git-status",
@@ -467,7 +467,7 @@
   "ls_broken_symlink.txt": {
     "handler": "ls",
     "in": 162,
-    "out": 88
+    "out": 169
   },
   "ls_empty.txt": {
     "handler": "ls",
@@ -482,12 +482,12 @@
   "ls_long_format.txt": {
     "handler": "ls",
     "in": 216,
-    "out": 63
+    "out": 196
   },
   "ls_long_format_with_symlinks.txt": {
     "handler": "ls",
     "in": 297,
-    "out": 106
+    "out": 265
   },
   "ls_long_paths.txt": {
     "handler": "ls",
@@ -497,7 +497,7 @@
   "ls_mixed.txt": {
     "handler": "ls",
     "in": 602,
-    "out": 230
+    "out": 519
   },
   "ls_permission_denied.txt": {
     "handler": "ls",

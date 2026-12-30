@@ -111,6 +111,8 @@ pub use commands::{Commands, ParseCommands, TestRunner};
 use classifier::preprocess_tail_args;
 use classifier_exec::execute_and_parse;
 mod fast_find;
+#[cfg(unix)]
+mod forward_signal;
 mod fs_atomic;
 use router::{CommandContext, Router};
 

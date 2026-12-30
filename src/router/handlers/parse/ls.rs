@@ -72,13 +72,7 @@ impl ParseHandler {
                     name: dir_name.clone(),
                     entry_type: LsEntryType::Directory,
                     is_hidden: dir_name.starts_with('.'),
-                    size: None,
-                    links: None,
-                    owner: None,
-                    group: None,
-                    modified: None,
-                    symlink_target: None,
-                    is_broken_symlink: false,
+                    ..Default::default()
                 });
                 continue;
             }
@@ -211,7 +205,8 @@ impl ParseHandler {
             if let Some(perms) = perms_part {
                 if perms.len() >= 10 {
                     // Check remaining chars (after type indicator) are valid permission chars
-                    let rest = &perms[1..];
+                    // `@` xattrs (macOS), `+` ACL, `.` SELinux.
+                    let rest = perms[1..].trim_end_matches(['@', '+', '.']);
                     if rest.chars().all(|c| {
                         c == 'r'
                             || c == 'w'
@@ -237,8 +232,15 @@ impl ParseHandler {
         // The name starts after the time/year field. We find it by looking for
         // a time pattern (HH:MM) or a year (4 digits) after the day field.
 
-        if parts.len() < 9 {
-            return LsEntry::default();
+        // `--time-style=long-iso`: `2026-12-29 10:00` is one column less.
+        let iso = parts
+            .get(5)
+            .is_some_and(|d| d.len() == 10 && d.bytes().all(|b| b.is_ascii_digit() || b == b'-'));
+        if parts.len() < if iso { 8 } else { 9 } {
+            return LsEntry {
+                name: line.to_string(),
+                ..Default::default()
+            };
         }
 
         let perms = parts[0];
@@ -248,7 +250,7 @@ impl ParseHandler {
         let months = [
             "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
         ];
-        let mut name_start_idx = 8; // default
+        let mut name_start_idx = if iso { 7 } else { 8 };
         for i in 5..parts.len().saturating_sub(2) {
             if months.contains(&parts[i]) {
                 // parts[i] = month, parts[i+1] = day, parts[i+2] = time/year
@@ -299,11 +301,13 @@ impl ParseHandler {
             name,
             entry_type,
             is_hidden,
-            size: parts.get(4).and_then(|s| s.parse().ok()),
+            size: parts[4].parse().ok(),
+            size_text: parts[4].parse::<u64>().is_err().then(|| parts[4].into()),
+            permissions: Some(perms.to_string()),
             links: parts.get(1).and_then(|s| s.parse().ok()),
             owner: parts.get(2).map(|s| s.to_string()),
             group: parts.get(3).map(|s| s.to_string()),
-            modified: Some(format!("{} {} {}", parts[5], parts[6], parts[7])),
+            modified: Some(parts[5..if iso { 7 } else { 8 }].join(" ")),
             symlink_target,
             is_broken_symlink,
         }
