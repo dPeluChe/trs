@@ -272,6 +272,10 @@ pub(crate) fn accepted(original: &str, rewritten: &str) -> bool {
 /// `TRS_AGENT=<agent>` / `TRS_CTX=<key>` at the head of a segment. Any other difference (the
 /// incident's `S=x trs && ...`, a changed word, a wrapped `rm`) rejects it.
 pub(crate) fn rewrite_is_sound(original: &str, rewritten: &str) -> bool {
+    // A heredoc body is data: a tag after its ` && ` lands in the written file.
+    if original.contains('\n') || original.contains("<<") {
+        return original == rewritten;
+    }
     let trs = crate::rewrite_decide::trs_bin();
     let orig = words(original);
     let new = words(rewritten);
