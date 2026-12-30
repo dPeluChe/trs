@@ -48,7 +48,10 @@ fn verbatim_gate_sees_through_a_shell_wrapper() {
         "bash",
         "-c git log | /usr/bin/cut -c1-9"
     ));
+    assert!(is_verbatim_invocation("bash", " -c -e \"cut -c1-9 a\""));
+    assert!(is_verbatim_invocation("bash", "-c -e -u cd x && sort a"));
     // Still compressible: the inner command is not verbatim.
+    assert!(!is_verbatim_invocation("bash", "-c -e git status"));
     assert!(!is_verbatim_invocation("bash", "-c cd x && git status"));
     assert!(!is_verbatim_invocation("bash", "-c echo awk"));
     assert!(!is_verbatim_invocation("bash", "-c"));

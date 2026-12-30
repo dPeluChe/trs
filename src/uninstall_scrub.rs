@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use crate::hook_json::drop_trs;
 use crate::init::{file_has_any_trs_marker, AiTool};
+use crate::init_install_rules::{is_own_rules_file, plain_rules_range};
 
 /// Filter `hooks.*[]` arrays in a JSON config to drop entries whose
 /// `command` contains `trs rewrite`. Empty arrays are kept (they're
@@ -94,8 +95,8 @@ pub(crate) fn delete_plugin_file(path: &Path, dry_run: bool) -> Result<Option<St
     Ok(Some(format!("deleted {}", path.display())))
 }
 
-/// Delete a rules file (Antigravity / Windsurf). Whole file is ours; the
-/// install path wrote it end-to-end, so there's no surgical-remove option.
+/// Take the trs rules out of a rules file, and delete it when nothing else is
+/// left. `.windsurfrules` can hold the user's own rules next to them.
 pub(crate) fn delete_rules_file(path: &Path, dry_run: bool) -> Result<Option<String>, String> {
     if !path.exists() {
         return Ok(None);
@@ -104,11 +105,29 @@ pub(crate) fn delete_rules_file(path: &Path, dry_run: bool) -> Result<Option<Str
     if !file_has_any_trs_marker(&content) {
         return Ok(None);
     }
+    let rest = if is_own_rules_file(path) {
+        String::new()
+    } else {
+        let range = plain_rules_range(&content)
+            .ok_or("kept: cannot tell the trs rules from yours, remove them by hand")?;
+        let (before, after) = (&content[..range.start], &content[range.end..]);
+        [before.trim_end(), after.trim_start()].join("\n\n")
+    };
+    let keep = !rest.trim().is_empty();
+    let (would, done) = match keep {
+        true => ("would remove trs rules from", "removed trs rules from"),
+        false => ("would delete", "deleted"),
+    };
     if dry_run {
-        return Ok(Some(format!("would delete {}", path.display())));
+        return Ok(Some(format!("{would} {}", path.display())));
     }
-    fs::remove_file(path).map_err(|e| e.to_string())?;
-    Ok(Some(format!("deleted {}", path.display())))
+    if keep {
+        let rest = format!("{}\n", rest.trim());
+        crate::fs_atomic::write_if_unchanged(path, &content, &rest).map_err(|e| e.to_string())?;
+    } else {
+        fs::remove_file(path).map_err(|e| e.to_string())?;
+    }
+    Ok(Some(format!("{done} {}", path.display())))
 }
 
 pub(crate) fn remove_output_saver(agent_id: &str, dry_run: bool) -> Result<String, String> {
