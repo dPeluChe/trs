@@ -101,7 +101,9 @@ impl<'a> Pipeline<'a> {
     pub(crate) fn git_transfer(&self, subcmd: &str) -> ! {
         let combined = format!("{}{}", self.run.stdout, self.run.stderr);
         self.as_is(&crate::classifier_transfer::compact_git_transfer(
-            &combined, subcmd,
+            &combined,
+            subcmd,
+            !self.run.status.success(),
         ));
         std::process::exit(self.run.code);
     }

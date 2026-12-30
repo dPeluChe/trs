@@ -191,6 +191,59 @@ pub(crate) fn words(cmd: &str) -> Vec<&str> {
     out
 }
 
+/// Whether a `git commit` / `git push` in `cmd` skips the hooks: a real
+/// `--no-verify`, or for commit a short `-n` (alone or in a cluster like
+/// `-an`). `push -n` is `--dry-run`; option values and quoted text are data.
+pub(crate) fn skips_git_hooks(cmd: &str) -> bool {
+    words(cmd)
+        .split(|w| is_operator(w))
+        .any(|segment| match segment {
+            ["git", "commit", args @ ..] => {
+                let long = ["--message", "--file", "--reuse-message", "--reedit-message"];
+                has_no_verify(args, &long, "mFCct", true)
+            }
+            ["git", "push", args @ ..] => {
+                let long = ["--push-option", "--repo", "--receive-pack"];
+                has_no_verify(args, &long, "o", false)
+            }
+            _ => false,
+        })
+}
+
+/// `long` and `short` name the options whose value is the next word.
+fn has_no_verify(args: &[&str], long: &[&str], short: &str, n_skips: bool) -> bool {
+    let mut it = args.iter().map(|w| w.trim_matches(['"', '\'']));
+    while let Some(w) = it.next() {
+        match w {
+            "--" => return false,
+            "--no-verify" => return true,
+            _ if long.contains(&w) => {
+                it.next();
+            }
+            _ if w.starts_with('-') && !w.starts_with("--") => {
+                for (i, c) in w[1..].char_indices() {
+                    // `-uno` and `-Skey` carry their value attached.
+                    if matches!(c, 'u' | 'S') {
+                        break;
+                    }
+                    if c == 'n' && n_skips {
+                        return true;
+                    }
+                    if short.contains(c) {
+                        // `-m msg` takes the next word; `-mmsg` carries it.
+                        if i + 2 == w.len() {
+                            it.next();
+                        }
+                        break;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
 /// `>f`, `2>/dev/null`, `3>&1`, `&>f`, `<in`: a word that redirects, not a
 /// program. `exec 2>/dev/null` wrapped as `exec trs 2>/dev/null` ended the shell.
 fn is_redirect(w: &str) -> bool {
