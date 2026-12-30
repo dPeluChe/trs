@@ -54,6 +54,24 @@ pub(crate) fn check_hooks_installed() -> Check {
     }
 }
 
+/// Codex with the trs rules but no `trs rewrite` hook: every command depends on
+/// the agent remembering to type `trs`.
+pub(crate) fn check_codex_hook() -> Option<Check> {
+    let dir = crate::codex::dir(&crate::tracker::home_dir()?);
+    let has = |file: &str, found: fn(&str) -> bool| {
+        std::fs::read_to_string(dir.join(file)).is_ok_and(|text| found(&text))
+    };
+    if !has("AGENTS.md", crate::init::has_trs_marker)
+        || has("hooks.json", crate::hook_json::is_hook_text)
+    {
+        return None;
+    }
+    Some(
+        Check::warn("codex hook", "Codex has the trs rules but no rewrite hook")
+            .with_hint("trs init codex --global (needs codex-cli 0.134 or newer)"),
+    )
+}
+
 /// Global script plugins: (check name, tool, accepts only a default export). A copy written before 0.8.9 is not loaded by OpenCode
 /// 2.x; one written before 0.8.11 prefixed every command with `trs`, pipes
 /// included, so the next stage read compressed text.

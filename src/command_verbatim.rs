@@ -108,18 +108,6 @@ fn caller_selected_fields(cmd: &str, rest: &str) -> bool {
     })
 }
 
-/// Same question, seeing through a shell wrapper: `bash -c "column -t x"`
-/// must be left alone exactly like a bare `column -t x`. `rest` is whatever
-/// follows the binary, either the raw remainder of the line (the hook, which
-/// has not tokenized yet) or the joined argv (the executor, which has).
-///
-/// Deliberately looser than `unwrap_shell_c`: that gate has to be strict
-/// because it picks a parser, and the wrong pick produces garbage. Here the
-/// only decision is "leave the bytes alone", where a false positive costs
-/// some compression and a false negative corrupts output.
-///
-/// Known limit: a compound script (`cd x && awk …`) reports its first token,
-/// so an inner verbatim command later in the chain is not seen.
 /// `git show <rev>:<path>` prints a file, and a file's whitespace is its
 /// layout: the generic pass flattened YAML and Python indentation to one space.
 fn git_show_blob(cmd: &str, rest: &str) -> bool {
@@ -149,6 +137,15 @@ pub(crate) fn is_shell_command_flag(t: &str) -> bool {
         && !t.starts_with("--")
 }
 
+/// Same question, seeing through a shell wrapper: `bash -c "column -t x"`
+/// must be left alone exactly like a bare `column -t x`. `rest` is whatever
+/// follows the binary, either the raw remainder of the line (the hook, which
+/// has not tokenized yet) or the joined argv (the executor, which has).
+///
+/// Deliberately looser than `unwrap_shell_c`: that gate has to be strict
+/// because it picks a parser, and the wrong pick produces garbage. Here the
+/// only decision is "leave the bytes alone", where a false positive costs
+/// some compression and a false negative corrupts output.
 pub(crate) fn is_verbatim_invocation(cmd: &str, rest: &str) -> bool {
     if is_verbatim_command(cmd)
         || caller_selected_fields(cmd, rest)
@@ -160,17 +157,40 @@ pub(crate) fn is_verbatim_invocation(cmd: &str, rest: &str) -> bool {
     if !matches!(cmd, "bash" | "sh" | "zsh" | "dash") {
         return false;
     }
-    let mut toks = rest.split_whitespace();
-    while let Some(t) = toks.next() {
-        if is_shell_command_flag(t) {
-            // `toks` already yields whitespace-free tokens, so no second split.
-            return toks
-                .next()
-                .map(|s| s.trim_start_matches(['"', '\'']))
-                .is_some_and(is_verbatim_command);
-        }
+    shell_script(rest).is_some_and(|script| {
+        crate::shell_lex::commands(script).iter().any(|words| {
+            let mut words = words
+                .iter()
+                .skip_while(|w| crate::rewrite_decide::looks_like_env_assignment(w));
+            words.next().is_some_and(|prog| {
+                let args: Vec<&str> = words.map(String::as_str).collect();
+                let args = args.join(" ");
+                // One level: a shell inside the script reads its own `-c`.
+                let shell = matches!(
+                    crate::text_util::cmd_basename(prog),
+                    "bash" | "sh" | "zsh" | "dash"
+                );
+                !shell && is_verbatim_invocation(crate::text_util::cmd_basename(prog), &args)
+            })
+        })
+    })
+}
+
+/// What follows `-c`, without the quotes the hook still sees around it.
+fn shell_script(rest: &str) -> Option<&str> {
+    let flag = rest.split_whitespace().find(|t| is_shell_command_flag(t))?;
+    let mut after = rest[flag.as_ptr() as usize - rest.as_ptr() as usize + flag.len()..].trim();
+    // More options may follow: `bash -c -e "script"`.
+    while let Some((_, rest)) = after
+        .split_once(char::is_whitespace)
+        .filter(|(word, _)| word.starts_with('-'))
+    {
+        after = rest.trim_start();
     }
-    false
+    let quoted = ['"', '\'']
+        .iter()
+        .find_map(|q| after.strip_prefix(*q)?.strip_suffix(*q));
+    Some(quoted.unwrap_or(after))
 }
 
 #[cfg(test)]

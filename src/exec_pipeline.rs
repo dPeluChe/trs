@@ -8,6 +8,7 @@ use crate::router::{CommandContext, Router};
 use crate::tee_output::save_tee_output;
 use crate::Commands;
 use std::borrow::Cow;
+use std::cell::Cell;
 
 /// Raw size from which a >=90% cut also saves the raw output and prints its
 /// path, for parsers that summarize without saying so. Ones that drop content
@@ -19,6 +20,8 @@ pub(crate) struct Pipeline<'a> {
     ctx: &'a CommandContext,
     /// The run's facts; also the `--json` envelope when that format is asked.
     run: JsonRun<'a>,
+    /// Both streams were printed uncut: a failure needs no path to them.
+    shown_whole: Cell<bool>,
 }
 
 impl<'a> Pipeline<'a> {
@@ -41,7 +44,12 @@ impl<'a> Pipeline<'a> {
             start,
             status,
         };
-        Self { args, ctx, run }
+        Self {
+            args,
+            ctx,
+            run,
+            shown_whole: Cell::new(false),
+        }
     }
 
     pub(crate) fn code(&self) -> i32 {
@@ -67,7 +75,11 @@ impl<'a> Pipeline<'a> {
         let r = &self.run;
         track(&r.fcmd, r.in_bytes, out_bytes, r.start, r.status);
         if !r.status.success() {
-            emit_failure_footer(self.ctx.format, r.code, &r.fcmd, r.stdout, r.stderr);
+            let raw = match self.shown_whole.get() {
+                true => None,
+                false => self.save_raw(),
+            };
+            emit_failure_footer(self.ctx.format, r.code, raw.as_deref());
         }
     }
 
@@ -117,7 +129,15 @@ impl<'a> Pipeline<'a> {
             text.into()
         };
         print!("{printed}");
+        self.note_whole(text);
         printed.len()
+    }
+
+    /// `text` was printed as it came. When it holds both streams a failure
+    /// drops the path, except a long one: an agent cuts that output itself.
+    fn note_whole(&self, text: &str) {
+        let whole = text.len() == self.run.in_bytes && text.len() < RECOVERABLE_MIN_BYTES;
+        self.shown_whole.set(whole);
     }
 
     /// What the parser reads. Build tools and linters write their errors to
@@ -145,6 +165,9 @@ impl<'a> Pipeline<'a> {
                 .finish(&compressed, crate::parse_out::take_dropped());
         }
         print!("{}", compressed);
+        if compressed == input {
+            self.note_whole(input);
+        }
         let pointer = if crate::parse_out::take_dropped() && self.run.status.success() {
             self.print_raw_path()
         } else {
@@ -203,7 +226,12 @@ impl<'a> Pipeline<'a> {
         // Never-worse guard: ties go to raw too, the parse saved nothing.
         let smaller = self.wants_format() || parsed.len() < input.len();
         if !smaller || summary_hides_failure || parsed_nothing {
-            return self.print_as_is(input);
+            let shown = self.print_as_is(input);
+            // The parser already reported the size of a summary nobody saw.
+            if self.ctx.stats {
+                eprintln!("  Printed instead: the output as is, {shown} bytes");
+            }
+            return shown;
         }
         print!("{}", parsed);
         // Failures already get this from the footer.

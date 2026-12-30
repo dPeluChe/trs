@@ -242,3 +242,27 @@ fn a_call_from_a_script_gets_the_raw_output() {
         assert_eq!(out.is_some(), rewritten, "{id}");
     }
 }
+
+/// Wrapped, `sed -e` is a program Claude Code cannot see into, so it asked
+/// every time; as written it applies its own rules.
+#[cfg(unix)]
+#[test]
+fn a_script_that_cannot_be_read_runs_as_written() {
+    let hook = |cmd: &str| {
+        let home = tempfile::tempdir().unwrap();
+        let input = json!({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "s1",
+                           "tool_input": {"command": cmd}, "cwd": home.path()});
+        run_hook(
+            "claude",
+            &input,
+            home.path(),
+            &[],
+            &["CLAUDE_CONFIG_DIR"],
+            None,
+        )
+    };
+    assert!(hook("sed -n 1,9p a.txt").is_some());
+    for cmd in ["sed -e 's/a/b/' a.txt", "awk -i lib '{print}' a.txt"] {
+        assert!(hook(cmd).is_none(), "{cmd}");
+    }
+}

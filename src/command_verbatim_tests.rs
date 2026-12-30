@@ -39,7 +39,22 @@ fn verbatim_gate_sees_through_a_shell_wrapper() {
     assert!(is_verbatim_invocation("bash", " -c \"column -t data.tsv\""));
     assert!(is_verbatim_invocation("sh", " -c 'awk NR<=4 f.py'"));
     assert!(is_verbatim_invocation("bash", " -lc \"cut -c1-20 f.py\""));
+    // Any part of a longer script, quoted (the hook) or not (the executor).
+    let script = "cd x && awk '{print}' f.py";
+    assert!(is_verbatim_invocation("bash", &format!(" -c \"{script}\"")));
+    assert!(is_verbatim_invocation("bash", &format!("-c {script}")));
+    assert!(is_verbatim_invocation("sh", "-c LC_ALL=C sort a; true"));
+    assert!(is_verbatim_invocation(
+        "bash",
+        "-c git log | /usr/bin/cut -c1-9"
+    ));
+    assert!(is_verbatim_invocation("bash", " -c -e \"cut -c1-9 a\""));
+    assert!(is_verbatim_invocation("bash", "-c -e -u cd x && sort a"));
     // Still compressible: the inner command is not verbatim.
+    assert!(!is_verbatim_invocation("bash", "-c -e git status"));
+    assert!(!is_verbatim_invocation("bash", "-c cd x && git status"));
+    assert!(!is_verbatim_invocation("bash", "-c echo awk"));
+    assert!(!is_verbatim_invocation("bash", "-c"));
     assert!(!is_verbatim_invocation("bash", " -c \"ls -la src\""));
     assert!(!is_verbatim_invocation("bash", " script.sh"));
     assert!(!is_verbatim_invocation("npm", " test"));
