@@ -8,8 +8,7 @@
 ///   "From https://github.com/user/repo.git\n * branch  main -> FETCH_HEAD\nAlready up to date."
 ///   → "pulled (up to date)"
 ///
-/// `failed` (non-zero exit) never yields an ok / up-to-date summary: the
-/// meaningful lines are kept, or the raw output when there are none.
+/// `failed` (non-zero exit) never yields a summary: the output is kept.
 pub(crate) fn compact_git_transfer(combined: &str, subcmd: &str, failed: bool) -> String {
     let lines: Vec<&str> = combined
         .lines()
@@ -22,7 +21,7 @@ pub(crate) fn compact_git_transfer(combined: &str, subcmd: &str, failed: bool) -
     }
 
     if failed {
-        return failed_transfer(combined, &lines);
+        return failed_transfer(combined);
     }
 
     // Check for errors
@@ -99,37 +98,16 @@ fn is_up_to_date(line: &str) -> bool {
     )
 }
 
-/// Lines worth keeping from a failed transfer.
-fn is_failure_line(line: &str) -> bool {
-    let line = line.strip_prefix("remote:").map_or(line, str::trim);
-    [
-        "fatal:",
-        "error:",
-        "hint:",
-        "CONFLICT",
-        "Automatic merge failed",
-        "!",
-    ]
-    .iter()
-    .any(|p| line.starts_with(p))
-        || line.contains("[rejected]")
-        || line.contains("[remote rejected]")
-}
-
-fn failed_transfer(combined: &str, lines: &[&str]) -> String {
-    let kept: Vec<&str> = lines
-        .iter()
-        .copied()
-        .filter(|l| is_failure_line(l))
-        .collect();
-    if kept.is_empty() {
-        let mut raw = combined.to_string();
-        if !raw.ends_with('\n') {
-            raw.push('\n');
-        }
-        return raw;
+/// A failed transfer as it came: the reason can be any line, such as what a
+/// pre-push hook printed. Only an output past the passthrough limit is cut.
+fn failed_transfer(combined: &str) -> String {
+    let max = crate::config::config().limits.passthrough_max_chars;
+    let mut out =
+        crate::passthrough_cut::cut(combined, max).unwrap_or_else(|| combined.to_string());
+    if !out.ends_with('\n') {
+        out.push('\n');
     }
-    format!("{}\n", kept.join("\n"))
+    out
 }
 
 #[cfg(test)]
@@ -231,7 +209,6 @@ mod tests {
         assert!(result.contains("CONFLICT (content): Merge conflict in a.txt"));
         assert!(result.contains("Automatic merge failed"));
         assert!(!result.contains("pulled"));
-        assert!(!result.contains("Auto-merging"));
     }
 
     #[test]
@@ -244,8 +221,19 @@ mod tests {
     }
 
     #[test]
-    fn test_failed_without_known_lines_falls_back_to_raw() {
-        let result = compact("Everything up-to-date\nweird\n", "push", true);
-        assert_eq!(result, "Everything up-to-date\nweird\n");
+    fn test_failed_push_keeps_what_the_hook_printed() {
+        let input = "src/a.rs:10:5: unused variable\nlockfile is up to date\nerror: failed to push some refs to 'x'\n";
+        assert_eq!(compact(input, "push", true), input);
+    }
+
+    #[test]
+    fn test_long_failed_push_is_cut_but_keeps_errors_and_tail() {
+        let noise = "running a step of the hook\n".repeat(20_000);
+        let input = format!("{noise}error: unused variable foo\n{noise}error: failed to push\n");
+        let result = compact(&input, "push", true);
+        assert!(result.len() < input.len() / 10);
+        assert!(result.contains("lines omitted"));
+        assert!(result.contains("error: unused variable foo"));
+        assert!(result.ends_with("error: failed to push\n"));
     }
 }
