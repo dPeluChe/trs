@@ -60,8 +60,8 @@ impl JsonHandler {
         let raw = read_json_input(&input.file)?;
         let input_bytes = raw.len();
 
-        let parsed: serde_json::Value =
-            serde_json::from_str(&raw).map_err(|e| non_json_hint(&input.file, &e))?;
+        let parsed: serde_json::Value = serde_json::from_str(raw.trim_start_matches('\u{feff}'))
+            .map_err(|e| non_json_hint(&input.file, &e))?;
 
         // Query mode: extract value at path
         if let Some(ref query) = input.query {

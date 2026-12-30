@@ -399,3 +399,15 @@ fn test_txt2md_file_output() {
     // Cleanup
     let _ = std::fs::remove_file(&output_path);
 }
+
+#[test]
+fn a_file_with_a_byte_order_mark_is_json() {
+    let out = assert_cmd::Command::cargo_bin("trs")
+        .unwrap()
+        .arg("json")
+        .write_stdin("\u{feff}{\"a\": 1}")
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("\"a\": Number"));
+}

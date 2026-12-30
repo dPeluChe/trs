@@ -113,13 +113,19 @@ pub use commands::{Commands, ParseCommands, TestRunner};
 
 use classifier::preprocess_tail_args;
 use classifier_exec::execute_and_parse;
+#[cfg(unix)]
+mod child_output;
 mod fast_find;
+#[cfg(unix)]
+mod fd_mode;
 #[cfg(unix)]
 mod forward_signal;
 mod fs_atomic;
 use router::{CommandContext, Router};
 
 fn main() {
+    #[cfg(unix)]
+    fd_mode::make_std_pipes_blocking();
     // Rust ignores SIGPIPE, so a closed reader turns `print!` into a panic.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
