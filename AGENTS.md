@@ -84,7 +84,7 @@ The load-bearing entry points:
 ## Key Design Decisions
 
 - **Auto-detect**: `trs git status` detects "git" + "status" and routes to git-status parser
-- **Flags anywhere**: `trs git status --json` and `trs --json git status` both work
+- **Flags anywhere**: `trs git status --json` and `trs --json git status` both work. After the command, a flag the program itself takes goes to the program (`trs python3 x.py --json`, `trs gh run list --json id`)
 - **Pipe support**: `git status | trs parse git-status` also works
 - **No runtime deps**: Single binary, ~7MB, works on macOS/Linux/Windows
 - **Modular by design**: 210+ .rs files. Most stay well under 500 LOC; a handful of feature-complete modules (audit_docs, output_saver, init) are larger because splitting them would fragment a single feature across files for no benefit.

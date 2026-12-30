@@ -26,6 +26,24 @@ fn a_flag_the_program_defines_goes_to_the_program() {
     );
 }
 
+/// #366: the script never saw `--json`, and curl took the body for an address.
+#[test]
+fn a_script_or_a_request_receives_its_arguments_untouched() {
+    for cmd in [
+        &["python3", "x.py", "--json", "--csv", "--stats"][..],
+        &["python", "-m", "tool", "--raw"],
+        &["curl", "--json", "{}", "https://example.com"],
+        &["timeout", "5", "python3", "x.py", "--json"],
+        &["uv", "run", "python", "x.py", "--json"],
+        &["sqlite3", "--csv", "a.db", "select 1"],
+        &["go", "test", "--json"],
+    ] {
+        let (args, format, stats) = split(cmd);
+        assert_eq!(args, cmd);
+        assert!(format.is_none() && !stats, "{cmd:?}");
+    }
+}
+
 #[test]
 fn git_raw_is_gits_for_diff_and_log_even_after_global_options() {
     assert_eq!(

@@ -45,7 +45,8 @@ for the subcommand enums) and `Router` dispatches to a handler.
 
 Global flags (`--raw --compact --json --csv --tsv --agent --stats`) are
 accepted anywhere, so `trs --json git status` and `trs git status --json`
-are the same. When several format flags are given the winner is fixed:
+are the same. After the command, a flag the program itself takes is the
+program's (`classifier_args::child_owns_format_flag`). When several format flags are given the winner is fixed:
 `json > csv > tsv > agent > compact > raw`, default compact
 (`OutputFormat::output_format` in src/cli.rs). On the fast path
 `classifier_args::split_format_flags` pulls the same flags out of the

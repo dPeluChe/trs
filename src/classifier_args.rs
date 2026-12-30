@@ -298,10 +298,18 @@ pub(crate) fn trs_flag(arg: &str) -> Option<Flag> {
 /// instead of reading it as its own (`gh run list --json id`, `git log --raw`).
 /// `args` are the command's arguments without trs's flags.
 pub(crate) fn child_owns_format_flag(cmd: &str, args: &[String], flag: &str) -> bool {
-    match (crate::text_util::cmd_basename(cmd), flag) {
+    let name = crate::text_util::cmd_basename(cmd);
+    // `timeout 5 python3 x.py --json`, `uv run python x.py --json`
+    let (owner, _) = stderr_owner(name, args);
+    if owner != name {
+        return child_owns_format_flag(&owner, &[], flag);
+    }
+    match (name, flag) {
+        // An interpreter's arguments are its script's, whatever they look like.
+        ("python" | "python3", _) => true,
         (
             "gh" | "glab" | "npm" | "pnpm" | "yarn" | "bun" | "brew" | "cargo" | "rg" | "jest"
-            | "vitest" | "webpack",
+            | "vitest" | "webpack" | "curl" | "go" | "sqlite3" | "biome",
             "--json",
         ) => true,
         ("git", "--raw") => matches!(
@@ -312,7 +320,7 @@ pub(crate) fn child_owns_format_flag(cmd: &str, args: &[String], flag: &str) -> 
         ),
         ("kubectl" | "oc" | "curl" | "mysql" | "mariadb", "--raw") => true,
         ("rg" | "rsync" | "eslint" | "webpack", "--stats") => true,
-        ("psql", "--csv") => true,
+        ("psql" | "sqlite3", "--csv") => true,
         _ => false,
     }
 }
