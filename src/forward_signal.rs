@@ -22,9 +22,8 @@ pub(crate) fn wait_with_output(
     let handler = forward as extern "C" fn(libc::c_int);
     // SAFETY: the handler only loads an atomic and calls kill(2).
     let previous = unsafe { libc::signal(libc::SIGTERM, handler as libc::sighandler_t) };
-    let output = child.wait_with_output();
     // The pid is free once waited for; it must not be signalled again.
-    CHILD.store(0, Ordering::Relaxed);
+    let output = crate::child_output::wait(child, || CHILD.store(0, Ordering::Relaxed));
     // SAFETY: restores the disposition read above.
     unsafe { libc::signal(libc::SIGTERM, previous) };
     output
