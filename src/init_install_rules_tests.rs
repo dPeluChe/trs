@@ -190,4 +190,6 @@ fn the_trs_part_of_a_shared_file_is_found_exactly() {
         None
     );
     assert_eq!(plain_rules_range("# Mine\n"), None);
+    let cut = format!("# trs (Token-Reducing Shell)\nold\n\n## Mine\n\n{rules}\n");
+    assert_eq!(plain_rules_range(&cut), None);
 }

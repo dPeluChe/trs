@@ -1,4 +1,4 @@
-# labs-tarscli (381 files, 59.9k tokens, rust)
+# labs-tarscli (381 files, 60.0k tokens, rust)
 
 > Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands
 
@@ -1598,7 +1598,7 @@ By default `trs upgrade` runs three steps in order:
 **TASK_TODO.md**
 # trs: Roadmap
 
-Binary: `trs` | Language: Rust | Version: 0.13.0 | Next: 1.0
+Binary: `trs` | Language: Rust | Next: 1.0
 
 Only open work lives here. What was finished or turned down, with the reason, is in
 [`completed/`](./completed/): look there before you propose something again.
@@ -1731,9 +1731,9 @@ decirlo. La medición que ordenaba el trabajo ("18.7% de la salida se repite") e
 - `trs doctor --context`: servidores MCP y skills que se cargan y no se usan, y el costo de las pausas largas (#386).
 - Fallos pequeños de la revisión de 0.13.0 (#387): `bash -c` compuesto, `sed -e` en Claude Code, aviso de Codex sin
   hook, `--stats`, tabuladores, la ruta de más en el pie de error, y un comando de desinstalar que no existía.
-- Una prueba comprueba que exista cada opción de trs que se imprime o se documenta.
-- El roadmap queda solo con lo abierto; lo cerrado pasa a este archivo.
-... (627 lines, hidden sections: Decisions · Archivo del roadmap)
+- `trs uninstall` borraba un `.windsurfrules` entero aunque tuviera reglas del usuario (#388); ahora quita solo las de trs, y
+  `trs init` actualiza las de una versión vieja. Salió al reproducir una nota de agosto sobre `install_rules`.
+... (629 lines, hidden sections: Decisions · Archivo del roadmap)
 
 **README.md**
 # TASK_COMPLETED: changelog de trabajo
@@ -2980,6 +2980,8 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   fn write_agents_md_block(path: &Path, opts: InstallOpts) -> Result<String>
   pub fn install_zed_agents(opts: InstallOpts) -> Result<String>
   pub fn install_antigravity_rules(opts: InstallOpts) -> Result<String>
+  pub fn plain_rules_range(content: &str) -> Option<std::ops::Range<usize>>
+  pub fn is_own_rules_file(path: &Path) -> bool
   pub fn install_rules(
   mod tests
   pub enum RulesBlock
@@ -2996,6 +2998,7 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   fn block_status_tells_the_four_states_apart()
   fn block_status_reports_a_missing_file_as_absent()
   fn a_crlf_rules_file_with_a_current_block_is_unchanged()
+  fn the_trs_part_of_a_shared_file_is_found_exactly()
 
 **init_install_tests.rs**
 
@@ -6546,4 +6549,4 @@ pub(crate) enum LogLevel {
   fn test_replace_output_round_trip()
 
 ---
-*trs ingest v0.13.0 | 515ms | 233.3KB*
+*trs ingest v0.13.0 | 538ms | 233.6KB*
