@@ -263,9 +263,10 @@ context, trs prints one line instead:
   transcript too) and starts over when it finds one. Records older than two days are deleted
   (`~/.trs/seen/`).
 - **File reads run as written.** `cat`, `head`, `sed`, `nl` and `awk` are
-  not wrapped: agents rarely print the same lines twice (about 0.01% of shell
-  output), and trs would hand the bytes back unchanged anyway. The hook only
-  notes which file was read, for [`trs stats --reads`](stats.md#--reads-which-files-agents-open).
+  not wrapped. trs would hand the bytes back unchanged anyway, and a whole
+  output that repeats inside one conversation is about 0.01% of shell output.
+  The hook only notes which file was read, for
+  [`trs stats --reads`](stats.md#--reads-which-files-agents-open).
 - **Other agents** get no tag: they do not tell the hook which session or
   subagent a command belongs to, nor when the context was compacted.
 - **Rewind is not seen.** `/rewind` drops later messages without a marker
