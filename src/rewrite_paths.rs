@@ -7,8 +7,14 @@ use crate::rewrite_permissions::glob;
 use crate::shell_lex::commands;
 use std::path::{Component, Path, PathBuf};
 
-const READERS: [&str; 9] = [
-    "ls", "cat", "head", "tail", "wc", "grep", "rg", "diff", "git",
+/// Programs whose paths Claude Code checks itself, seen by running each one
+/// without trs on a file outside the project. An extra one only costs a prompt.
+#[rustfmt::skip]
+const CHECKED: [&str; 45] = [
+    "awk", "b2sum", "base64", "cat", "cmp", "column", "comm", "cp", "cut", "diff", "file", "find",
+    "git", "grep", "head", "hexdump", "jq", "less", "ln", "ls", "md5sum", "mkdir", "more", "mv",
+    "nl", "od", "paste", "rg", "rm", "rmdir", "sed", "sha1sum", "sha256sum", "sha512sum", "shuf",
+    "sort", "stat", "strings", "tac", "tail", "tee", "touch", "tr", "uniq", "wc",
 ];
 
 /// Where the command is allowed to be: the session's folder and the extra ones
@@ -39,8 +45,11 @@ impl Place<'_> {
                     dir = to;
                 }
                 "pushd" | "popd" => return false,
-                _ if moved && words.iter().any(|w| w == "git") => return false,
-                p if READERS.contains(&p) => {
+                _ if moved && words.iter().any(|w| program(w) == "git") => return false,
+                p if CHECKED.contains(&program(p)) => {
+                    if matches!(program(p), "sed" | "awk") && !plain_script(words) {
+                        return false;
+                    }
                     let mut files = file_args(words);
                     if !files.all(|f| self.reaches(self.cwd, f) && self.reaches(&dir, f)) {
                         return false;
@@ -68,19 +77,57 @@ fn braces(word: &str) -> bool {
         .is_some_and(|(_, rest)| rest.contains(',') || rest.contains(".."))
 }
 
-/// The arguments that can be files. The first plain word of a search is its
-/// pattern unless `-e`/`-f` gives one.
+fn program(word: &str) -> &str {
+    let name = word.rsplit(['/', '\\']).next().unwrap_or(word);
+    name.strip_suffix(".exe").unwrap_or(name)
+}
+
+/// The script of a `sed` or `awk` reads, writes and runs nothing by itself.
+/// Unknown forms count as not plain.
+fn plain_script(words: &[String]) -> bool {
+    static SED: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let sed = SED.get_or_init(|| {
+        let address = r"(\d+|\$|/[^/]*/)";
+        let one = format!(
+            r"({address}(,[+~]?{address})?!?)?\s*([pdq=]|s/[^/]*/[^/]*/[gpiI0-9]*|s\|[^|]*\|[^|]*\|[gpiI0-9]*|s#[^#]*#[^#]*#[gpiI0-9]*)?"
+        );
+        regex::Regex::new(&format!(r"^\s*{one}(\s*;\s*{one})*\s*$")).unwrap()
+    });
+    let Some(script) = words[1..].iter().find(|w| !w.starts_with('-')) else {
+        return false;
+    };
+    let from_option = |w: &String| {
+        w.starts_with("-e") || w.starts_with("-f") || w.starts_with("-i") || w.starts_with("--")
+    };
+    if words[1..].iter().any(from_option) {
+        return false;
+    }
+    match program(&words[0]) {
+        "sed" => sed.is_match(script),
+        _ => {
+            !script.contains(['>', '|', '@'])
+                && !["system", "getline"].iter().any(|f| script.contains(f))
+        }
+    }
+}
+
+/// The arguments that can be files. The first plain word of a search, `sed` or
+/// `awk` is its pattern or script unless `-e`/`-f` gives one.
 fn file_args(words: &[String]) -> impl Iterator<Item = &str> {
-    let search = matches!(words[0].as_str(), "grep" | "rg");
+    let search = matches!(program(&words[0]), "grep" | "rg" | "sed" | "awk" | "jq");
     let explicit = words
         .iter()
         .any(|w| w.starts_with("-e") || w.starts_with("-f"));
-    let git = words[0] == "git";
+    let git = program(&words[0]) == "git";
     words[1..]
         .iter()
         .filter_map(move |w| match w.strip_prefix('-') {
             None => Some(w.as_str()),
-            Some(opt) if !git => opt.split_once('=').map(|(_, v)| v),
+            // `--out=x`, `-t/etc`.
+            Some(opt) if !git => match opt.split_once('=') {
+                Some((_, value)) => Some(value),
+                None => opt.find('/').map(|i| &opt[i..]),
+            },
             Some(_) => None,
         })
         .skip(usize::from(search && !explicit))

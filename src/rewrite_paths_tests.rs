@@ -126,3 +126,48 @@ fn a_wildcard_may_name_a_ruled_file() {
     assert!(!place.holds("wc -l {a.txt,/etc/passwd}"));
     assert!(place.holds("wc -l *.txt"));
 }
+
+#[test]
+fn every_file_program_stays_in_the_project() {
+    let dir = tempfile::tempdir().unwrap();
+    let place = Place {
+        cwd: dir.path(),
+        extra: &[],
+    };
+    for cmd in [
+        "sed -n 1,5p /etc/passwd",
+        "sed 's/a/b/w /etc/x' a.txt",
+        "sed 'r /etc/passwd' a.txt",
+        "sed '1e id' a.txt",
+        "sed -i '' 's/a/b/' a.txt",
+        "awk 1 /etc/passwd",
+        r#"awk '{print > "/etc/x"}' a.txt"#,
+        r#"awk 'BEGIN{while((getline l < "/etc/passwd")) print l}' a.txt"#,
+        "awk -f /etc/x a.txt",
+        "stat /etc/passwd",
+        "cp a.txt /etc/x",
+        "cp -t/etc a.txt",
+        "mkdir /etc/x",
+        "touch ../../x",
+        "tee /etc/x",
+        "/bin/cat /etc/passwd",
+        "cd .. && /usr/bin/git status",
+        "cd /etc && stat passwd",
+    ] {
+        assert!(!place.holds(cmd), "{cmd}");
+    }
+    for cmd in [
+        "sed -n 1,5p a.txt",
+        "sed -n '/fn main/,/^}/p' src/main.rs",
+        "sed -n '10,$p' a.txt",
+        "sed 's/a/b/g; 3d' a.txt",
+        "awk '{print $1}' a.txt",
+        "stat a.txt",
+        "mkdir -p src/new",
+        "npm run build",
+        "docker exec app ls /app",
+        "curl http://localhost:3000/api",
+    ] {
+        assert!(place.holds(cmd), "{cmd}");
+    }
+}
