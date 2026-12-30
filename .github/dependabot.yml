@@ -7,6 +7,10 @@ updates:
     groups:
       cargo-minor:
         update-types: [minor, patch]
+    # 3.6 always builds aws-lc (C) for TLS: +1.5 MB of binary, +50% build time.
+    ignore:
+      - dependency-name: ureq
+        versions: ['>=3.6']
   - package-ecosystem: github-actions
     directory: /
     schedule:

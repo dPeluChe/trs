@@ -11,8 +11,8 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX
 echo "  [pre-push] cargo fmt -- --check"
 cargo fmt -- --check
 
-echo "  [pre-push] cargo clippy -- -D warnings"
-cargo clippy -- -D warnings
+echo "  [pre-push] cargo clippy --all-targets -- -D warnings"
+cargo clippy --all-targets -- -D warnings
 
 echo "  [pre-push] cargo test"
 cargo test --quiet

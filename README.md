@@ -266,7 +266,7 @@ cargo install --path .
 
 # Dev loop
 cargo test
-cargo clippy -- -D warnings
+cargo clippy --all-targets -- -D warnings
 cargo fmt -- --check
 cargo run -- git status        # run locally against the workspace
 ```
