@@ -94,6 +94,8 @@ trs init --all --global --dry-run  # preview sin escribir
 # 2. Ve tu ahorro
 trs stats                          # dashboard
 trs stats --by-agent               # desglose por agente de IA
+trs stats --by-category            # qué corren los agentes: read, search, git, build...
+trs stats --reads                  # qué archivos abren y cuántas veces
 trs stats -n 30                    # límite de filas personalizado
 
 # 3. Desinstala cuando quieras: flujo simétrico

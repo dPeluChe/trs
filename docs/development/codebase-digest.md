@@ -1,14 +1,13 @@
-# labs-tarscli (381 files, 60.0k tokens, rust)
+# wt-rel (383 files, 60.1k tokens, rust)
 
 > Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands
 
 ## Structure
 
 //
-  README.md  .gitignore  AGENTS.md  CHANGELOG.md  CLAUDE.md  
-  CODE_OF_CONDUCT.md  CONTRIBUTING.md  Cargo.toml  LICENSE  
-  README.es.md  SECURITY.md  cliff.toml  lefthook.yml  
-  rust-toolchain.toml
+  README.md  .gitignore  .repokit.yml  AGENTS.md  CHANGELOG.md  
+  CLAUDE.md  CODE_OF_CONDUCT.md  CONTRIBUTING.md  Cargo.toml  LICENSE  
+  README.es.md  SECURITY.md  cliff.toml  rust-toolchain.toml
 
 .cargo/
   config.toml
@@ -17,7 +16,7 @@
   trs.md
 
 .githooks/
-  commit-msg  pre-commit  pre-push
+  pre-push
 
 .github/
   PULL_REQUEST_TEMPLATE.md  dependabot.yml
@@ -72,10 +71,6 @@ docs/roadmap/completed/
 docs/support/
   agents.md  commands.md  install.md  other-token-savers.md  safety.md
 
-memory/
-  MEMORY.md  feedback_clippy_before_push.md  
-  feedback_trs_raw_bypass.md  project_hook_migration.md
-
 npm/
   README.md  package.json
 
@@ -108,7 +103,8 @@ src/
   benchmark.rs  child_output.rs  classifier.rs  classifier_args.rs  
   classifier_args_tests.rs  classifier_exec.rs  classifier_tests.rs  
   classifier_transfer.rs  cli.rs  codex.rs  codex_sandbox.rs  
-  codex_sandbox_tests.rs  command_registry.rs  
+  codex_sandbox_tests.rs  command_category.rs  
+  command_category_tests.rs  command_registry.rs  
   command_registry_tests.rs  command_verbatim.rs  
   command_verbatim_tests.rs  commands.rs  commands_args.rs  
   commands_parse.rs  commands_parse_with_file.rs  config.rs  
@@ -117,33 +113,34 @@ src/
   debug_info.rs  diff.rs  discover.rs  doctor.rs  doctor_checks.rs  
   doctor_context.rs  doctor_context_tests.rs  doctor_hooks.rs  
   doctor_tests.rs  exec.rs  exec_pipeline.rs  exec_verdict.rs  
-  fast_find.rs  fd_mode.rs  forward_signal.rs  fs_atomic.rs  help.rs  
-  help_text.rs  help_text_more.rs  hook_json.rs  init.rs  
-  init_collision.rs  init_collision_tests.rs  init_install.rs  
-  init_install_plugins.rs  init_install_rules.rs  
-  init_install_rules_tests.rs  init_install_tests.rs  init_show.rs  
-  init_templates.rs  init_templates_plugins.rs  init_vibe.rs  main.rs  
-  main_args.rs  main_ingest.rs  main_tests.rs  
-  main_tests_precedence.rs  output_saver.rs  output_saver_core.rs  
-  output_saver_core_tests.rs  output_saver_write.rs  parse_out.rs  
-  passthrough_cut.rs  path_display.rs  pointer_recall.rs  process.rs  
-  process_helpers.rs  process_tests.rs  prompt.rs  redact.rs  
-  redact_tests.rs  repeat_output.rs  repeat_output_tests.rs  report.rs  
-  report_tests.rs  rerun_rate.rs  rewrite.rs  rewrite_ctx_tests.rs  
-  rewrite_decide.rs  rewrite_decide_assignment_tests.rs  
-  rewrite_decide_capture_tests.rs  rewrite_decide_tests.rs  
-  rewrite_gate.rs  rewrite_guard.rs  rewrite_guard_tests.rs  
-  rewrite_hook_skip.rs  rewrite_hook_skip_tests.rs  rewrite_paths.rs  
-  rewrite_paths_tests.rs  rewrite_perm_codex.rs  
-  rewrite_perm_cursor.rs  rewrite_perm_devin.rs  rewrite_perm_droid.rs  
-  rewrite_perm_droid_match.rs  rewrite_perm_droid_rules.rs  
-  rewrite_perm_gemini.rs  rewrite_perm_gemini_policy.rs  
-  rewrite_permissions.rs  rewrite_pipe_status.rs  rewrite_rules.rs  
-  rewrite_tests.rs  safe_folds.rs  safe_folds_tests.rs  
-  sandbox_grant.rs  sentinel.rs  shell_lex.rs  shell_lex_tests.rs  
-  tee_output.rs  text_child.rs  text_util.rs  tracker.rs  
-  tracker_tests.rs  uninstall.rs  uninstall_scrub.rs  update_check.rs  
-  upgrade.rs
+  fast_find.rs  fd_mode.rs  file_reads.rs  file_reads_tests.rs  
+  forward_signal.rs  fs_atomic.rs  help.rs  help_text.rs  
+  help_text_more.rs  hook_json.rs  init.rs  init_collision.rs  
+  init_collision_tests.rs  init_install.rs  init_install_plugins.rs  
+  init_install_rules.rs  init_install_rules_tests.rs  
+  init_install_tests.rs  init_show.rs  init_templates.rs  
+  init_templates_plugins.rs  init_vibe.rs  main.rs  main_args.rs  
+  main_ingest.rs  main_tests.rs  main_tests_precedence.rs  
+  output_saver.rs  output_saver_core.rs  output_saver_core_tests.rs  
+  output_saver_write.rs  parse_out.rs  passthrough_cut.rs  
+  path_display.rs  pointer_recall.rs  process.rs  process_helpers.rs  
+  process_tests.rs  prompt.rs  read_log.rs  read_log_tests.rs  
+  redact.rs  redact_tests.rs  repeat_output.rs  repeat_output_tests.rs  
+  report.rs  report_tests.rs  rerun_rate.rs  rewrite.rs  
+  rewrite_ctx_tests.rs  rewrite_decide.rs  
+  rewrite_decide_assignment_tests.rs  rewrite_decide_capture_tests.rs  
+  rewrite_decide_tests.rs  rewrite_gate.rs  rewrite_guard.rs  
+  rewrite_guard_tests.rs  rewrite_hook_skip.rs  
+  rewrite_hook_skip_tests.rs  rewrite_paths.rs  rewrite_paths_tests.rs  
+  rewrite_perm_codex.rs  rewrite_perm_cursor.rs  rewrite_perm_devin.rs  
+  rewrite_perm_droid.rs  rewrite_perm_droid_match.rs  
+  rewrite_perm_droid_rules.rs  rewrite_perm_gemini.rs  
+  rewrite_perm_gemini_policy.rs  rewrite_permissions.rs  
+  rewrite_pipe_status.rs  rewrite_rules.rs  rewrite_tests.rs  
+  safe_folds.rs  safe_folds_tests.rs  sandbox_grant.rs  sentinel.rs  
+  shell_lex.rs  shell_lex_tests.rs  tee_output.rs  text_child.rs  
+  text_util.rs  tracker.rs  tracker_tests.rs  uninstall.rs  
+  uninstall_scrub.rs  update_check.rs  upgrade.rs
 
 src/ingest/: Project digest generator for LLM consumption
   collect.rs  collect_compress.rs  collect_index.rs  
@@ -159,9 +156,9 @@ src/router/handlers/
   ansi.rs  clean.rs  common.rs  common_markers.rs  err.rs  html2md.rs  
   isclean.rs  json.rs  json_query.rs  json_tests.rs  mod.rs  read.rs  
   read_filters.rs  read_tests.rs  replace.rs  replace_text.rs  run.rs  
-  search.rs  stats.rs  stats_agents.rs  stats_coverage.rs  
-  stats_efficiency.rs  stats_render.rs  stats_render_tests.rs  tail.rs  
-  trim.rs
+  search.rs  stats.rs  stats_agents.rs  stats_category.rs  
+  stats_coverage.rs  stats_efficiency.rs  stats_reads.rs  
+  stats_render.rs  stats_render_tests.rs  tail.rs  trim.rs
 
 src/router/handlers/parse/
   aws.rs  aws_tests.rs  brew.rs  bun_format.rs  bun_parse.rs  
@@ -194,20 +191,20 @@ src/schema/: Versioned JSON schemas for `trs search` and `trs replace` output
 
 ## Key Dependencies
 
-  tests.rs ← agent_home.rs, ai_tool.rs, src/classifier.rs, src/classifier_args.rs (+40)
+  tests.rs ← agent_home.rs, ai_tool.rs, src/classifier.rs, src/classifier_args.rs (+43)
+  text_util.rs ← audit_docs_symbols.rs, src/classifier.rs, src/classifier_args.rs, classifier_exec.rs (+36)
   parse_out.rs ← src/exec_pipeline.rs, exec_verdict.rs, src/main.rs, parse/aws.rs (+34)
-  text_util.rs ← audit_docs_symbols.rs, src/classifier.rs, src/classifier_args.rs, classifier_exec.rs (+33)
+  src/tracker.rs ← config.rs, src/debug_info.rs, src/doctor_checks.rs, src/doctor_hooks.rs (+21)
   init.rs ← src/codex_sandbox.rs, src/cursor_sandbox.rs, src/doctor_checks.rs, src/doctor_context.rs (+19)
-  src/tracker.rs ← config.rs, src/debug_info.rs, src/doctor_checks.rs, src/doctor_hooks.rs (+18)
 
 ## Architecture (module roles)
 
 From the import graph (fan-in↓ / fan-out↑), no AST:
 
-- **entry**: roots, nothing imports them (main, CLI) → `main` (0↓/95↑)
-- **core**: high fan-in, everything routes through → `ingest` (35↓/4↑), `init` (23↓/15↑), `tracker` (17↓/3↑)
-- **leaf**: used by many, import nothing (utils, types) → `text_util` (24↓/0↑)
-- **internal**: mid-graph plumbing → `router/handlers` (5↓/19↑), `rewrite_permissions` (13↓/7↑), `exec_pipeline` (3↓/16↑), `rewrite_decide` (12↓/7↑), `rewrite_gate` (10↓/8↑), `agent_home` (16↓/1↑), `classifier` (12↓/5↑), `exec_verdict` (9↓/6↑) +11 more
+- **entry**: roots, nothing imports them (main, CLI) → `main` (0↓/98↑)
+- **core**: high fan-in, everything routes through → `ingest` (38↓/4↑), `init` (23↓/15↑)
+- **leaf**: used by many, import nothing (utils, types) → `text_util` (27↓/0↑)
+- **internal**: mid-graph plumbing → `router/handlers` (5↓/23↑), `tracker` (18↓/7↑), `rewrite_decide` (13↓/7↑), `rewrite_permissions` (13↓/7↑), `exec_pipeline` (3↓/16↑), `rewrite_gate` (10↓/8↑), `agent_home` (16↓/1↑), `classifier` (12↓/5↑) +12 more
 
 ## README.md
 
@@ -251,7 +248,7 @@ src/main.rs (3):
   W dead_code 112:8
 # 55 KB → 5.5 KB (90% reduction)
 
-... (253 lines, hidden sections: Install · macOS / Linux · npm (all platforms) · Windows (PowerShell) · Quick start · 1. Wire hooks into every detected AI agent (the main path) · 2. See your savings · 3. Walk back when you want: symmetric removal)
+... (255 lines, hidden sections: Install · macOS / Linux · npm (all platforms) · Windows (PowerShell) · Quick start · 1. Wire hooks into every detected AI agent (the main path) · 2. See your savings · 3. Walk back when you want: symmetric removal)
 
 **.gitignore**
 # Build artifacts
@@ -263,6 +260,17 @@ src/main.rs (3):
 # Uncomment if this becomes a library:
 # Cargo.lock
 ... (77 lines)
+
+**.repokit.yml**
+# What repokit runs here: https://github.com/dPeluChe/repokit
+# Agents: if `repokit` is not installed, none of this runs on commit or push. Ask the person to install it.
+checks:
+  lint: cargo fmt -- --check && cargo clippy --all-targets -- -D warnings
+  build: cargo build
+  test: cargo test --no-fail-fast
+push: [lint]
+limits:
+  file_lines: 500
 
 ## AGENTS.md
 
@@ -316,6 +324,24 @@ All notable changes to trs are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0] - 2026-12-31
+
+### Features
+
+- doctor: Show the MCP servers and skills you never use (#386)
+- stats: Group commands by what they are for (#392)
+- stats: Show which files agents read, and run those commands as written (#393)
+
+### Bug Fixes
+
+- Small gaps left by the 0.13.0 sweep (#387)
+- uninstall: Keep the user's own rules in .windsurfrules (#388)
+
+### Documentation
+
+- research: Correct the repeated-output figure and re-measure context cost (#385)
+- Short roadmap, December archive and docs checked against the code (#389)
+
 ## [0.13.0] - 2026-12-30
 
 ### Bug Fixes
@@ -332,69 +358,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - parsers: Keep the line that says why it failed (#378)
 - rewrite: Find a skipped git hook anywhere in the command (#379)
 - init: Install the Claude Code hook where Claude Code reads it (#380)
-- parsers: Stop dropping build errors, advisories and trees (#382)
-- exec: End when the command ends (#383)
-- rewrite: Apply Claude's file and folder rules before approving (#381)
-
-### Documentation
-
-- Add ARCHITECTURE.md and CONVENTIONS.md (#365)
-- Technical review report 2026-12-29 (#369)
-- roadmap: Backlog entries from the 25 Dec audit (#358)
-
-### CI / Build
-
-- Pin the Rust version, action SHAs and job limits; add cargo audit (#372)
-
-### Dependencies
-
-- deps: Update Cargo.lock to clear RustSec advisories (#360)
-- deps: Bump toml_edit (#376)
-... (995 lines, hidden sections: [0.12.2] - 2026-12-16 · [0.12.1] - 2026-12-08 · [0.12.0] - 2026-12-08 · [0.11.0] - 2026-12-08 · [0.10.6] - 2026-11-30 · [0.10.5] - 2026-11-29 · [0.10.4] - 2026-11-29 · [0.10.3] - 2026-11-07)
+... (1013 lines, hidden sections: [0.12.2] - 2026-12-16 · [0.12.1] - 2026-12-08 · [0.12.0] - 2026-12-08 · [0.11.0] - 2026-12-08 · [0.10.6] - 2026-11-30 · [0.10.5] - 2026-11-29 · [0.10.4] - 2026-11-29 · [0.10.3] - 2026-11-07)
 
 ## CLAUDE.md
 
 # CLAUDE.md
 
 Agent instructions for this repo live in [`AGENTS.md`](./AGENTS.md). Start
-there. This file carries only the machine-readable config the hooks and the
-ship gate read.
+there. This file carries only the config the ship gate reads.
 
 Personal agent setup (skills, flow imports) belongs in your own global config,
 not here: this file is committed and shared by every contributor.
 
 ## ship config
 
-# Mirrors .github/workflows/ci.yml so a local gate fails whatever CI would.
-# --all-targets is a superset of CI's plain clippy: it also lints tests.
-lint: cargo fmt -- --check && cargo clippy --all-targets -- -D warnings
-# No separate typecheck: clippy type-checks the crate, so a `cargo check`
-# step would just repeat the same work.
-build: cargo build
-# --no-fail-fast so one failing suite doesn't mask the rest (matters most
-# on the blocking windows-latest job).
-test: cargo test --no-fail-fast
-# pre-push deliberately not delegated: it already mirrors CI and is stricter.
-hooks_skip: pre-push: "already mirrors CI (fmt + clippy + full suite), stricter than the ship-config gate"
+The commands live in [`.repokit.yml`](./.repokit.yml).
+
 merge_policy: ask   # auto | ask
-loc_limit: 500
 simplify: 500       # run /simplify only if changed LOC > N (off = only on request)
 
 ## Git hooks
 
-`core.hooksPath` points at the tracked `.githooks/`, so lefthook's own stubs
-in `.git/hooks/` are never invoked. `.githooks/pre-commit` and
-`.githooks/commit-msg` delegate to lefthook explicitly; both no-op when
-lefthook isn't installed, so nobody is blocked by an optional tool.
+[repokit](https://github.com/dPeluChe/repokit), installed once per machine,
+checks every commit for secrets and runs the `push` checks of `.repokit.yml`.
+`repokit gate` runs all of them before a PR.
 
-`.githooks/pre-push` deliberately does NOT delegate: it already mirrors CI
-(`fmt` + `clippy` + the full test suite), which is stricter than the
-ship-config gate, and delegating would run clippy twice.
+`core.hooksPath` points at the tracked `.githooks/`, whose `pre-push` mirrors
+CI (`fmt`, `clippy` and the full test suite) for everyone, with or without
+repokit.
 
 ## Release
 
 Tagging `vX.Y.Z` triggers `.github/workflows/release.yml` (5 binaries + npm
-... (56 lines)
+publish + GitHub Release). Bump `Cargo.toml` (and the pinned version in
+`docs/index.html`, `docs/support/install.md`, `docs/install.sh`; a test checks),
+regenerate `CHANGELOG.md` with
+`git cliff -o CHANGELOG.md --tag vX.Y.Z`, merge, then tag. A tagged run uses
+the workflow at the tag's commit, so fixing a failed release means re-tagging,
+not re-running.
+
+The last step after pushing the tag is the cleanup:
+`scripts/post-release-clean.sh --wait --yes` waits for the release run of
+that tag and then removes this crate's build output (about 20 GB after a few
+weeks of work), keeping the compiled dependencies, so the next build takes
+~15 s. It cleans only if the run ends in `success` (without `--yes` it is a
+dry run, without `--wait` it refuses a run still in progress).
+During development `scripts/post-release-clean.sh --if-over 10 --yes` frees
+`target/` only when it has grown past 10 GB. It never touches `~/.cargo`,
+`~/.trs` or git.
 
 ## CODE_OF_CONDUCT.md
 
@@ -467,7 +478,7 @@ git config core.hooksPath .githooks
 **Cargo.toml**
 [package]
 name = "trs-cli"
-version = "0.13.0"
+version = "0.14.0"
 edition = "2021"
 description = "Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands"
 license = "MIT"
@@ -579,15 +590,6 @@ header = """
 
 ... (21 lines)
 
-**lefthook.yml**
-# Central hooks live in dPeluChe/skills (hooks/lefthook-base.yml).
-remotes:
-  - git_url: https://github.com/dPeluChe/skills
-    ref: main
-    refetch_frequency: 24h
-    configs:
-      - hooks/lefthook-base.yml
-
 **rust-toolchain.toml**
 # Pinned so a new clippy lint cannot turn an unrelated PR red. Bump on purpose.
 [toolchain]
@@ -629,27 +631,6 @@ trs pnpm test
 ... (77 lines, hidden sections: Output saver: keep replies cheap · Code authoring · Keeping this file lean)
 
 ## .githooks/
-
-**commit-msg**
-#!/bin/sh
-# Delegates to lefthook: strips agent attribution so authorship stays human.
-# "$@" carries the path to the commit message file. No-ops without lefthook.
-
-if command -v lefthook >/dev/null 2>&1; then
-  exec lefthook run commit-msg "$@"
-fi
-exit 0
-
-**pre-commit**
-#!/bin/sh
-# Delegates to lefthook, whose config is fetched from dPeluChe/skills
-# (secret scan on staged changes, .env block, LOC warning).
-#
-# core.hooksPath points here, so lefthook's own stubs in .git/hooks are never
-# invoked, this file is the entry point.
-#
-# Optional by design: lefthook is a personal tool, not a build dependency. A
-... (15 lines)
 
 **pre-push**
 #!/bin/sh
@@ -1499,7 +1480,7 @@ trs init <agent> --replace           # migrate cleanly from another compressor
 
 | Agent | Type | Target |
 |---|---|---|
-... (281 lines, hidden sections: Preview with `--dry-run` · Collision handling · Refreshing hooks · `--global` vs project-local · Bypassing the hook for one command · Agent attribution (`TRS_AGENT`) · Repeated output (Claude Code) · Uninstalling)
+... (280 lines, hidden sections: Preview with `--dry-run` · Collision handling · Refreshing hooks · `--global` vs project-local · Bypassing the hook for one command · Agent attribution (`TRS_AGENT`) · Repeated output (Claude Code) · Uninstalling)
 
 **output-saver.md**
 # `trs output-saver`: reduce tokens on the agent's replies
@@ -1545,7 +1526,7 @@ the most recent run). Same ordering in `--json` mode.
 trs stats              # summary dashboard (top 15 commands)
 trs stats --history    # per-command log (most recent 20)
 trs stats -n 30        # override row cap (top 30 in summary, last 30 in --history)
-... (370 lines, hidden sections: Time windows · Summary (default) · History view · `--by-agent`: attribution breakdown · `--by-command`: command family breakdown · `--coverage`: parser-gap analysis · JSON mode · What gets tracked)
+... (441 lines, hidden sections: Time windows · Summary (default) · History view · `--by-agent`: attribution breakdown · `--by-command`: command family breakdown · `--by-category`: what the commands are for · `--reads`: which files agents open · `--coverage`: parser-gap analysis)
 
 **uninstall.md**
 # `trs uninstall`: remove trs from agent configs
@@ -1614,9 +1595,9 @@ Only open work lives here. What was finished or turned down, with the reason, is
       Kiro, Devin CLI (`updatedInput`), the Cursor output-saver plugin. Try each one, or say so in
       `docs/support/agents.md`. For Hermes, check first that a change made in place to `args` has any effect.
 - [ ] Agree on what 1.0 promises to keep: subcommands, `--json` shapes, the config file, the history format.
-- [ ] Keep wrapping plain reads in Claude Code? `cat`, `sed`, `awk` and `head` are wrapped only for the repeat
-      marker, which saves about 0.01% of shell output. Needs the owner's decision.
-... (60 lines, hidden sections: Waiting for something we do not have · Small, any time · Measure first, build only if it pays · After 1.0, with a real case behind it)
+
+## Waiting for something we do not have
+... (56 lines, hidden sections: Small, any time · Measure first, build only if it pays · After 1.0, with a real case behind it)
 
 ## docs/roadmap/completed/
 
@@ -1717,23 +1698,23 @@ un sentido y ocultaba parsers reales en el otro.
 
 ---
 
-# 2026-12-30: 0.13.0, costo real del contexto y limpieza del roadmap
-
-## Context
-
-`docs/roadmap/TASK_TODO.md` tenía 928 líneas y 76 tareas abiertas, muchas ya hechas, repetidas o descartadas sin
-decirlo. La medición que ordenaba el trabajo ("18.7% de la salida se repite") estaba mal contada.
+# 2026-12-30: 0.14.0, qué leen los agentes y categorías de comandos
 
 ## Completed
 
-- Corregido el dato: contaba copias del historial que Claude Code guarda al reanudar una sesión. El valor real es
-  0.01% ([context-cost-research.md](../../development/context-cost-research.md), `scripts/context-cost.py`) (#385).
-- `trs doctor --context`: servidores MCP y skills que se cargan y no se usan, y el costo de las pausas largas (#386).
-- Fallos pequeños de la revisión de 0.13.0 (#387): `bash -c` compuesto, `sed -e` en Claude Code, aviso de Codex sin
-  hook, `--stats`, tabuladores, la ruta de más en el pie de error, y un comando de desinstalar que no existía.
-- `trs uninstall` borraba un `.windsurfrules` entero aunque tuviera reglas del usuario (#388); ahora quita solo las de trs, y
-  `trs init` actualiza las de una versión vieja. Salió al reproducir una nota de agosto sobre `install_rules`.
-... (629 lines, hidden sections: Decisions · Archivo del roadmap)
+- `trs stats --by-category`, también con `--by-agent`: read, search, git, build, script, write, network, system (#392).
+- Las lecturas (`cat`, `sed`, `awk`, `head`...) corren tal como se escribieron en Claude Code. El hook solo anota el
+  archivo en `~/.trs/reads/`, y `trs stats --reads` muestra archivos, visitas y repetidos (#393).
+- Una lectura que trs dejó igual ya no cuenta en el porcentaje de ahorro. Las que versiones viejas sí comprimieron
+  se quedan: ese ahorro fue real.
+- Las revisiones del repo pasan de flowkit a repokit (#390).
+
+## Decisions
+
+- Filtrar las lecturas: no. Quien lee un archivo quiere ese texto, y lo repetido es cerca de 0.01%.
+- Contar todo lo que ve el hook (también lo que no envuelve, como `grep` en Claude Code): pendiente. Se decide
+  después de usar estas vistas unos días.
+... (649 lines, hidden sections: 2026-12-30: 0.13.0, costo real del contexto y limpieza del roadmap · Context · Completed · Decisions · Archivo del roadmap)
 
 **README.md**
 # TASK_COMPLETED: changelog de trabajo
@@ -1873,63 +1854,7 @@ that from happening.
   the structured form passes through untouched.
 - Exit codes always propagated. If the wrapped command exits 1,
   trs exits 1. Scripts and CI relying on exit codes keep working.
-... (92 lines, hidden sections: Parser safety · Failure recovery · Permissions · Install-time safety · See also)
-
-## memory/
-
-**MEMORY.md**
-# Memory Index
-
-- [Strict clippy before push](feedback_clippy_before_push.md) — CI uses -D warnings; always run clippy+fmt before git push
-- [Use trs raw for bypass](feedback_trs_raw_bypass.md) — use `trs raw <cmd>` not `rtk proxy <cmd>` for raw output
-- [Hook migration plan](project_hook_migration.md) — switch from rtk to trs hook after v0.5.10 ships
-
-**feedback_clippy_before_push.md**
----
-name: Strict clippy before push
-description: Always run cargo clippy -D warnings + cargo fmt before git push in this repo
-type: feedback
----
-
-Always run all three before any `git push` in labs-tarscli, in this order:
-1. `cargo fmt -- --check`
-2. `cargo clippy -- -D warnings`
-3. `cargo test`
-
-Why: CI enforces both fmt and clippy -D warnings. Skipping fmt caused a red CI on v0.5.10 (#24 hotfix). Clippy alone is not enough.
-
-How to apply: After any code change, run clippy + fmt before committing or pushing. If clippy gives warnings, fix them — don't use `#[allow(...)]` unless the warning is genuinely a false positive.
-
-**feedback_trs_raw_bypass.md**
----
-name: Use trs raw for bypass
-description: Use `trs raw <cmd>` not `rtk proxy <cmd>` when raw output is needed
-type: feedback
----
-
-When raw (uncompressed) command output is needed in this project, use `trs raw <cmd>`, not `rtk proxy <cmd>`.
-
-Why: trs is the tool we're building; using `rtk proxy` pollutes the stats history with mixed tooling and confuses the optimization analysis. `trs raw` still tracks to trs stats (0% compression), which is the correct behavior.
-
-How to apply: Any time I'd normally reach for `rtk proxy grep`, `rtk proxy trs stats`, etc., use `trs raw grep`, `trs raw trs stats` etc. instead. `TRS_SKIP=1 <cmd>` is the alternative if tracking is also undesired.
-
-**project_hook_migration.md**
----
-name: Hook migration plan
-description: Switch Claude Code hook from rtk to trs after v0.5.10 ships
-type: project
----
-
-Plan to replace rtk with trs as the sole Claude Code hook.
-
-Why: Both rtk and trs hooks are active simultaneously, causing double-wrapping and `rtk proxy` usage that pollutes trs stats. Goal is trs-only workflow.
-
-How to apply: After v0.5.10 is released and installed:
-1. Remove `@RTK.md` from `~/.claude/CLAUDE.md`
-2. Run `trs init --all --global`
-3. Replace any `rtk proxy <cmd>` usage with `trs raw <cmd>`
-
-Do NOT do the switch before v0.5.10 ships — the hook would pin to the older installed binary and miss all the v0.5.10 improvements.
+... (91 lines, hidden sections: Parser safety · Failure recovery · Permissions · Install-time safety · See also)
 
 ## npm/
 
@@ -2396,6 +2321,22 @@ pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
   fn dry_run_writes_nothing()
   fn a_trailing_slash_counts_as_the_same_dir()
 
+**command_category.rs**
+  pub fn all() -> impl Iterator<Item = &'static str>
+  pub fn of(cmd: &str) -> &'static str
+  fn of_words(words: &[&str], line: &str) -> &'static str
+  pub fn edits_in_place(prog: &str, args: &[&str]) -> bool
+  fn inner_at(prog: &str, args: &[&str]) -> Option<usize>
+  fn script_category(line: &str) -> Option<&'static str>
+  mod tests
+
+**command_category_tests.rs**
+  fn a_command_falls_in_the_category_of_what_it_does()
+  fn an_edit_in_place_is_a_write()
+  fn a_wrapper_takes_the_category_of_what_it_runs()
+  fn a_shell_script_takes_its_first_working_command()
+  fn a_program_is_in_one_category_and_known_ones_have_one()
+
 **command_registry.rs**
   pub enum Stderr
 
@@ -2432,14 +2373,13 @@ pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
   fn a_command_run_by_path_gets_its_own_policy()
 
 **command_verbatim.rs**
-  pub fn is_file_read(cmd: &str) -> bool
   pub fn is_verbatim_command(cmd: &str) -> bool
   fn caller_selected_fields(cmd: &str, rest: &str) -> bool
   fn git_show_blob(cmd: &str, rest: &str) -> bool
   fn tail_of_a_file(cmd: &str, rest: &str) -> bool
   pub fn is_shell_command_flag(t: &str) -> bool
   pub fn is_verbatim_invocation(cmd: &str, rest: &str) -> bool
-  fn shell_script(rest: &str) -> Option<&str>
+  pub fn shell_script(rest: &str) -> Option<&str>
   mod tests
 
 **command_verbatim_tests.rs**
@@ -2546,11 +2486,12 @@ pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
   struct Writes
   impl Tokens
   fn cost(&self) -> f64
+  pub fn each_transcript<T: Send>(
   pub fn scan(claude_dir: &Path, since: SystemTime) -> Usage
   fn transcripts(dir: &Path, since: SystemTime, out: &mut Vec<(PathBuf, u64)>)
   fn read(path: &Path, cut: i64) -> Found
   fn calls(line: &[u8], out: &mut HashMap<String, Call>)
-  fn epoch(stamp: &str) -> Option<i64>
+  pub fn epoch(stamp: &str) -> Option<i64>
   mod tests
 
 **context_usage_tests.rs**
@@ -2665,7 +2606,7 @@ pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
 
 **doctor_context.rs**
   struct Report
-  fn claude_dir() -> Option<PathBuf>
+  pub fn claude_dir() -> Option<PathBuf>
   pub fn check() -> Option<Check>
   pub fn run(days: u64, json: bool) -> i32
   fn skills_typed(claude_json: &Path, since: SystemTime) -> HashSet<String>
@@ -2800,6 +2741,26 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
         }
         let wanted = if on {
 ... (33 lines)
+
+**file_reads.rs**
+  pub struct FileRead
+  pub struct Count
+  pub struct Totals
+  pub fn per_file<'a>(reads: impl IntoIterator<Item = &'a FileRead>) -> Vec<(String, Count)>
+  pub fn totals(rows: &[(String, Count)]) -> Totals
+  pub fn from_shell(noted: &[ReadEntry]) -> Vec<FileRead>
+  pub fn from_claude(claude_dir: &Path, since: u64, under: Option<&Path>) -> Vec<FileRead>
+
+  struct Stamp
+  fn read_calls(transcript: &Path, wanted: &Regex, since: u64) -> Vec<(String, FileRead)>
+  fn collect(line: &[u8], ts: u64, ctx: Option<&str>, out: &mut Vec<(String, FileRead)>)
+  fn context_of(transcript: &Path) -> Option<String>
+  mod tests
+
+**file_reads_tests.rs**
+  fn read(ts: u64, file: &str, ctx: Option<&str>, by_tool: bool) -> FileRead
+  fn again_needs_the_same_file_in_the_same_session()
+  fn a_resumed_session_does_not_count_its_history_twice()
 
 **forward_signal.rs**
 
@@ -3062,6 +3023,7 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   mod cli
   mod codex
   mod codex_sandbox
+  mod command_category
   mod command_registry
   mod command_verbatim
   mod commands
@@ -3104,6 +3066,7 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   mod pointer_recall
   mod process
   mod prompt
+  mod read_log
   mod redact
   mod repeat_output
   mod report
@@ -3141,6 +3104,7 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   mod child_output
   mod fast_find
   mod fd_mode
+  mod file_reads
   mod forward_signal
   mod fs_atomic
   fn main()
@@ -3429,13 +3393,14 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
       PRINTED.load(Ordering::Relaxed)
   }
 
-  pub(crate) fn recall(entries: &[HistoryEntry]) -> (usize, usize) {
+  pub(crate) fn recall(entries: &[HistoryEntry], noted: &[ReadEntry]) -> (usize, usize) {
+      let saved = |text: &str| text.contains("/tee/") && text.contains(".log");
       let pointers = entries.iter().filter(|e| e.ptr == Some(true)).count();
-      let reads = entries
+      let ran = entries
           .iter()
-          .filter(|e| e.bypass.is_none() && e.cmd.contains("/tee/") && e.cmd.contains(".log"))
-          .count();
-      (pointers, reads)
+          .filter(|e| e.bypass.is_none() && saved(&e.cmd));
+      let as_written = noted.iter().filter(|r| r.files.iter().any(|f| saved(f)));
+      (pointers, ran.count() + as_written.count())
   }
 
   #[cfg(test)]
@@ -3460,7 +3425,12 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
               entry("cat /home/u/.trs/tee/17_git_show.log", None, None),
               entry("cat /home/u/.trs/tee/18_x.log", None, Some(true)),
           ];
-          assert_eq!(recall(&entries), (2, 1));
+          assert_eq!(recall(&entries, &[]), (2, 1));
+          let noted = ["/home/u/.trs/tee/17_git_show.log", "/x/a.rs"].map(|f| ReadEntry {
+              files: vec![f.into()],
+              ..Default::default()
+          });
+          assert_eq!(recall(&entries, &noted), (2, 2));
       }
   }
 
@@ -3553,6 +3523,29 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
       std::process::exit(1)
   }
 
+**read_log.rs**
+  pub fn is_reader(prog: &str) -> bool
+  pub struct ReadEntry
+
+  impl ReadEntry
+  pub fn to_history(&self) -> HistoryEntry
+  fn dir() -> Option<PathBuf>
+  pub fn note(cmd: &str, envelope: &serde_json::Value, agent: &str)
+  fn append(dir: &Path, now: u64, lines: &str)
+  fn months(dir: &Path) -> Vec<PathBuf>
+  pub fn entries(since: u64, under: Option<&Path>) -> Vec<ReadEntry>
+  fn files_read(cmd: &str, cwd: &Path) -> Vec<(String, Vec<String>)>
+  fn absolute(dir: &Path, word: &str) -> PathBuf
+  mod tests
+
+**read_log_tests.rs**
+  fn project() -> tempfile::TempDir
+  fn read(cmd: &str) -> Vec<Vec<String>>
+  fn finds_the_files_a_command_opens()
+  fn a_write_or_an_unknown_name_is_not_a_read()
+  fn every_reader_is_in_the_read_category()
+  fn keeps_two_months_and_leaves_other_files_alone()
+
 **redact.rs**: pub fn redact_secrets(cmd: &str) -> String | mod tests
 **redact_tests.rs**
   fn redact_curl_basic_auth()
@@ -3568,6 +3561,7 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   pub fn valid_id(s: &str) -> bool
   pub fn valid_key(k: &str) -> bool
   fn seen_dir() -> Option<PathBuf>
+  pub fn context_key(json: &serde_json::Value) -> Option<String>
   pub fn enter_context(json: &serde_json::Value) -> Option<String>
   fn sync_in(dir: &Path, key: &str, transcript: &Path)
   fn contains(mut r: impl Read, needle: &[u8]) -> bool
@@ -3706,9 +3700,8 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
 **rewrite_ctx_tests.rs**
   fn rewritten(envelope: serde_json::Value, caller: Option<&str>) -> Option<String>
   fn claude(cmd: &str, extra: serde_json::Value) -> serde_json::Value
-  fn a_claude_session_tags_the_command_and_wraps_file_reads()
-  fn a_read_with_its_stderr_folded_or_dropped_is_still_wrapped()
-  fn without_a_session_file_reads_stay_unwrapped()
+  fn a_claude_session_tags_the_command()
+  fn file_reads_run_as_written()
   fn other_agents_get_no_session_tag()
   fn the_guard_accepts_the_tag_only_at_a_segment_head()
   fn claude_searches_run_unwrapped_because_its_shell_defines_them()
@@ -3959,8 +3952,9 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   fn program(word: &str) -> &str
   fn plain_script(words: &[String]) -> bool
   pub fn has_unread_script(cmd: &str) -> bool
-  fn file_args(words: &[String]) -> impl Iterator<Item = &str>
-  fn without_env(words: &[String]) -> &[String]
+  pub fn file_args(words: &[String]) -> impl Iterator<Item = &str>
+  pub fn without_env(words: &[String]) -> &[String]
+  pub fn normalized(dir: &Path, word: &str) -> PathBuf
   fn resolve(dir: &Path, word: &str) -> PathBuf
   pub fn names_ruled_file<'a>(
   fn comparable(path: &str) -> String
@@ -4320,6 +4314,8 @@ macro_rules! trs_sentinels {
 
 **shell_lex.rs**
   pub fn commands(src: &str) -> Vec<Vec<String>>
+  pub fn commands_without_outputs(src: &str) -> Vec<Vec<String>>
+  fn lex(src: &str, outputs: bool) -> Vec<Vec<String>>
 
   struct Lexer
   struct Current
@@ -4428,21 +4424,26 @@ macro_rules! trs_sentinels {
   pub struct HistoryEntry
 
   impl HistoryEntry
+  pub fn agent_label(&self) -> &str
+  pub fn is_measured(&self) -> bool
   pub fn counts_toward_totals(&self) -> bool
+  fn is_untouched_read(&self) -> bool
   fn history_path() -> Option<PathBuf>
   fn dirs_path() -> Option<PathBuf>
   pub fn trs_dir() -> Option<PathBuf>
   pub fn home_dir() -> Option<PathBuf>
+  pub fn seconds_ago(days: u64) -> u64
   fn append_history_entry(entry: &HistoryEntry)
   fn maybe_rotate_active(path: &Path, now_ts: u64)
   fn peek_first_entry_ts(path: &Path) -> Option<u64>
-  fn month_key_from_ts(ts: u64) -> String
+  pub fn month_key_from_ts(ts: u64) -> String
+  pub fn is_month_key(s: &str) -> bool
   pub fn open_user_only(path: &Path) -> std::io::Result<fs::File>
   pub fn log_execution(cmd: &str, in_bytes: usize, out_bytes: usize, duration_ms: u64)
   pub fn log_run(cmd: &str, in_bytes: usize, out_bytes: usize, duration_ms: u64, ok: bool)
   pub fn log_bypass(cmd: &str, agent: Option<&str>)
   pub fn read_history() -> Vec<HistoryEntry>
-  fn read_jsonl(path: &Path) -> Vec<HistoryEntry>
+  pub fn read_jsonl<T: serde::de::DeserializeOwned>(path: &Path) -> Vec<T>
   fn is_history_archive(path: &Path) -> bool
   pub fn prune_archives(days: u64, dry_run: bool) -> (usize, u64)
   pub fn read_project_history() -> Vec<HistoryEntry>
@@ -5048,8 +5049,10 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub mod search;
   pub mod stats;
   pub mod stats_agents;
+  pub mod stats_category;
   pub mod stats_coverage;
   pub mod stats_efficiency;
+  pub mod stats_reads;
   pub mod stats_render;
   pub mod tail;
   pub mod trim;
@@ -5193,6 +5196,16 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   fn format_bypass_cell_includes_rate_when_nonzero()
   fn format_bypass_cell_zero_total_omits_rate()
 
+**stats_category.rs**
+  type AgentCategory = (String, &'static str)
+  fn category_rows(entries: &[HistoryEntry]) -> Vec<(&'static str, CommandAgg)>
+  fn agent_category_rows(entries: &[HistoryEntry]) -> Vec<(AgentCategory, CommandAgg)>
+  pub fn print_by_category_json(entries: &[HistoryEntry], by_agent: bool)
+  pub fn print_by_category(entries: &[HistoryEntry])
+  pub fn print_by_agent_category(entries: &[HistoryEntry])
+  fn share(count: usize, total: usize) -> f64
+  fn print_footer()
+
 **stats_coverage.rs**
   struct Agg
   impl Agg
@@ -5283,17 +5296,24 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
       );
   }
 
+**stats_reads.rs**
+  pub fn project_dir(project: bool) -> Option<PathBuf>
+  pub fn print_reads(days: Option<u64>, project: bool, limit: Option<usize>, json: bool)
+  fn print_json(days: u64, shell: &Totals, tool: &Totals, rows: &[(String, Count)])
+  pub fn print_section(days: Option<u64>, noted: &[ReadEntry])
+
 **stats_render.rs**
   pub struct CommandAgg
 
   impl CommandAgg
   fn add(&mut self, entry: &HistoryEntry)
-  fn json(&self, key_name: &str, key: &str) -> serde_json::Value
+  pub fn json(&self, key_name: &str, key: &str) -> serde_json::Value
   pub fn saved(&self) -> usize
   pub fn avg_reduction_pct(&self) -> f64
-  pub fn aggregate(
+  pub fn aggregate<K: Ord>(
   pub fn command_rows(entries: &[HistoryEntry], limit: usize) -> Vec<(String, CommandAgg)>
   pub fn print_rows_json(
+  pub fn print_view_json(entries: &[HistoryEntry], view: &str, list: Vec<serde_json::Value>)
   pub fn print_by_command(entries: &[HistoryEntry], limit: usize)
   pub fn print_summary(entries: &[HistoryEntry], top_limit: usize, window_days: Option<u64>)
   fn today_entries(entries: &[HistoryEntry], offset: time::UtcOffset) -> Vec<&HistoryEntry>
@@ -6549,4 +6569,4 @@ pub(crate) enum LogLevel {
   fn test_replace_output_round_trip()
 
 ---
-*trs ingest v0.13.0 | 538ms | 233.6KB*
+*trs ingest v0.13.0 | 88ms | 234.5KB*
