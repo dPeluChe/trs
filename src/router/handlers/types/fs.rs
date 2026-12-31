@@ -60,6 +60,8 @@ pub(crate) struct LsEntry {
     pub(crate) symlink_target: Option<String>,
     /// Whether the symlink is broken (target doesn't exist).
     pub(crate) is_broken_symlink: bool,
+    /// Which of `LsOutput::folders` lists it; none before the first header.
+    pub(crate) folder: Option<usize>,
 }
 
 // ============================================================
@@ -201,6 +203,8 @@ pub(crate) struct LsError {
 pub(crate) struct LsOutput {
     /// List of all entries.
     pub(crate) entries: Vec<LsEntry>,
+    /// The `path:` headers of `ls -R` or of several arguments, in order.
+    pub(crate) folders: Vec<String>,
     /// Directory entries.
     pub(crate) directories: Vec<LsEntry>,
     /// File entries.

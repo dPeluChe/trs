@@ -49,33 +49,33 @@ impl ParseHandler {
             .lines()
             .any(|l| l.trim_end().ends_with(CLASSIFY_MARKERS));
 
+        let long_listing = input.lines().any(|l| Self::is_long_format_line(l.trim()));
+
+        let mut after_blank = true;
         for line in input.lines() {
             let line = line.trim();
 
             // Skip empty lines
             if line.is_empty() {
+                after_blank = true;
                 continue;
             }
+            let starts_block = std::mem::take(&mut after_blank);
 
             // Skip "total N" summary lines from ls -l
             if line.starts_with("total ") {
                 continue;
             }
 
-            // Handle ls -R directory headers: "path/to/dir:" → treat as directory entry
-            if line.ends_with(':') && !line.starts_with('-') && !line.starts_with('d') {
-                if let Some(entry) = current_entry.take() {
-                    ls_output.entries.push(entry);
+            // `path/to/dir:` opens the listing of one folder (`-R`, several arguments).
+            if let Some(path) = line.strip_suffix(':') {
+                if starts_block && !Self::is_long_format_line(line) {
+                    ls_output.entries.extend(current_entry.take());
+                    ls_output.folders.push(path.to_string());
+                    continue;
                 }
-                let dir_name = format!("{}/", line.trim_end_matches(':'));
-                current_entry = Some(LsEntry {
-                    name: dir_name.clone(),
-                    entry_type: LsEntryType::Directory,
-                    is_hidden: dir_name.starts_with('.'),
-                    ..Default::default()
-                });
-                continue;
             }
+            let folder = ls_output.folders.len().checked_sub(1);
 
             // Check for permission denied or other error messages
             // Format: "ls: cannot open directory '/path': Permission denied"
@@ -96,7 +96,10 @@ impl ParseHandler {
                 }
 
                 // Parse the long format line
-                current_entry = Some(Self::parse_long_format_line(line));
+                current_entry = Some(LsEntry {
+                    folder,
+                    ..Self::parse_long_format_line(line)
+                });
             } else {
                 // This is a short format line (just the filename)
                 // Save the previous entry if any
@@ -107,7 +110,10 @@ impl ParseHandler {
                 // Create entry from the filename
                 let name = line.to_string();
                 let is_hidden = name.starts_with('.');
-                let entry_type = if classify_mode {
+                let entry_type = if long_listing {
+                    // The mode says the type, and this row has none.
+                    LsEntryType::Other
+                } else if classify_mode {
                     Self::detect_entry_type_classified(&name)
                 } else {
                     Self::detect_entry_type_from_name(&name)
@@ -117,6 +123,7 @@ impl ParseHandler {
                     name,
                     entry_type,
                     is_hidden,
+                    folder,
                     ..Default::default()
                 });
             }
@@ -252,12 +259,15 @@ impl ParseHandler {
         ];
         let mut name_start_idx = if iso { 7 } else { 8 };
         for i in 5..parts.len().saturating_sub(2) {
-            if months.contains(&parts[i]) {
+            if !iso && months.contains(&parts[i]) {
                 // parts[i] = month, parts[i+1] = day, parts[i+2] = time/year
                 name_start_idx = i + 3;
                 break;
             }
         }
+        // A device prints `major, minor` where a file prints its size.
+        let date_start = name_start_idx - if iso { 2 } else { 3 };
+        let size = parts[4..date_start.max(5)].join(" ");
         let name_part = if name_start_idx < parts.len() {
             parts[name_start_idx..].join(" ")
         } else {
@@ -301,15 +311,16 @@ impl ParseHandler {
             name,
             entry_type,
             is_hidden,
-            size: parts[4].parse().ok(),
-            size_text: parts[4].parse::<u64>().is_err().then(|| parts[4].into()),
+            size: size.parse().ok(),
+            size_text: size.parse::<u64>().is_err().then_some(size),
             permissions: Some(perms.to_string()),
             links: parts.get(1).and_then(|s| s.parse().ok()),
             owner: parts.get(2).map(|s| s.to_string()),
             group: parts.get(3).map(|s| s.to_string()),
-            modified: Some(parts[5..if iso { 7 } else { 8 }].join(" ")),
+            modified: Some(parts[date_start..name_start_idx].join(" ")),
             symlink_target,
             is_broken_symlink,
+            folder: None,
         }
     }
     /// Detect entry type from permission string.
