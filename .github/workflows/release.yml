@@ -95,6 +95,8 @@ jobs:
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.artifact }}
+          # Only the jobs below read it; the binaries stay in the GitHub Release.
+          retention-days: 1
 
       - name: Prepare npm platform package
         shell: bash
@@ -106,6 +108,7 @@ jobs:
         with:
           name: npm-${{ matrix.npm_dir }}
           path: npm/platforms/${{ matrix.npm_dir }}/
+          retention-days: 1
 
   release:
     name: Create GitHub Release
@@ -242,13 +245,24 @@ jobs:
         # implicitly via `npm publish` (npm CLI 11+ detects the runtime).
         # `--provenance` attaches a cryptographic attestation that the
         # tarball was built by this workflow at this commit.
+        # A platform that fails stops the job before the base package, which
+        # would point at a version nobody can install. A re-run skips the ones
+        # already published: npm refuses the same version twice.
         run: |
+          failed=""
           for dir in npm/platforms/*/; do
-            echo "Publishing $(basename $dir)..."
-            cd "$dir"
-            npm publish --access public --provenance || echo "Failed to publish $(basename $dir), continuing..."
-            cd -
+            name="$(node -p "require('./${dir}package.json').name")"
+            if [ "$(npm view "$name@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+              echo "$name@$VERSION is already published"
+              continue
+            fi
+            echo "Publishing $name@$VERSION"
+            (cd "$dir" && npm publish --access public --provenance) || failed="$failed $name"
           done
+          if [ -n "$failed" ]; then
+            echo "::error::npm did not publish:$failed"
+            exit 1
+          fi
 
       - name: Publish base package
         run: |
