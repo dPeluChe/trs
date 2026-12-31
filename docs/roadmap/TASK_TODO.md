@@ -38,10 +38,10 @@ Only open work lives here. What was finished or turned down, with the reason, is
 
 ## Measure first, build only if it pays
 
-- [ ] **`ps` with chosen columns** (`ps -axo pid,etime,command`): printed whole today, because the parser knows only the
-      `ps aux` columns. Few calls, but the largest outputs seen with no cut at all. Keep every column asked for, shorten
-      very long command lines, cap the rows and save the full list. Measure first what reaches the model: the agent cuts
-      output this long by itself.
+- [ ] **`ps` with chosen columns** (`ps -axo pid,etime,command`): only the default layouts of `ps aux` and `ps -ef` are
+      summarized; the rest is printed whole. Few calls, but the largest outputs seen with no cut at all. Keep every
+      column asked for, shorten very long command lines, cap the rows and save the full list. Measure first what reaches
+      the model: the agent cuts output this long by itself.
 - [ ] **Count every command the hook sees**, also the ones it leaves alone (`grep`, `find` and `rg` in Claude Code), as
       daily counts and never the command text. Without it `trs stats --by-category` shows a low `search` for Claude Code.
       Decide after using `--by-category` and `--reads` for some days.
