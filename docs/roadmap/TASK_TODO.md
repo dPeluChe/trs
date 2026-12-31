@@ -34,12 +34,21 @@ Only open work lives here. What was finished or turned down, with the reason, is
 - [ ] A test that every agent of `trs init` has a row in `README.md`, `README.es.md` and `docs/support/agents.md`.
 - [ ] End-to-end tests for the last lines of `trs init`: `--all`, one tool, `--dry-run`, an unknown tool.
 - [ ] Failure cases for `xcodebuild` and Gradle in `tests/quality_harness.rs`.
+- [ ] `ls -l /dev --time-style=long-iso`: a device's `major, minor` still moves the ISO date one column.
 
 ## Measure first, build only if it pays
 
+- [ ] **`ps` with chosen columns** (`ps -axo pid,etime,command`): printed whole today, because the parser knows only the
+      `ps aux` columns. Few calls, but the largest outputs seen with no cut at all. Keep every column asked for, shorten
+      very long command lines, cap the rows and save the full list. Measure first what reaches the model: the agent cuts
+      output this long by itself.
+- [ ] **Count every command the hook sees**, also the ones it leaves alone (`grep`, `find` and `rg` in Claude Code), as
+      daily counts and never the command text. Without it `trs stats --by-category` shows a low `search` for Claude Code.
+      Decide after using `--by-category` and `--reads` for some days.
 - [ ] **Repeated paths**: one heading per file in `trs search` and compiler errors, like `rg --heading`.
 - [ ] **Uniform JSON arrays** as a table with one header in `trs json` and `trs read`. Never in `--json`.
-- [ ] **Dates and numbers without loss**: a date repeated on every line said once. Never round or make it relative.
+- [ ] **Dates and numbers without loss**: a date repeated on every line said once. Done for `ls -l` (#395); logs and
+      `gh` lists are left. Never round or make it relative.
 - [ ] **The output saver in long sessions** (more than 30 turns) and on a weaker model, the two cases not tested
       ([output-cost-findings.md](../development/output-cost-findings.md)).
 
