@@ -1,4 +1,4 @@
-# wt-rel (383 files, 60.2k tokens, rust)
+# wt-rel (383 files, 60.3k tokens, rust)
 
 > Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands
 
@@ -331,6 +331,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - doctor: Show the MCP servers and skills you never use (#386)
 - stats: Group commands by what they are for (#392)
 - stats: Show which files agents read, and run those commands as written (#393)
+- ls: Print what most rows share once, and keep each folder's header (#395)
 
 ### Bug Fixes
 
@@ -357,8 +358,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - rewrite: Leave Claude Code searches and background commands unwrapped (#374)
 - parsers: Keep the line that says why it failed (#378)
 - rewrite: Find a skipped git hook anywhere in the command (#379)
-- init: Install the Claude Code hook where Claude Code reads it (#380)
-... (1013 lines, hidden sections: [0.12.2] - 2026-12-16 · [0.12.1] - 2026-12-08 · [0.12.0] - 2026-12-08 · [0.11.0] - 2026-12-08 · [0.10.6] - 2026-11-30 · [0.10.5] - 2026-11-29 · [0.10.4] - 2026-11-29 · [0.10.3] - 2026-11-07)
+... (1014 lines, hidden sections: [0.12.2] - 2026-12-16 · [0.12.1] - 2026-12-08 · [0.12.0] - 2026-12-08 · [0.11.0] - 2026-12-08 · [0.10.6] - 2026-11-30 · [0.10.5] - 2026-11-29 · [0.10.4] - 2026-11-29 · [0.10.3] - 2026-11-07)
 
 ## CLAUDE.md
 
@@ -1709,14 +1709,14 @@ un sentido y ocultaba parsers reales en el otro.
   archivo en `~/.trs/reads/`, y `trs stats --reads` muestra archivos, visitas y repetidos (#393).
 - Una lectura que trs dejó igual ya no cuenta en el porcentaje de ahorro. Las que versiones viejas sí comprimieron
   se quedan: ese ahorro fue real.
+- `ls -l` en todas sus formas dice una vez lo que comparten las filas (permisos, fecha): de 20% a 45% de recorte en 15
+  carpetas reales. `ls -R` y varias carpetas ya no mezclan sus archivos en una sola lista (#395).
 - Las revisiones del repo pasan de flowkit a repokit (#390).
+- Comparación repetida con la última versión de cada herramienta, y cifras de la web y los docs al día (#394).
 
 ## Decisions
 
-- Filtrar las lecturas: no. Quien lee un archivo quiere ese texto, y lo repetido es cerca de 0.01%.
-- Contar todo lo que ve el hook (también lo que no envuelve, como `grep` en Claude Code): pendiente. Se decide
-  después de usar estas vistas unos días.
-... (649 lines, hidden sections: 2026-12-30: 0.13.0, costo real del contexto y limpieza del roadmap · Context · Completed · Decisions · Archivo del roadmap)
+... (652 lines, hidden sections: 2026-12-30: 0.13.0, costo real del contexto y limpieza del roadmap · Context · Completed · Decisions · Archivo del roadmap)
 
 **README.md**
 # TASK_COMPLETED: changelog de trabajo
@@ -6032,7 +6032,14 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub fn has_file_extension(name: &str) -> bool
 
 **ls_format.rs**
-  fn long_columns(e: &LsEntry) -> String
+  struct Common<'a>
+  fn most_frequent<'a>(values: impl Iterator<Item = &'a str>) -> Option<&'a str>
+  fn group(e: &LsEntry) -> usize
+  fn listed(e: &LsEntry) -> bool
+  fn of(entries: &'a [LsEntry]) -> Self
+  fn legend(&self) -> Option<String>
+  fn columns(&self, e: &LsEntry) -> String
+  fn row(&self, e: &LsEntry) -> String
 
   impl ParseHandler
   pub fn format_ls(ls_output: &LsOutput, format: OutputFormat) -> String
@@ -6571,4 +6578,4 @@ pub(crate) enum LogLevel {
   fn test_replace_output_round_trip()
 
 ---
-*trs ingest v0.14.0 | 187ms | 234.6KB*
+*trs ingest v0.14.0 | 85ms | 234.9KB*
