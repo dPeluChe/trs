@@ -249,7 +249,7 @@ fn get_repo_identity(root: &Path) -> (String, String) {
     }
 
     // Fallback: parent_dir/folder_name
-    let canonical = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    let canonical = resolved(root);
     let repo = canonical
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
@@ -260,6 +260,11 @@ fn get_repo_identity(root: &Path) -> (String, String) {
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_else(|| "local".to_string());
     (owner, repo)
+}
+
+/// `/var/x` and `/private/var/x` are one folder on macOS.
+fn resolved(path: &Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }
 
 /// Save digest to ~/.trs/ingest/<owner>/<repo>.md (single file, overwrites)
@@ -288,7 +293,7 @@ pub(super) fn save_to_store(content: &str, config: &IngestConfig) -> std::io::Re
             let old_path = old_owner.path().join(&filename);
             // Another owner's repo with the same name is not this project moved.
             let same_project = meta::load_meta(&old_path)
-                .is_some_and(|m| m.project_root == config.root.display().to_string());
+                .is_some_and(|m| resolved(Path::new(&m.project_root)) == resolved(&config.root));
             if same_project {
                 eprintln!(
                     "trs ingest: migrating {}/{} -> {}/{}",
