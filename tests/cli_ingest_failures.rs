@@ -239,9 +239,9 @@ fn a_digest_replaces_only_its_own_project() {
             .env("TRS_HOME", home.path())
             .arg("ingest")
             .arg(&root)
-            .status()
+            .output()
             .unwrap();
-        assert!(done.success());
+        assert!(done.status.success());
     };
     let saved = |name: &str| home.path().join("ingest").join(name).exists();
 
