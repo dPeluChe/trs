@@ -486,3 +486,18 @@ fn a_file_whose_name_ends_in_a_colon_is_not_a_folder() {
     assert!(out.contains("odd:  10B"), "{out}");
     assert!(out.contains("[2 files"), "{out}");
 }
+
+#[test]
+fn a_device_keeps_its_numbers_and_its_date() {
+    let out = parse_ls("crw-rw-rw- 1 root wheel 3, 2 Jan 15 10:30 null\n");
+    assert!(
+        out.contains("null  3, 2  crw-rw-rw-  Jan 15 10:30\n"),
+        "{out}"
+    );
+}
+
+#[test]
+fn a_month_in_a_name_is_not_the_date() {
+    let out = parse_ls("-rw-r--r-- 1 u g 12 2026-12-29 10:00 notes Jan 5 x.txt\n");
+    assert!(out.contains("notes Jan 5 x.txt  12B"), "{out}");
+}

@@ -254,12 +254,15 @@ impl ParseHandler {
         ];
         let mut name_start_idx = if iso { 7 } else { 8 };
         for i in 5..parts.len().saturating_sub(2) {
-            if months.contains(&parts[i]) {
+            if !iso && months.contains(&parts[i]) {
                 // parts[i] = month, parts[i+1] = day, parts[i+2] = time/year
                 name_start_idx = i + 3;
                 break;
             }
         }
+        // A device prints `major, minor` where a file prints its size.
+        let date_start = name_start_idx - if iso { 2 } else { 3 };
+        let size = parts[4..date_start.max(5)].join(" ");
         let name_part = if name_start_idx < parts.len() {
             parts[name_start_idx..].join(" ")
         } else {
@@ -303,13 +306,13 @@ impl ParseHandler {
             name,
             entry_type,
             is_hidden,
-            size: parts[4].parse().ok(),
-            size_text: parts[4].parse::<u64>().is_err().then(|| parts[4].into()),
+            size: size.parse().ok(),
+            size_text: size.parse::<u64>().is_err().then_some(size),
             permissions: Some(perms.to_string()),
             links: parts.get(1).and_then(|s| s.parse().ok()),
             owner: parts.get(2).map(|s| s.to_string()),
             group: parts.get(3).map(|s| s.to_string()),
-            modified: Some(parts[5..if iso { 7 } else { 8 }].join(" ")),
+            modified: Some(parts[date_start..name_start_idx].join(" ")),
             symlink_target,
             is_broken_symlink,
             folder: None,
