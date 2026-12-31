@@ -508,9 +508,9 @@ fn a_row_without_a_mode_does_not_pass_for_the_shared_one() {
     let row = |name| format!("-rw-r--r-- 1 u g 10 Jan 15 10:30 {name}\n");
     let same = ["a", "b", "c"].map(row).concat();
     let out = parse_ls(&format!(
-        "{same}-rw------- 1 u g 10 Jan 15 10:30 key\nrest.txt\n-rw-r--r--\n"
+        "{same}-rw------- 1 u g 10 Jan 15 10:30 key\nrest\n-rw-r--r--\n"
     ));
-    assert!(out.contains("rest.txt  ?  ?\n"), "{out}");
+    assert!(out.contains("rest  ?  ?\n"), "{out}");
     assert!(out.contains("-rw-r--r--  ?  ?\n"), "{out}");
     assert!(out.contains("key  10B  -rw-------\n"), "{out}");
 }

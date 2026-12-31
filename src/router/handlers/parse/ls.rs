@@ -49,6 +49,8 @@ impl ParseHandler {
             .lines()
             .any(|l| l.trim_end().ends_with(CLASSIFY_MARKERS));
 
+        let long_listing = input.lines().any(|l| Self::is_long_format_line(l.trim()));
+
         let mut after_blank = true;
         for line in input.lines() {
             let line = line.trim();
@@ -108,7 +110,10 @@ impl ParseHandler {
                 // Create entry from the filename
                 let name = line.to_string();
                 let is_hidden = name.starts_with('.');
-                let entry_type = if classify_mode {
+                let entry_type = if long_listing {
+                    // The mode says the type, and this row has none.
+                    LsEntryType::Other
+                } else if classify_mode {
                     Self::detect_entry_type_classified(&name)
                 } else {
                     Self::detect_entry_type_from_name(&name)
