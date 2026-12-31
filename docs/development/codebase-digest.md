@@ -1,4 +1,4 @@
-# wt-rel (383 files, 60.1k tokens, rust)
+# wt-rel (383 files, 60.2k tokens, rust)
 
 > Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands
 
@@ -248,7 +248,7 @@ src/main.rs (3):
   W dead_code 112:8
 # 55 KB → 5.5 KB (90% reduction)
 
-... (255 lines, hidden sections: Install · macOS / Linux · npm (all platforms) · Windows (PowerShell) · Quick start · 1. Wire hooks into every detected AI agent (the main path) · 2. See your savings · 3. Walk back when you want: symmetric removal)
+... (257 lines, hidden sections: Install · macOS / Linux · npm (all platforms) · Windows (PowerShell) · Quick start · 1. Wire hooks into every detected AI agent (the main path) · 2. See your savings · 3. Walk back when you want: symmetric removal)
 
 **.gitignore**
 # Build artifacts
@@ -552,7 +552,7 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 
 Prefija cualquier comando con `trs` (o deja que `trs init` lo conecte a tu herramienta de IA). El binario ejecuta tu comando, parsea la salida, y emite una versión compacta pensada para humanos y LLMs.
 
-... (240 lines, hidden sections: 1.4 KB → 336 B (76% reducción) · 164 KB → 127 B (99% reducción) · 55 KB → 5.5 KB (90% reducción) · Instalación · macOS / Linux · npm (todas las plataformas) · Windows (PowerShell) · Inicio rápido)
+... (244 lines, hidden sections: 1.4 KB → 336 B (76% reducción) · 164 KB → 127 B (99% reducción) · 55 KB → 5.5 KB (90% reducción) · Instalación · macOS / Linux · npm (todas las plataformas) · Windows (PowerShell) · Inicio rápido)
 
 ## SECURITY.md
 
@@ -1238,7 +1238,9 @@ TRS_BIN="$REPO_ROOT/target/release/trs"
   def ts_python()
   def decide(tool, cmd)
   def run(cmd, env, cwd)
+  def after(cmd, cwd)
   def claw(text)
+  def piped(tool, cmd)
   def corpus()
   def score(raw, out, found, fact)
   def main()
@@ -1827,10 +1829,10 @@ update it as new tools appear.
   shell compression. TOML filter pipeline, SQLite usage tracking,
   dedicated `rtk gain` analytics. Overlaps significantly with trs on
   the core rewrite surface.
-- token-optimizer: Python hook script (`bash_hook.py`) shipped as a
-  Claude Code plugin, not a global package. Hook integration focused on
-  Claude Code.
-- token-saver: early-stage shell wrapper, smaller scope than
+- token-optimizer: Python scripts shipped as a Claude Code plugin, not a
+  global package. It compresses after the command ran, by replacing the
+  output in a `PostToolUse` hook, and it also covers reads and MCP results.
+- token-saver: Python wrapper with a `PreToolUse` hook. Its version 4
 ... (77 lines, hidden sections: Other approaches we track · How trs positions itself · Installing alongside another tool)
 
 **safety.md**
@@ -6569,4 +6571,4 @@ pub(crate) enum LogLevel {
   fn test_replace_output_round_trip()
 
 ---
-*trs ingest v0.13.0 | 88ms | 234.5KB*
+*trs ingest v0.14.0 | 187ms | 234.6KB*
