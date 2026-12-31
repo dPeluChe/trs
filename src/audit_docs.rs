@@ -174,7 +174,10 @@ fn collect_markdown_dir(dir: &Path, out: &mut Vec<DocFile>, root: &Path) {
         let path = entry.path();
         if path.is_dir() {
             collect_markdown_dir(&path, out, root);
-        } else if path.extension().and_then(|e| e.to_str()) == Some("md") {
+        } else if matches!(
+            path.extension().and_then(|e| e.to_str()),
+            Some("md" | "mdc")
+        ) {
             if let Some(doc) = load_doc(&path, root) {
                 out.push(doc);
             }

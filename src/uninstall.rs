@@ -10,8 +10,8 @@ use crate::init::{file_has_any_trs_marker, AiTool};
 use crate::init_templates::{CODEX_AGENTS_SENTINEL_END, CODEX_AGENTS_SENTINEL_START};
 use crate::uninstall_scrub::{
     delete_plugin_file, delete_rules_file, has_output_saver_installed, is_json,
-    is_trs_plugin_dir_file, output_saver_agent_id, remove_between_sentinels, remove_output_saver,
-    run_output_saver_removal, scrub_trs_from_json,
+    is_trs_plugin_dir_file, output_saver_agent_id, remove_between_sentinels,
+    remove_every_output_saver, remove_output_saver, scrub_trs_from_json,
 };
 
 #[derive(Debug, Clone, Copy)]
@@ -67,9 +67,20 @@ fn run_all(opts: UninstallOpts) {
         println!("aborted");
         return;
     }
-    for tool in &AiTool::all_tools() {
+    uninstall_tools(&AiTool::all_tools().iter().collect::<Vec<_>>(), opts);
+}
+
+/// Every tool given, then the output-saver of agents that `trs init` does not
+/// know (Grok Build CLI, Kiro).
+fn uninstall_tools(tools: &[&AiTool], opts: UninstallOpts) {
+    for tool in tools {
         uninstall_one(tool, opts);
     }
+    let done: Vec<&str> = tools
+        .iter()
+        .filter_map(|t| output_saver_agent_id(t))
+        .collect();
+    remove_every_output_saver(&done, opts.dry_run);
     print_dry_run_note(opts);
 }
 
@@ -84,11 +95,7 @@ fn run_output_saver_only(opts: UninstallOpts) {
         println!("aborted");
         return;
     }
-    for tool in &AiTool::all_tools() {
-        if let Some(agent_id) = output_saver_agent_id(tool) {
-            run_output_saver_removal(tool.name(), agent_id, opts.dry_run);
-        }
-    }
+    remove_every_output_saver(&[], opts.dry_run);
     print_dry_run_note(opts);
 }
 
@@ -101,7 +108,10 @@ fn print_dry_run_note(opts: UninstallOpts) {
 fn run_interactive(opts: UninstallOpts) {
     let tools = AiTool::all_tools();
     let installed: Vec<&AiTool> = tools.iter().filter(|t| has_trs_artifacts(t)).collect();
-    if installed.is_empty() {
+    let blocks = crate::output_saver_core::AGENTS
+        .iter()
+        .any(|a| has_output_saver_installed(a.id));
+    if installed.is_empty() && !blocks {
         println!("No trs installation detected. Nothing to remove.");
         return;
     }
@@ -130,10 +140,7 @@ fn run_interactive(opts: UninstallOpts) {
         return;
     }
     if pick == "a" {
-        for t in &installed {
-            uninstall_one(t, opts);
-        }
-        print_dry_run_note(opts);
+        uninstall_tools(&installed, opts);
         return;
     }
 

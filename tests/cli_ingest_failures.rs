@@ -191,3 +191,78 @@ fn reading_a_digest_that_is_not_there_fails() {
         assert!(support::document(&out).to_string().contains(says));
     }
 }
+
+#[test]
+fn a_digest_is_read_only_for_the_project_that_was_named() {
+    let home = tempfile::tempdir().unwrap();
+    for (file, text) in [
+        ("me/trs", "mine\n"),
+        ("them/trs", "theirs\n"),
+        ("me/spark", "spark\n"),
+        ("me/spark-web", "web\n"),
+    ] {
+        support::write_file(home.path(), &format!("ingest/{file}.md"), text);
+    }
+    let read = |name: &str| {
+        let out = Command::cargo_bin("trs")
+            .unwrap()
+            .env("TRS_HOME", home.path())
+            .args(["ingest", "--read", name])
+            .output()
+            .unwrap();
+        let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).to_string();
+        (out.status.code(), text(&out.stdout), text(&out.stderr))
+    };
+
+    assert_eq!(read("me/trs").1, "mine\n");
+    assert_eq!(read("them/trs").1, "theirs\n");
+    assert_eq!(read("spark").1, "spark\n", "an exact name is not ambiguous");
+    assert_eq!(read("k-web").1, "web\n", "part of a saved name still works");
+
+    let (code, out, err) = read("trs-website");
+    assert_eq!((code, out.as_str()), (Some(1), ""), "{err}");
+
+    let (code, _, err) = read("trs");
+    assert_eq!(code, Some(1));
+    assert!(err.contains("--read me/trs") && err.contains("--read them/trs"));
+}
+
+#[test]
+fn a_digest_replaces_only_its_own_project() {
+    let home = tempfile::tempdir().unwrap();
+    let work = tempfile::tempdir().unwrap();
+    let ingest = |project: &str| {
+        let root = work.path().join(project);
+        support::write_file(&root, "main.rs", "fn main() { let kept = 1; }\n");
+        let done = Command::cargo_bin("trs")
+            .unwrap()
+            .env("TRS_HOME", home.path())
+            .arg("ingest")
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert!(done.status.success());
+    };
+    let saved = |name: &str| home.path().join("ingest").join(name).exists();
+
+    ingest("me/app");
+    ingest("them/app");
+    assert!(saved("me/app.md") && saved("me/app.json"));
+    assert!(saved("them/app.md"));
+
+    // The same project under a new owner: the old copy goes, with its sidecar.
+    let root = work.path().join("me/app");
+    let git = |args: &[&str]| {
+        let done = std::process::Command::new("git")
+            .args(args)
+            .current_dir(&root)
+            .status();
+        assert!(done.unwrap().success());
+    };
+    git(&["init", "-q"]);
+    git(&["remote", "add", "origin", "https://github.com/acme/app.git"]);
+    ingest("me/app");
+    assert!(saved("acme/app.md"));
+    assert!(!saved("me/app.md") && !saved("me/app.json"));
+    assert!(saved("them/app.md"));
+}

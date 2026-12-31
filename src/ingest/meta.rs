@@ -57,7 +57,7 @@ pub(crate) fn save_meta(digest_path: &Path, meta: &IngestMeta) -> std::io::Resul
 }
 
 /// Convert `<path>.md` -> `<path>.json`.
-fn meta_path_for(digest_path: &Path) -> PathBuf {
+pub(crate) fn meta_path_for(digest_path: &Path) -> PathBuf {
     digest_path.with_extension("json")
 }
 
