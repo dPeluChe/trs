@@ -97,6 +97,7 @@ trs stats --by-agent               # desglose por agente de IA
 trs stats --by-category            # qué corren los agentes: read, search, git, build...
 trs stats --reads                  # qué archivos abren y cuántas veces
 trs stats -n 30                    # límite de filas personalizado
+trs doctor --context               # servidores MCP y skills que cargas y no usas
 
 # 3. Desinstala cuando quieras: flujo simétrico
 trs uninstall                      # interactivo
@@ -115,12 +116,13 @@ Dieciocho agentes cubiertos de extremo a extremo. Hook programático para Claude
 | OpenCode · Kilo Code | plantilla de plugin | ✓ | ✓ | `opencode` / `kilo` |
 | Pi Coding Agent | hook programático (extensión) | ✓ | — | `pi` |
 | Factory Droid | hook programático | ✓ | ✓ | `droid` |
-| VS Code Copilot | hook programático | ✓ | — | `vscode` |
-| OpenClaw · Hermes | plantilla de plugin | ✓ | — | `openclaw` / `hermes` |
+| VS Code Copilot / Copilot CLI | hook programático | ✓ | ✓ | `vscode` / `copilot-cli` |
+| OpenClaw · Hermes | plantilla de plugin | ✓ | ✓ (solo OpenClaw) | `openclaw` / `hermes` |
 | Codex CLI | hook programático (≥ 0.134), fallback de reglas | ✓ | ✓ | `codex` (fallback `(untagged)`) |
 | Antigravity IDE · Antigravity CLI (`agy`) | archivo de reglas ([notas](docs/development/antigravity-hooks-research.md)) | — | ✓ | `antigravity` (fallback por env) |
 | Devin Desktop (ex-Windsurf) | solo archivo de reglas | — | ✓ | `(untagged)` |
 | Devin CLI | hook programático | ✓ | — | `devin-cli` |
+| Trae · Mistral Vibe | hook programático (sin verificar) | ✓ | — | `trae` / `vibe` |
 | Zed (Agent Panel) | solo archivo de reglas (`AGENTS.md`) | — | — | `(untagged)`; los agentes externos vía ACP muestran su propia etiqueta |
 
 [Matriz completa, detalles y rutas de configuración por agente →](docs/support/agents.md)
@@ -152,7 +154,7 @@ git status | trs parse git-status  # también soporta pipe
 | Go | `go` (test, build, mod) |
 | Tests | `pytest`, `jest`, `vitest` (parseo completo del runner) |
 | Linters | `eslint`, `biome`, `ruff`, `pylint`, `golangci-lint`, `cargo clippy`, `tsc` |
-| Archivos | `ls` (+ `eza`, `lsd`, `exa`), `find` (+ `fd`), `grep` (+ `rg`, `ag`, `ack`), `tree`, `tail`, `cat`, `head`, `sed -n X,Yp` |
+| Archivos | `ls` (+ `eza`, `lsd`, `exa`), `find` (+ `fd`), `grep` (+ `rg`, `ag`, `ack`), `tree`, `tail`; `cat`, `head` y `sed` imprimen exactamente lo que leen |
 | Containers | `docker` (ps, logs, build) |
 | GitHub | `gh` (pr list, pr view, issue list, run list + `gh api`) |
 | Sistema | `ps`, `env`, `wc`, `brew`, `curl`, `wget` |
@@ -199,7 +201,7 @@ trs ingest --list              # digests guardados + HEAD sha + si están stale
 
 ## Output saver
 
-`trs` comprime lo que los agentes **ven** (via `trs rewrite`). `trs output-saver` cierra el otro lado del bucle: instala un bloque de reglas compacto en la configuración global de cada agente para lo que los agentes **emiten**: responder conciso, no inventar paths ni campos de API, comentarios de código cortos. Es pequeño a propósito: [ningún bloque más largo superó a una sola línea](docs/development/output-cost-findings.md) en pruebas pre-registradas.
+`trs` comprime lo que los agentes **ven** (via `trs rewrite`). `trs output-saver` cierra el otro lado del bucle: instala un bloque de reglas compacto en la configuración global de cada agente para lo que los agentes **emiten**: responder conciso, comprobar que un path o función existe antes de nombrarlo, comentarios de código cortos. Es pequeño a propósito: [ningún bloque más largo superó a una sola línea](docs/development/output-cost-findings.md) en pruebas pre-registradas.
 
 ```bash
 trs output-saver               # escaneo de solo lectura
