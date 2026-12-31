@@ -445,3 +445,44 @@ fn a_long_iso_listing_loses_no_entry() {
 fn a_short_listing_says_nothing_about_long_columns() {
     assert!(!parse_ls("src\nCargo.toml\n").contains("omitted"));
 }
+
+#[test]
+fn what_most_rows_share_prints_once() {
+    let out = parse_ls(
+        "drwxr-xr-x 3 u g   96 Jan 15 10:30 sub\n\
+         -rw-r--r-- 1 u g   10 Jan 15 10:30 a.rs\n\
+         -rw-r--r-- 1 u g   10 Jan 15 10:30 b.rs\n\
+         -rw-r--r-- 1 u g   10 Jan 15 10:30 c.rs\n\
+         -rw------- 1 u g   10 Jan 15 10:30 key\n\
+         -rw-r--r-- 1 u g   10 Jan 16 09:00 new.rs\n",
+    );
+    let expected = "unless shown: files -rw-r--r--, Jan 15 10:30\n\
+         sub/  drwxr-xr-x\n\
+         a.rs  10B\nb.rs  10B\nc.rs  10B\n\
+         key  10B  -rw-------\n\
+         new.rs  10B  Jan 16 09:00\n";
+    assert!(out.starts_with(expected), "{out}");
+}
+
+#[test]
+fn each_folder_keeps_its_own_files() {
+    let out = parse_ls(
+        "one:\ntotal 8\n-rw-r--r-- 1 u g 10 Jan 15 10:30 README.md\n\n\
+         docs/empty:\ntotal 0\n\n\
+         docs/two:\ntotal 8\n-rw-r--r-- 1 u g 20 Jan 15 10:31 README.md\n\n\
+         last:\ntotal 0\n",
+    );
+    let expected = "one:\nREADME.md  10B  -rw-r--r--  Jan 15 10:30\n\
+         docs/empty:\n\
+         docs/two:\nREADME.md  20B  -rw-r--r--  Jan 15 10:31\n\
+         last:\n[2 files;";
+    assert!(out.starts_with(expected), "{out}");
+}
+
+#[test]
+fn a_file_whose_name_ends_in_a_colon_is_not_a_folder() {
+    let out =
+        parse_ls("-rw-r--r-- 1 u g 10 Jan 15 10:30 a\n-rw-r--r-- 1 u g 10 Jan 15 10:30 odd:\n");
+    assert!(out.contains("odd:  10B"), "{out}");
+    assert!(out.contains("[2 files"), "{out}");
+}

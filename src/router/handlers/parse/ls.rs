@@ -49,33 +49,31 @@ impl ParseHandler {
             .lines()
             .any(|l| l.trim_end().ends_with(CLASSIFY_MARKERS));
 
+        let mut after_blank = true;
         for line in input.lines() {
             let line = line.trim();
 
             // Skip empty lines
             if line.is_empty() {
+                after_blank = true;
                 continue;
             }
+            let starts_block = std::mem::take(&mut after_blank);
 
             // Skip "total N" summary lines from ls -l
             if line.starts_with("total ") {
                 continue;
             }
 
-            // Handle ls -R directory headers: "path/to/dir:" → treat as directory entry
-            if line.ends_with(':') && !line.starts_with('-') && !line.starts_with('d') {
-                if let Some(entry) = current_entry.take() {
-                    ls_output.entries.push(entry);
+            // `path/to/dir:` opens the listing of one folder (`-R`, several arguments).
+            if let Some(path) = line.strip_suffix(':') {
+                if starts_block && !Self::is_long_format_line(line) {
+                    ls_output.entries.extend(current_entry.take());
+                    ls_output.folders.push(path.to_string());
+                    continue;
                 }
-                let dir_name = format!("{}/", line.trim_end_matches(':'));
-                current_entry = Some(LsEntry {
-                    name: dir_name.clone(),
-                    entry_type: LsEntryType::Directory,
-                    is_hidden: dir_name.starts_with('.'),
-                    ..Default::default()
-                });
-                continue;
             }
+            let folder = ls_output.folders.len().checked_sub(1);
 
             // Check for permission denied or other error messages
             // Format: "ls: cannot open directory '/path': Permission denied"
@@ -96,7 +94,10 @@ impl ParseHandler {
                 }
 
                 // Parse the long format line
-                current_entry = Some(Self::parse_long_format_line(line));
+                current_entry = Some(LsEntry {
+                    folder,
+                    ..Self::parse_long_format_line(line)
+                });
             } else {
                 // This is a short format line (just the filename)
                 // Save the previous entry if any
@@ -117,6 +118,7 @@ impl ParseHandler {
                     name,
                     entry_type,
                     is_hidden,
+                    folder,
                     ..Default::default()
                 });
             }
@@ -310,6 +312,7 @@ impl ParseHandler {
             modified: Some(parts[5..if iso { 7 } else { 8 }].join(" ")),
             symlink_target,
             is_broken_symlink,
+            folder: None,
         }
     }
     /// Detect entry type from permission string.
