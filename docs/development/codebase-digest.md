@@ -1,4 +1,4 @@
-# wt-rel (383 files, 60.3k tokens, rust)
+# trs (384 files, 60.4k tokens, rust)
 
 > Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands
 
@@ -94,7 +94,7 @@ npm/platforms/win32-x64/
 
 scripts/
   context-cost.py  docker-smoke.sh  post-release-clean.sh  
-  sync-codebase-digest.sh  sync-version.sh
+  reread-overlap.py  sync-codebase-digest.sh  sync-version.sh
 
 src/
   agent_home.rs  agent_home_tests.rs  ai_tool.rs  ai_tool_tests.rs  
@@ -248,7 +248,7 @@ src/main.rs (3):
   W dead_code 112:8
 # 55 KB → 5.5 KB (90% reduction)
 
-... (257 lines, hidden sections: Install · macOS / Linux · npm (all platforms) · Windows (PowerShell) · Quick start · 1. Wire hooks into every detected AI agent (the main path) · 2. See your savings · 3. Walk back when you want: symmetric removal)
+... (259 lines, hidden sections: Install · macOS / Linux · npm (all platforms) · Windows (PowerShell) · Quick start · 1. Wire hooks into every detected AI agent (the main path) · 2. See your savings · 3. Walk back when you want: symmetric removal)
 
 **.gitignore**
 # Build artifacts
@@ -324,6 +324,23 @@ All notable changes to trs are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.1] - 2026-12-31
+
+### Bug Fixes
+
+- ps: Print chosen columns whole instead of summarizing them away (#397)
+- ls: Keep the ISO date of a device in place; tests for init, the agent tables, Xcode and Gradle (#399)
+- Uninstall removes every output-saver block; ingest --read never prints another project (#400)
+
+### Documentation
+
+- roadmap: Open tasks after 0.14.0 (#396)
+- Check every page against the binary, and measure what agents read twice (#401)
+
+### CI / Build
+
+- release: Fail when an npm platform package is not published, and keep artifacts one day (#398)
+
 ## [0.14.0] - 2026-12-31
 
 ### Features
@@ -341,24 +358,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Documentation
 
 - research: Correct the repeated-output figure and re-measure context cost (#385)
-- Short roadmap, December archive and docs checked against the code (#389)
-
-## [0.13.0] - 2026-12-30
-
-### Bug Fixes
-
-- stats: Use then_some for the efficiency window (#359)
-- tee: Cut saved output on char boundaries and keep head and tail (#361)
-- tracker: Redact secrets in bypassed commands before logging (#364)
-- classifier: Never summarize a failed git transfer as ok or up to date (#362)
-- rewrite: Block -n only when it is a real git commit option (#363)
-- rewrite: Never edit a heredoc body when adding the agent label (#370)
-- output: Keep permissions, dates, indentation and webpack warnings (#373)
-- classifier: Give scripts, curl, go and sqlite3 their own format flags (#375)
-- rewrite: Leave Claude Code searches and background commands unwrapped (#374)
-- parsers: Keep the line that says why it failed (#378)
-- rewrite: Find a skipped git hook anywhere in the command (#379)
-... (1014 lines, hidden sections: [0.12.2] - 2026-12-16 · [0.12.1] - 2026-12-08 · [0.12.0] - 2026-12-08 · [0.11.0] - 2026-12-08 · [0.10.6] - 2026-11-30 · [0.10.5] - 2026-11-29 · [0.10.4] - 2026-11-29 · [0.10.3] - 2026-11-07)
+... (1031 lines, hidden sections: [0.13.0] - 2026-12-30 · [0.12.2] - 2026-12-16 · [0.12.1] - 2026-12-08 · [0.12.0] - 2026-12-08 · [0.11.0] - 2026-12-08 · [0.10.6] - 2026-11-30 · [0.10.5] - 2026-11-29 · [0.10.4] - 2026-11-29)
 
 ## CLAUDE.md
 
@@ -473,12 +473,12 @@ git config core.hooksPath .githooks
 - Prefer simple code over clever code. Three similar lines > premature abstraction.
 - Don't add doc comments to every function, only where the logic isn't obvious.
 
-... (225 lines, hidden sections: Adding a new parser · Proposing new commands · Project structure · Commit messages · Releasing · Questions?)
+... (224 lines, hidden sections: Adding a new parser · Proposing new commands · Project structure · Commit messages · Releasing · Questions?)
 
 **Cargo.toml**
 [package]
 name = "trs-cli"
-version = "0.14.0"
+version = "0.14.1"
 edition = "2021"
 description = "Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands"
 license = "MIT"
@@ -552,7 +552,7 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 
 Prefija cualquier comando con `trs` (o deja que `trs init` lo conecte a tu herramienta de IA). El binario ejecuta tu comando, parsea la salida, y emite una versión compacta pensada para humanos y LLMs.
 
-... (244 lines, hidden sections: 1.4 KB → 336 B (76% reducción) · 164 KB → 127 B (99% reducción) · 55 KB → 5.5 KB (90% reducción) · Instalación · macOS / Linux · npm (todas las plataformas) · Windows (PowerShell) · Inicio rápido)
+... (259 lines, hidden sections: 1.4 KB → 336 B (76% reducción) · 164 KB → 127 B (99% reducción) · 55 KB → 5.5 KB (90% reducción) · Instalación · macOS / Linux · npm (todas las plataformas) · Windows (PowerShell) · Inicio rápido)
 
 ## SECURITY.md
 
@@ -628,7 +628,7 @@ trs git status
 trs cargo test
 trs pnpm test
 
-... (77 lines, hidden sections: Output saver: keep replies cheap · Code authoring · Keeping this file lean)
+... (49 lines, hidden sections: Output saver: keep replies cheap · Code authoring · Keeping this file lean)
 
 ## .githooks/
 
@@ -766,7 +766,7 @@ agent sees ◀── tee pointer ◀── 3-tier pick ◀── parser ◀┘
 The rules a change to trs is held to. The long form, with the parser
 walkthrough, is [`CONTRIBUTING.md`](../CONTRIBUTING.md); agent-specific
 guidance is in [`AGENTS.md`](../AGENTS.md); the machine-readable gate
-commands are in the `ship config` block of [`CLAUDE.md`](../CLAUDE.md).
+commands are in [`.repokit.yml`](../.repokit.yml).
 How the pieces fit together is in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Gates
@@ -909,8 +909,8 @@ matrix below. Six distinct target paths across three mechanisms:
 
 | Agent | Mechanism | Path |
 |---|---|---|
-| Claude Code | standalone file + `@import` | `~/.claude/trs-output-saver.md` + line in `~/.claude/CLAUDE.md` |
-| Gemini CLI | standalone file + `@import` | `~/.gemini/trs-output-saver.md` + line in `~/.gemini/GEMINI.md` |
+| Claude Code | standalone file + `@import` | `~/.claude/trs.md` + line in `~/.claude/CLAUDE.md` |
+| Gemini CLI | standalone file + `@import` | `~/.gemini/trs.md` + line in `~/.gemini/GEMINI.md` |
 | Grok Build app (ex-Cursor) | local plugin, always-apply rule | `~/.cursor/plugins/local/trs/` |
 | Codex | inline with sentinels | `~/.codex/AGENTS.md` |
 ... (670 lines, hidden sections: Integration types · Wire-format dispatch (hook agents) · Agent attribution (`TRS_AGENT`) · Per-agent reference · Permissions per agent · Test prompts · Debugging a broken integration · 1. Create a logging wrapper)
@@ -964,7 +964,7 @@ current (shipped):
 **context-cost-research.md**
 # Where agent tokens go, and what trs could still cut
 
-First written 2026-12-08, measured again 2026-12-30. Data: one developer's
+First written 2026-12-08, measured again 2026-12-30 and 31. Data: one developer's
 Claude Code transcripts (`~/.claude/projects`, subagents included), mostly
 Opus. Only ratios are published here; run `scripts/context-cost.py` on your own
 transcripts before deciding.
@@ -982,7 +982,7 @@ make up a reply was read.
 Last 30 days, 101,637 requests, prices relative to one uncached input token:
 
 | Part | Price | Share of cost |
-... (125 lines, hidden sections: 2. What the money carries · 3. What to do with it · 4. Considered and not recommended · 5. Habits, outside trs · How the numbers were produced)
+... (148 lines, hidden sections: 2. What the money carries · 3. What to do with it · 4. Considered and not recommended · 5. Habits, outside trs · How the numbers were produced)
 
 **output-cost-findings.md**
 # What actually moves agent cost: findings from the output-saver tests
@@ -1337,14 +1337,14 @@ every interaction.
 - Cross-file duplicate sections (SimHash over 3-word shingles; flags
   blocks with Hamming distance ≤ 6, i.e. ≥ 90% similar).
 - Dead `@imports`, references to files that don't exist.
-- Embedded code / SQL / JSON / YAML / tables that belong in their own
+- Long code, SQL, JSON or YAML fences and tables that belong in their own
   files rather than inline in rules.
 - Code fences whose declared symbols already exist in the project's
   source tree (so you can replace the snippet with a `src/…:NN` link)
   or don't exist yet (so you can extract them into new files).
 
 ## Quick reference
-... (137 lines, hidden sections: What it scans · Duplicate detection (SimHash) · Dead `@imports` · Update stamps · Embedded bloat · Language support for symbol extraction · Integration with `trs doctor` · Philosophy)
+... (139 lines, hidden sections: What it scans · Duplicate detection (SimHash) · Dead `@imports` · Update stamps · Embedded bloat · Language support for symbol extraction · Integration with `trs doctor` · Philosophy)
 
 **configuration.md**
 # Configuration
@@ -1355,26 +1355,26 @@ when you need to tighten or loosen specific limits.
 
 ## Files
 
-Two lookup paths, merged (project overrides home):
+trs reads the first of these that exists and parses. The project file replaces
+the home file, they are not merged:
 
-1. `~/.trs/config.toml`: per-user defaults, applied globally.
-2. `.trs/config.toml`: project override, committed to the repo.
+1. `.trs/config.toml`: project config, committed to the repo.
+2. `~/.trs/config.toml`: per-user config, applied everywhere else.
 
-Later keys win. Unrecognized keys are ignored with a warning on
-`trs doctor`.
+A key you leave out keeps its default. A key trs does not know is ignored
+without a warning.
 
 ### Data directory
 
 History, saved raw outputs (`tee/`), ingest digests and the per-user
-`config.toml` live in `~/.trs`. Set `TRS_HOME` to use another directory.
-... (166 lines, hidden sections: Tunable limits · Real exit status for piped checks · Hook-time wrappers · Bypassing trs for a single command · Inspecting the active config · When to skip the config file · See also)
+... (151 lines, hidden sections: Tunable limits · Real exit status for piped checks · Hook-time wrappers · Bypassing trs for a single command · See also)
 
 **diff.md**
 # `trs diff`: audit what compression drops
 
 `trs diff <cmd>` runs a command twice (raw and through trs) and shows
 both sides: the byte/token savings, the compact output the agent would
-see, and every line that was dropped or collapsed. It exists so you
+see, and the lines that were dropped or collapsed. It exists so you
 never have to *trust* the compression: you can check any command in
 two seconds.
 
@@ -1390,7 +1390,7 @@ trs diff: git status
 ──────────────────────────────────────────────────
 raw:          449 B  ~112 tok
 compact:      135 B  ~34 tok   (70% smaller, 78 tok saved)
-... (57 lines, hidden sections: When to use it · Escape hatches)
+... (58 lines, hidden sections: When to use it · Escape hatches)
 
 **doctor.md**
 # `trs doctor`: installation health check
@@ -1413,14 +1413,14 @@ trs doctor --context --days 30  # look further back (default 14)
 | Check | What it verifies |
 |---|---|
 | `trs binary` | Reports version + binary path (never fails, always informational). |
-... (161 lines, hidden sections: Reading the report · What Claude Code carries: `--context` · JSON mode · Typical fixes · See also)
+... (164 lines, hidden sections: Reading the report · What Claude Code carries: `--context` · JSON mode · Typical fixes · See also)
 
 **formats.md**
 # Output formats
 
 Every trs command supports six output formats. Pick the one that
 matches the consumer: humans / agents read compact, scripts read
-json/csv/tsv, pipelines sometimes want raw passthrough.
+json/csv/tsv. For the untouched output of a command use `trs raw <cmd>`.
 
 | Flag | Name | Who it's for |
 |---|---|---|
@@ -1428,15 +1428,15 @@ json/csv/tsv, pipelines sometimes want raw passthrough.
 | `--json` | JSON | scripts, dashboards, anything structured |
 | `--csv` | CSV | spreadsheets, basic data import |
 | `--tsv` | TSV | tab-friendly tooling (`cut -f`, spreadsheets) |
-| `--agent` | agent-optimized markdown | LLMs specifically, same compact form with marker syntax for section parsing |
-| `--raw` | raw passthrough | unchanged, no compression, still tracked in stats |
+| `--agent` | agent | LLMs; the same as compact for most commands |
+| `--raw` | plain | the parsed result without headings, one item per line. Not the command's own output |
 
 Before the command a flag is always trs's: `trs --json git status`.
 After the command it is trs's only when trs has a formatter for that
 command and the command does not take the flag itself, so
 `trs git status --json` and `trs --json git status` are equivalent.
 Otherwise the flag belongs to the command and is passed on untouched:
-... (191 lines, hidden sections: Structured output is never rewritten · One document under `--json` · Examples · When to use what · Built-in tools vs wrapped commands · See also)
+... (180 lines, hidden sections: Structured output is never rewritten · One document under `--json` · Examples · When to use what · Built-in tools vs wrapped commands · See also)
 
 **ingest.md**
 # `trs ingest`: project digest for AI agents
@@ -1459,7 +1459,7 @@ trs ingest --print              # emit content to stdout instead of path
 trs ingest --agent              # agent format ⇒ implicit --print (content to stdout)
 trs ingest --warn-at 40k        # stderr warning if digest exceeds N tokens
 trs ingest --list               # list saved digests + HEAD sha + stale markers
-... (227 lines, hidden sections: What the digest contains · <project name> · Structure · Dependencies · Architecture (module roles) · Files (highlights) · Files (signatures) · Budget-aware truncation)
+... (238 lines, hidden sections: What the digest contains · <project name> · Structure · Dependencies · Architecture (module roles) · Files (highlights) · Files (signatures) · Budget-aware truncation)
 
 **init.md**
 # `trs init`: install hooks for AI agents
@@ -1482,7 +1482,7 @@ trs init <agent> --replace           # migrate cleanly from another compressor
 
 | Agent | Type | Target |
 |---|---|---|
-... (280 lines, hidden sections: Preview with `--dry-run` · Collision handling · Refreshing hooks · `--global` vs project-local · Bypassing the hook for one command · Agent attribution (`TRS_AGENT`) · Repeated output (Claude Code) · Uninstalling)
+... (283 lines, hidden sections: Preview with `--dry-run` · Collision handling · Refreshing hooks · `--global` vs project-local · Bypassing the hook for one command · Agent attribution (`TRS_AGENT`) · Repeated output (Claude Code) · Uninstalling)
 
 **output-saver.md**
 # `trs output-saver`: reduce tokens on the agent's replies
@@ -1505,12 +1505,12 @@ trs output-saver <agent> --install  # scope to one
 trs output-saver --verify        # per-agent: block matches current canonical?
 trs output-saver --refresh       # re-write the block where it's already present
 trs output-saver --remove        # clean uninstall
-... (300 lines, hidden sections: What the block says · Why it is this short · Coverage matrix · How the install is idempotent · Output saver: keep replies cheap · Check-first semantics · `--refresh`: pick up template changes without adding new installs · `--remove` behavior)
+... (299 lines, hidden sections: What the block says · Why it is this short · Coverage matrix · How the install is idempotent · Output saver: keep replies cheap · Check-first semantics · `--refresh`: pick up template changes without adding new installs · `--remove` behavior)
 
 **stats.md**
 # `trs stats`: token savings dashboard
 
-Every trs invocation logs an entry to `~/.trs/history.jsonl`:
+Every command trs runs for you logs an entry to `~/.trs/history.jsonl`:
 timestamp, command, input bytes, output bytes, duration. `trs stats`
 reads that log and produces a dashboard of cumulative savings.
 
@@ -1551,7 +1551,7 @@ trs uninstall --dry-run              # preview without writing
 
 | Surface | Action |
 |---|---|
-... (111 lines, hidden sections: Interactive mode · `--dry-run` · Preserving user-added hooks · Sentinel-based detection · What `trs uninstall` does NOT do · See also)
+... (115 lines, hidden sections: Interactive mode · `--dry-run` · Preserving user-added hooks · Sentinel-based detection · What `trs uninstall` does NOT do · See also)
 
 **upgrade.md**
 # `trs upgrade`: re-run the install pipeline for the latest release
@@ -1574,7 +1574,7 @@ trs upgrade --binary-only  # upgrade only the binary, skip config refresh
 By default `trs upgrade` runs three steps in order:
 
 1. Binary: the shell install command for your detected channel
-... (162 lines, hidden sections: Detection logic · Why detection is path-based · Confirmation prompt · New version notice · Roadmap · What happens after a successful upgrade · Interaction with hooks · See also)
+... (163 lines, hidden sections: Detection logic · Why detection is path-based · Confirmation prompt · New version notice · Roadmap · What happens after a successful upgrade · Interaction with hooks · See also)
 
 ## docs/roadmap/
 
@@ -1599,7 +1599,7 @@ Only open work lives here. What was finished or turned down, with the reason, is
 - [ ] Agree on what 1.0 promises to keep: subcommands, `--json` shapes, the config file, the history format.
 
 ## Waiting for something we do not have
-... (56 lines, hidden sections: Small, any time · Measure first, build only if it pays · After 1.0, with a real case behind it)
+... (57 lines, hidden sections: Measure first, build only if it pays · After 1.0, with a real case behind it)
 
 ## docs/roadmap/completed/
 
@@ -1700,23 +1700,23 @@ un sentido y ocultaba parsers reales en el otro.
 
 ---
 
-# 2026-12-30: 0.14.0, qué leen los agentes y categorías de comandos
+# 2026-12-31: 0.14.1, relecturas medidas y docs contra el binario
 
 ## Completed
 
-- `trs stats --by-category`, también con `--by-agent`: read, search, git, build, script, write, network, system (#392).
-- Las lecturas (`cat`, `sed`, `awk`, `head`...) corren tal como se escribieron en Claude Code. El hook solo anota el
-  archivo en `~/.trs/reads/`, y `trs stats --reads` muestra archivos, visitas y repetidos (#393).
-- Una lectura que trs dejó igual ya no cuenta en el porcentaje de ahorro. Las que versiones viejas sí comprimieron
-  se quedan: ese ahorro fue real.
-- `ls -l` en todas sus formas dice una vez lo que comparten las filas (permisos, fecha): de 20% a 45% de recorte en 15
-  carpetas reales. `ls -R` y varias carpetas ya no mezclan sus archivos en una sola lista (#395).
-- Las revisiones del repo pasan de flowkit a repokit (#390).
-- Comparación repetida con la última versión de cada herramienta, y cifras de la web y los docs al día (#394).
-
-## Decisions
-
-... (652 lines, hidden sections: 2026-12-30: 0.13.0, costo real del contexto y limpieza del roadmap · Context · Completed · Decisions · Archivo del roadmap)
+- `ps` con columnas elegidas sale completo; antes podía perder columnas que se pidieron (#397).
+- `ls -l /dev --time-style=long-iso` ya no corre la fecha una columna.
+- La publicación falla si npm no recibe el paquete de una plataforma; antes lo anotaba y terminaba en verde.
+- Pruebas nuevas: cada agente de `trs init` tiene fila en los README y en `agents.md`, lo que dice `trs init` al final, y
+  fallos reales de `xcodebuild` y Gradle en `tests/quality_harness.rs`.
+- `trs ingest --read <nombre>` ya no devuelve el digest de otro proyecto: `--read trs-web` imprimía el de `trs`.
+  `--read dueño/repo` distingue dos proyectos con el mismo nombre. Guardar un digest ya no borra el de otro dueño (#400).
+- `trs uninstall --all` y `--output-saver` quitan el output-saver de los 14 agentes; antes dejaban 9 (#400).
+- `trs audit-docs` lee las reglas `.mdc` de Cursor (#400).
+- Docs, README y web revisados contra el binario, con decenas de correcciones. Las que más importan: fijar versión con
+  `curl ... | TRS_VERSION=vX sh` (como estaba escrito no la fijaba), qué hace `--raw`, qué claves de configuración
+  existen, qué subcomandos tienen parser, y una configuración de Ollama en `ingest.md` que nunca existió.
+... (678 lines, hidden sections: Decisions · 2026-12-30: 0.14.0, qué leen los agentes y categorías de comandos · Completed · Decisions · 2026-12-30: 0.13.0, costo real del contexto y limpieza del roadmap · Context · Completed · Decisions)
 
 **README.md**
 # TASK_COMPLETED: changelog de trabajo
@@ -1756,8 +1756,8 @@ install scope.
 | Claude Code | programmatic hook | ✓ | ✓ (`@import`) | `claude` | global + project |
 | Gemini CLI | programmatic hook | ✓ | ✓ (`@import`) | `gemini` | global + project |
 | Grok Build app (formerly Cursor) | programmatic hook | ✓ | ✓ (local plugin) | `cursor` | global + project |
-| OpenCode | plugin template | ✓ | ✓ (inline block) | `opencode` | global |
-| Kilo Code | plugin template | ✓ | ✓ (inline block) | `kilo` | global |
+| OpenCode | plugin template | ✓ | ✓ (inline block) | `opencode` | global + project |
+| Kilo Code | plugin template | ✓ | ✓ (inline block) | `kilo` | global + project |
 | Pi Coding Agent | programmatic hook (extension) | ✓ | — | `pi` | global + project |
 | Factory Droid | programmatic hook | ✓ | ✓ (inline block) | `droid` | global + project |
 | Antigravity IDE | rules file only (see [research notes](../development/antigravity-hooks-research.md)) | — | ✓ (`@import`) | `antigravity` (env fallback) | global |
@@ -1787,7 +1787,7 @@ Every command supported by trs falls into one of four levels.
    are content. A 300+ char line with
    almost no spaces (minified code, base64, a data URI) keeps its head
    and tail around `…[minified, 4184 chars]…`, and the full output is
-... (340 lines, hidden sections: Commands with dedicated parsers · Built-in trs tools (not wrappers) · Dispatch mechanisms · Generic compression (the fallback))
+... (344 lines, hidden sections: Commands with dedicated parsers · Built-in trs tools (not wrappers) · Dispatch mechanisms · Generic compression (the fallback))
 
 **install.md**
 # Installing trs
@@ -1807,10 +1807,10 @@ existing toolchain.
 
 The `curl|sh` and `irm|iex` scripts are the recommended default: they
 detect arch, download the right prebuilt binary, place it in
-`~/.local/bin/` (or `$USERPROFILE\.local\bin\` on Windows), and add
-that dir to PATH automatically if it isn't already.
-
-... (144 lines, hidden sections: Platform support · Prebuilt binaries: manual install · Pinning a specific version · Custom install directory · Upgrading · Shadowed installs (multi-channel) · Uninstall · Troubleshooting)
+`~/.local/bin/` (or `$USERPROFILE\.local\bin\` on Windows). If that dir is
+not in PATH, the Windows script adds it and the macOS/Linux script prints the
+line to add.
+... (145 lines, hidden sections: Platform support · Prebuilt binaries: manual install · Pinning a specific version · Custom install directory · Upgrading · Shadowed installs (multi-channel) · Uninstall · Troubleshooting)
 
 **other-token-savers.md**
 # Other token-saving tools
@@ -1845,9 +1845,9 @@ that from happening.
 
 ## Command hygiene
 
-- `--no-verify` blocked on `git commit` / `git push`. Pre-commit
+- The agent hook blocks `--no-verify` on `git commit` / `git push`. Pre-commit
   and pre-push hooks are there for a reason, agents that default to
-  bypassing them can ship broken code. trs refuses the bypass anywhere
+  bypassing them can ship broken code. The hook refuses the bypass anywhere
   in the command (after a newline or `;`, in `$(...)`, before a pipe,
   with `git -C dir`, and for `git commit -n`); users
   who explicitly want it can still invoke git directly (`TRS_SKIP=1`).
@@ -1966,6 +1966,15 @@ fail()
 DRY=--dry-run
 BENCH_DIR="${TRS_BENCH_DIR:-$HOME/.cache/trs-bench}"
 
+**reread-overlap.py**
+  def text_of(content)
+  def kind(name, command)
+  def runs(text)
+  def results(path)
+  def main(days)
+  def self_test()
+  def call(cid, name, inp, lines)
+
 **sync-codebase-digest.sh**
 #!/usr/bin/env bash
 
@@ -2031,6 +2040,7 @@ if [ -n "$1" ]; then
   fn all_names_is_the_cli_name_list()
   fn devin_cli_is_a_hook_not_rules_only()
   fn output_saver_agents_match_registry()
+  fn every_agent_has_a_row_in_the_docs()
 
 **anchor_guard.rs**
   pub fn looks_like_hash(h: &str) -> bool
@@ -4469,6 +4479,7 @@ macro_rules! trs_sentinels {
   pub struct UninstallOpts
   pub fn run_uninstall(tool: Option<&str>, opts: UninstallOpts)
   fn run_all(opts: UninstallOpts)
+  fn uninstall_tools(tools: &[&AiTool], opts: UninstallOpts)
   fn run_output_saver_only(opts: UninstallOpts)
   fn print_dry_run_note(opts: UninstallOpts)
   fn run_interactive(opts: UninstallOpts)
@@ -4483,7 +4494,7 @@ macro_rules! trs_sentinels {
   pub fn delete_rules_file(path: &Path, dry_run: bool) -> Result<Option<String>>
   pub fn remove_output_saver(agent_id: &str, dry_run: bool) -> Result<String>
   pub fn has_output_saver_installed(agent_id: &str) -> bool
-  pub fn run_output_saver_removal(tool_name: &str, agent_id: &str, dry_run: bool)
+  pub fn remove_every_output_saver(skip: &[&str], dry_run: bool)
   pub fn output_saver_agent_id(tool: &AiTool) -> Option<&'static str>
   pub fn is_trs_plugin_dir_file(path: &Path) -> bool
   pub fn is_json(path: &Path) -> bool
@@ -4690,7 +4701,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
       std::fs::write(meta_path, json)
   }
 
-  fn meta_path_for(digest_path: &Path) -> PathBuf {
+  pub(crate) fn meta_path_for(digest_path: &Path) -> PathBuf {
       digest_path.with_extension("json")
   }
 
@@ -4808,9 +4819,10 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   struct ListEntry
   pub fn list_ingests()
   pub fn read_digest(name: Option<&str>, project_path: &Path) -> Result<()>
+  fn saved_digests(base: &Path) -> Vec<(String, String, PathBuf)>
   fn ingest_store_dir() -> Option<PathBuf>
   fn get_repo_identity(root: &Path) -> (String, String)
-  fn get_repo_name(root: &Path) -> String
+  fn resolved(path: &Path) -> PathBuf
   pub(super) fn save_to_store(content: &str, config: &IngestConfig) -> std::io::Result<String>
   pub(super) fn digest_path_for(root: &Path) -> Option<PathBuf>
   pub(super) fn stored_head_for(root: &Path) -> Option<String>
@@ -6240,6 +6252,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   impl ParseHandler
   pub fn handle_ps(
   fn parse_ps(input: &str) -> Option<Vec<Proc>>
+  fn is_default_layout(cols: &[&str]) -> bool
   fn split_at_field(row: &str, n: usize) -> (Vec<&str>, &str)
   fn find_col(cols: &[&str], names: &[&str]) -> Option<usize>
   fn shorten_command(cmd: &str) -> String
@@ -6250,6 +6263,8 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   fn compact_is_shorter_than_raw()
   fn passthrough_on_unknown_header()
   fn shorten_command_strips_huge_rustc_args()
+  fn chosen_columns_are_not_summarized()
+  fn ps_ef_does_not_report_columns_it_lacks()
 
 **pytest_coverage.rs**
 pub(super) fn report(input: &str) -> String {
@@ -6578,4 +6593,4 @@ pub(crate) enum LogLevel {
   fn test_replace_output_round_trip()
 
 ---
-*trs ingest v0.14.0 | 85ms | 234.9KB*
+*trs ingest v0.14.1 | 519ms | 235.5KB*
