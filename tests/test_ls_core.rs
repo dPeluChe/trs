@@ -501,3 +501,16 @@ fn a_month_in_a_name_is_not_the_date() {
     let out = parse_ls("-rw-r--r-- 1 u g 12 2026-12-29 10:00 notes Jan 5 x.txt\n");
     assert!(out.contains("notes Jan 5 x.txt  12B"), "{out}");
 }
+
+/// A newline in a file name leaves a piece of it alone on a line.
+#[test]
+fn a_row_without_a_mode_does_not_pass_for_the_shared_one() {
+    let row = |name| format!("-rw-r--r-- 1 u g 10 Jan 15 10:30 {name}\n");
+    let same = ["a", "b", "c"].map(row).concat();
+    let out = parse_ls(&format!(
+        "{same}-rw------- 1 u g 10 Jan 15 10:30 key\nrest.txt\n-rw-r--r--\n"
+    ));
+    assert!(out.contains("rest.txt  ?  ?\n"), "{out}");
+    assert!(out.contains("-rw-r--r--  ?  ?\n"), "{out}");
+    assert!(out.contains("key  10B  -rw-------\n"), "{out}");
+}

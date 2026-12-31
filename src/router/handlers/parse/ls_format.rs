@@ -63,15 +63,15 @@ impl<'a> Common<'a> {
     }
 
     fn columns(&self, e: &LsEntry) -> String {
-        let mode = e.permissions.as_deref();
-        let own = [
-            mode.filter(|_| mode != self.modes[group(e)]),
-            e.modified.as_deref().filter(|m| Some(*m) != self.modified),
-        ];
-        own.into_iter()
-            .flatten()
-            .map(|v| format!("  {v}"))
-            .collect()
+        // A row `ls` printed without the field must not pass for a shared one.
+        let own = |value: &Option<String>, shared: Option<&str>| match value.as_deref() {
+            None => shared.map(|_| "  ?".to_string()),
+            value if value == shared => None,
+            value => value.map(|v| format!("  {v}")),
+        };
+        let mode = own(&e.permissions, self.modes[group(e)]);
+        let modified = own(&e.modified, self.modified);
+        [mode, modified].into_iter().flatten().collect()
     }
 
     fn row(&self, e: &LsEntry) -> String {
