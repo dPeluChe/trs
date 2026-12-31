@@ -52,9 +52,9 @@ trs audit-docs                # lint CLAUDE.md / AGENTS.md for bloat
 trs wraps your existing commands, parses their output, and returns a compact structured version. No changes to your workflow, just prefix with `trs`.
 
 ```
-$ git status                    # 2.1 KB raw output
-$ trs git status                # 58 bytes (97% reduction)
-main | clean | 0 staged
+$ trs git status
+main
+clean
 ```
 
 ## Output formats
@@ -62,9 +62,9 @@ main | clean | 0 staged
 ```bash
 trs git status --json       # structured JSON
 trs git status --compact    # human-readable (default)
-trs git status --agent      # AI-optimized markdown
+trs git status --agent      # same as compact for most commands
 trs git status --csv        # tabular
-trs git status --raw        # passthrough (tracked)
+trs git status --raw        # plain list; untouched output: trs raw git status
 ```
 
 ## Supported platforms

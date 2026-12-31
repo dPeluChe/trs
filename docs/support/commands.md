@@ -32,7 +32,7 @@ Every command supported by trs falls into one of four levels.
 |---|---|
 | `git` | `status`, `diff`, `log`, `branch`, `push`, `pull`, `fetch`, `show`, `stash show -p`, `stash pop`, `stash apply`, `grep` |
 
-Notes: `--no-verify` is blocked on `git commit` / `git push` to
+Notes: the agent hook blocks `--no-verify` on `git commit` / `git push` to
 protect pre-commit hooks from AI agents that default to bypassing
 them. `git status --porcelain` passes through untouched.
 `git show` and `git stash show -p` are routed to the diff parser
@@ -44,7 +44,7 @@ Compressing, Total), ~85% reduction vs ~35% without this filter.
 
 | Command | Subcommands parsed |
 |---|---|
-| `cargo` | `build`, `check`, `clippy`, `test`, `fmt`, `install`, `add` |
+| `cargo` | `build`, `check`, `clippy`, `test`, `fmt`, `install`, `tree` |
 
 Notes: env-var prefix preserved, `RUSTFLAGS=xyz cargo build` is
 rewritten to `RUSTFLAGS=xyz trs cargo build` so the flag still reaches
@@ -54,8 +54,8 @@ cargo.
 
 | Command | Subcommands parsed |
 |---|---|
-| `npm` | `install` (+`i`, `ci`), `test`, `ls` / `list`, `audit`, `outdated`, `run` |
-| `pnpm` | `install` (+`i`), `test`, `ls`, `audit`, `outdated`, `why`, `add`, `update`, `up`, `run`, `dlx`, `exec` |
+| `npm` | `install` (+`i`, `ci`), `test`, `ls` / `list`, `run` |
+| `pnpm` | `install` (+`i`), `test`, `ls` / `list`, `add`, `update`, `up`, `run`, `dlx`, `exec` |
 | `yarn` | `install`, `test` |
 | `bun` | `install`, `test`, `run` |
 | `npx` / `bunx` / `pnpm dlx` | routed to whichever inner command is invoked |
@@ -66,7 +66,7 @@ cargo.
 
 | Command | Subcommands parsed |
 |---|---|
-| `go` | `test`, `build`, `mod` |
+| `go` | `test`, `build` |
 
 ### Build: native (C, C++, Swift, Java)
 
@@ -89,7 +89,7 @@ cargo.
 
 | Command | Subcommands parsed |
 |---|---|
-| `pip` / `pip3` | `install`, `list`, `freeze`, `show` |
+| `pip` / `pip3` | `install`, `list`, `freeze` |
 | `uv` | `pip`, `sync`, `add`, `remove`, `run`, `tree` |
 | `poetry` | `install`, `add`, `update`, `remove`, `lock`; `poetry run <tool>` routes to the inner tool's parser |
 | `python3 -m <module>` | routed: `pytest` → test, `mypy` / `ruff` / `pylint` / `flake8` → lint, `unittest` → test |
@@ -218,7 +218,7 @@ traffic but `trs init` does not name them.
 | `env` / `printenv` | sorted, secrets masked |
 | `wc` | line/word/byte totals |
 | `ping` | per-packet lines collapsed into one summary |
-| `brew` | `list`, `outdated`, `services` |
+| `brew` | `install`, `upgrade`, `reinstall`, `uninstall` |
 | `curl` | headers + body compression; `curl -I` parses headers only |
 | `wget` | progress output stripped |
 
@@ -235,7 +235,7 @@ ship inside the single-binary install.
 | `trs replace` | ripgrep-powered replace with `--dry-run` |
 | `trs err` | error filter, only errors/warnings from a wrapped command |
 | `trs tail` | log tail with `--errors` filter |
-| `trs clean` | `--no-ansi`, `--collapse-blanks`, `--dedup-lines` |
+| `trs clean` | `--no-ansi`, `--collapse-blanks`, `--collapse-repeats`, `--trim` |
 | `trs html2md` | HTML → Markdown |
 | `trs find` | gitignore-aware walker |
 | `trs is-clean` | repo clean check (exit 0 if clean, 1 otherwise) |
@@ -297,9 +297,11 @@ cargo build 2>&1 | trs parse cargo-build
 Leading `VAR=value` assignments are preserved on the rewrite:
 
 ```bash
-RUSTFLAGS='-C target-cpu=native' cargo build
-→ RUSTFLAGS='-C target-cpu=native' trs cargo build
+RUSTFLAGS=xyz cargo build
+→ RUSTFLAGS=xyz trs cargo build
 ```
+
+A quoted value (`RUSTFLAGS='-C target-cpu=native'`) runs as written, without trs.
 
 ### Bypass: `TRS_SKIP=1`
 
@@ -307,14 +309,15 @@ To run a single command without any trs wrapping (for debugging or
 when you specifically need raw output):
 
 ```bash
-TRS_SKIP=1 git status             # runs raw git, no parser, no tracking
+TRS_SKIP=1 git status             # runs raw git, no parser; the hook only counts the bypass
 ```
 
 ### Redirections
 
-`2>&1` and other stdout/stderr redirections are stripped at the
-rewrite layer and reapplied to the wrapped command, so trs sees the
-same combined stream the shell would have produced.
+`2>&1` and `2>/dev/null` stay on the wrapped command, so trs sees the same
+stream the shell would have produced. A command that sends its output to a file
+(`> out.log`, `2> err.log`, `&>`) runs as written, and the file gets the raw
+output.
 
 ## Generic compression (the fallback)
 

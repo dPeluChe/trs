@@ -6,13 +6,14 @@ when you need to tighten or loosen specific limits.
 
 ## Files
 
-Two lookup paths, merged (project overrides home):
+trs reads the first of these that exists and parses. The project file replaces
+the home file, they are not merged:
 
-1. **`~/.trs/config.toml`**: per-user defaults, applied globally.
-2. **`.trs/config.toml`**: project override, committed to the repo.
+1. **`.trs/config.toml`**: project config, committed to the repo.
+2. **`~/.trs/config.toml`**: per-user config, applied everywhere else.
 
-Later keys win. Unrecognized keys are ignored with a warning on
-`trs doctor`.
+A key you leave out keeps its default. A key trs does not know is ignored
+without a warning.
 
 ### Data directory
 
@@ -32,26 +33,28 @@ most once a day (see [upgrade](upgrade.md#new-version-notice)). Set
 
 ```toml
 [limits]
-grep_max_results = 200           # max rows surfaced by trs grep / search
-status_max_files = 15            # cap on files shown in trs git status
+grep_max_results = 200           # max files shown by trs grep
+grep_max_per_file = 25           # max matches shown per file
+status_max_files = 15            # staged and unstaged files in trs git status
+status_max_untracked = 10        # untracked files in trs git status
 passthrough_max_chars = 2000     # truncation ceiling on raw-fallback output
-json_max_depth = 10              # max nesting for trs json tree walks
+min_compression_pct = 10         # a cut smaller than this prints the original
+min_input_chars = 0              # outputs shorter than this are not parsed
+tee_max_bytes = 1048576          # size limit of one saved raw output
+tee_max_files = 20               # how many saved raw outputs to keep
 ```
 
-### `grep_max_results`
+### `grep_max_results` and `grep_max_per_file`
 
-`trs search` / `trs grep` cap the number of matching lines at this
-value. Default 200, usually enough to eyeball the hit density
-without flooding the agent's context. Bump when searching for rare
-keywords in large monorepos; lower when the agent is getting
-overwhelmed.
+How many files `trs grep` shows, and how many matches in each. Raise them when
+searching for rare keywords in large monorepos; lower them when the agent is
+getting overwhelmed. `trs search` does not read them: use its `--limit`.
 
-### `status_max_files`
+### `status_max_files` and `status_max_untracked`
 
-`trs git status` caps file listings per section (staged, unstaged,
-untracked) at this number. Default 15, keeps the output bounded
-even when you're in the middle of a big refactor. Lower values force
-agents to work in smaller committed chunks.
+`trs git status` caps the staged and unstaged lists at the first and the
+untracked list at the second, so the output stays bounded in the middle of a
+big refactor. The counts are always complete.
 
 ### `passthrough_max_chars`
 
@@ -64,12 +67,6 @@ error lines of the middle, then lines carrying an identifier that appears
 nowhere else in the output (a UUID, a hash, a URL), so the agent does not rerun
 a narrower query to find it. All of that shares the ceiling, so a log where
 every line has its own id still shrinks.
-
-### `json_max_depth`
-
-`trs json` recursion cap for tree walks, schema extraction, and
-pretty-printing. Default 10. Deeper nesting is truncated with an
-ellipsis marker so the agent sees "shape" without the full depth.
 
 ## Real exit status for piped checks
 
@@ -157,22 +154,8 @@ text rewrite path. The shell strips the env-var assignment before
 executing the downstream program, so the bypass is transparent to
 git / cargo / etc.
 
-## Inspecting the active config
-
-```bash
-trs doctor               # surface any unrecognized keys + shows loaded paths
-trs stats                # the dashboard reflects limits on the output it logs
-```
-
-## When to skip the config file
-
-If you're using default limits, **don't create one**. An empty or
-defaults-only config adds noise without value. `trs doctor` flags
-configs that contain only default values.
-
 ## See also
 
-- [`docs/features/doctor.md`](./doctor.md): health check; surfaces
-  unrecognized config keys.
+- [`docs/features/doctor.md`](./doctor.md): health check.
 - [`docs/support/commands.md`](../support/commands.md): which
   commands use which limits.

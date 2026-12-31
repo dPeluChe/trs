@@ -1,6 +1,6 @@
 # `trs stats`: token savings dashboard
 
-Every trs invocation logs an entry to `~/.trs/history.jsonl`:
+Every command trs runs for you logs an entry to `~/.trs/history.jsonl`:
 timestamp, command, input bytes, output bytes, duration. `trs stats`
 reads that log and produces a dashboard of cumulative savings.
 
@@ -72,7 +72,7 @@ Last 7  days:      11.9M saved · 94%
 Last 30 days:      32.8M saved · 82%
 Efficiency: ████████████████░░░░ 82% (last 30d)
 
-Last: git diff origin/main..HEAD (2m ago)
+Last: git diff origin/main..HEAD (Aug 26 18:22)
 
 Top Commands
 ───────────────────────────────────
@@ -123,7 +123,7 @@ trs stats --history -n 50   # last 50
 Shows the most recent commands (default 20, override with `-n`):
 
 ```
-Recent Commands (today: 23 commands)
+Recent Commands (Monday April 20, 23 commands today)
 ────────────────────────────────────────────────────────────────
   Apr 20 16:40  trs git status              124 ->   104  -16%   34ms
   Apr 20 16:40  trs cargo build            55K  ->  58   -99%  4484ms
@@ -411,26 +411,26 @@ metric (`bypass_count / total_commands`).
 
 ## What gets tracked
 
-Every invocation of trs that produces output (compressed or not)
-writes a line to history.jsonl. Commands that failed, commands routed
+Every command run through trs (`trs git status`, `trs raw <cmd>`, `trs find`)
+writes a line to history.jsonl, compressed or not. The other built-in tools
+(`trs search`, `trs json`, `trs stats`...) do not. Commands that failed, commands routed
 through the generic fallback, commands that emitted zero savings, 
 all logged, so the dashboard reflects real usage rather than only the
 "wins."
 
 Failed passthrough (when a parser errors out and trs falls back to
-raw output) is logged with identical input/output bytes so the
-reduction shows as 0%. That's intentional, lying about savings would
-defeat the point of the dashboard.
+raw output) is logged with the bytes it really printed: 0% when the output
+went out whole, more when it was cut to `passthrough_max_chars`.
 
 ## Clearing / trimming history
 
 ```bash
-rm ~/.trs/history.jsonl        # start over
+trs history --prune --older-than 90    # delete monthly archives older than 90 days
+rm ~/.trs/history*.jsonl               # start over
 ```
 
-No built-in retention policy yet, history grows indefinitely. A log
-rotation helper is on the roadmap. Typical sizes: a few MB after a
-few months of heavy use.
+The history rolls into one archive per month and nothing is deleted on its own.
+Typical sizes: a few MB after a few months of heavy use.
 
 ## See also
 

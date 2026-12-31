@@ -20,17 +20,21 @@ trs uninstall --dry-run              # preview without writing
 
 | Surface | Action |
 |---|---|
-| JSON hooks (Claude / Gemini / Cursor / Factory Droid / Antigravity IDE+CLI) | scrub entries whose `command` contains `trs rewrite` |
-| Plugin files (OpenCode / Kilo) | delete `~/.config/<tool>/plugins/trs.ts` |
+| JSON hooks (Claude / Gemini / Grok Build app / Factory Droid / Devin CLI / Copilot / Trae) | scrub entries whose `command` contains `trs rewrite` |
+| Plugin files (OpenCode / Kilo / Pi / OpenClaw / Hermes) | delete the trs plugin or extension file |
+| Mistral Vibe `hooks.toml` | remove the sentinel-delimited block |
 | Codex AGENTS.md | remove the sentinel-delimited block; delete the file if it was just our block |
 | Codex `hooks.json` | scrub the `trs rewrite` `PreToolUse` entry from `~/.codex/hooks.json` (preserving the user's other hooks). On codex-cli ≥ 0.134 this is a real, valid hook; on older builds it's an inert orphan, either way it's removed cleanly |
 | Devin Desktop rules file (id `devin`, ex-Windsurf) | delete `.devin/rules/trs.md`; in the legacy `.windsurfrules`, remove only the trs rules, and delete the file if nothing else is left |
-| Legacy Antigravity rules | delete pre-v0.6.4 `.agent/rules/antigravity-trs-rules.md` if present |
 | Antigravity rules block | remove the `<!-- trs:antigravity-rules:start v1 -->` … `:end -->` block from `~/.gemini/GEMINI.md` (v0.6.6+ rules-only integration) |
-| Legacy Antigravity hooks.json | remove inert `~/.gemini/antigravity-{ide,cli}/hooks.json` (v0.6.5 jetski install that never fired, see [research notes](../development/antigravity-hooks-research.md)) |
-| Legacy Antigravity `BeforeTool` | scrub orphan `BeforeTool → trs rewrite` from `~/.gemini/settings.json` (v0.6.4 wrongly aliased Antigravity to the Gemini harness) |
 | Output-saver block (Imported agents) | remove the sidecar `trs.md` and the `@trs.md` import line |
 | Output-saver block (inline agents) | remove the `<!-- trs:output-saver:start v1 -->` … `:end -->` block in place |
+| Output-saver file of its own (Grok Build app, Copilot, Kiro) | delete the trs file or plugin |
+
+`--all` and `--output-saver` cover every agent that has the output-saver, also
+the ones `trs init` does not know (Grok Build CLI, Kiro). `trs uninstall
+antigravity` leaves `~/.gemini/trs.md` in place, because Gemini CLI uses the
+same file.
 
 ## Interactive mode
 

@@ -3,7 +3,7 @@
 The rules a change to trs is held to. The long form, with the parser
 walkthrough, is [`CONTRIBUTING.md`](../CONTRIBUTING.md); agent-specific
 guidance is in [`AGENTS.md`](../AGENTS.md); the machine-readable gate
-commands are in the `ship config` block of [`CLAUDE.md`](../CLAUDE.md).
+commands are in [`.repokit.yml`](../.repokit.yml).
 How the pieces fit together is in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Gates
@@ -106,7 +106,7 @@ cargo test --no-fail-fast
   strings, docs, comments, commit messages. Use a colon for a label and its
   explanation, a comma for an aside, a period for two independent clauses.
   Exceptions: a lone dash in a table cell meaning "no value", and numeric
-  ranges (en dash). Check with `grep -rnP '\x{2014}' src/ docs/ README.md`.
+  ranges (en dash). Check with `rg '\x{2014}' src docs README.md`.
 - Keep `AGENTS.md` and `CLAUDE.md` short. They are re-read every session.
 - Docs are served by GitHub Pages (Jekyll). A literal double curly brace in
   a Markdown file stops the build; `docs/_config.yml` excludes the code

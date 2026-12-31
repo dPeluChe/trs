@@ -15,8 +15,9 @@ existing toolchain.
 
 The `curl|sh` and `irm|iex` scripts are the recommended default: they
 detect arch, download the right prebuilt binary, place it in
-`~/.local/bin/` (or `$USERPROFILE\.local\bin\` on Windows), and add
-that dir to PATH automatically if it isn't already.
+`~/.local/bin/` (or `$USERPROFILE\.local\bin\` on Windows). If that dir is
+not in PATH, the Windows script adds it and the macOS/Linux script prints the
+line to add.
 
 ## Platform support
 
@@ -48,11 +49,11 @@ trs doctor          # full health check
 
 ## Pinning a specific version
 
-Set `TRS_VERSION` before running the installer to pin rather than
-taking the latest release:
+Set `TRS_VERSION` for the installer (after the pipe, so `sh` gets it) to pin
+rather than taking the latest release:
 
 ```bash
-TRS_VERSION=v0.14.0 curl -fsSL https://usetrs.dev/install.sh | sh
+curl -fsSL https://usetrs.dev/install.sh | TRS_VERSION=v0.14.0 sh
 ```
 
 For Windows:
@@ -75,7 +76,7 @@ already in `PATH` on most modern shells). Override with
 `TRS_INSTALL_DIR`:
 
 ```bash
-TRS_INSTALL_DIR=/opt/trs curl -fsSL https://usetrs.dev/install.sh | sh
+curl -fsSL https://usetrs.dev/install.sh | TRS_INSTALL_DIR=/opt/trs sh
 ```
 
 On Windows:
@@ -85,9 +86,9 @@ $env:TRS_INSTALL_DIR = 'C:\tools\trs'
 irm https://usetrs.dev/install.ps1 | iex
 ```
 
-If the install dir isn't already in `PATH`, the installer adds it
-automatically. Set `TRS_NO_MODIFY_PATH=1` to skip the PATH edit (you
-take responsibility for adding it manually).
+If the install dir isn't already in `PATH`, the Windows installer adds it to
+your user `PATH` (`TRS_NO_MODIFY_PATH=1` skips that). On macOS and Linux it
+never edits your shell files: it prints the line to add.
 
 ## Upgrading
 
@@ -138,7 +139,7 @@ or similar) or reordering `PATH`.
 Remove what trs wrote in your agents' configs before you uninstall the binary:
 
 ```bash
-trs uninstall --all             # hooks, plugins and rules blocks, every agent
+trs uninstall --all             # hooks, plugins, rules and output-saver, every agent
 ```
 
 These can also be done manually: the integration files live under
@@ -147,10 +148,10 @@ These can also be done manually: the integration files live under
 
 ## Troubleshooting
 
-- **`trs: command not found` after install**: re-source your shell
-  profile (`source ~/.zshrc` / `source ~/.bashrc`) or open a new
-  terminal. The installer adds the install dir to the profile but
-  the current shell doesn't pick it up until it restarts.
+- **`trs: command not found` after install**: on macOS and Linux, add the
+  `export PATH=...` line the installer printed to your shell profile
+  (`~/.zshrc`, `~/.bashrc`). Then open a new terminal; on Windows that is
+  enough.
 - **Permission denied writing to `~/.local/bin`**: the dir doesn't
   exist or isn't writable. `mkdir -p ~/.local/bin` and retry.
 - **Windows PATH not updating**: check `Get-Command trs` and confirm

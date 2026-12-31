@@ -795,7 +795,7 @@
         </div>
         <p class="install-note">
         Downloads the right binary for your platform into
-        <code class="inline">~/.trs/bin/trs</code>. Zero runtime dependencies,
+        <code class="inline">~/.local/bin/trs</code>. Zero runtime dependencies,
         no Node overhead, ~4 ms startup. Pin a version with
         <code class="inline">TRS_VERSION=v0.14.0</code>.
       </p>
@@ -807,8 +807,8 @@
         </div>
         <p class="install-note">
         PowerShell installer. Drops the binary into
-        <code class="inline">%USERPROFILE%\.trs\bin\trs.exe</code>
-        and prints PATH instructions if needed.
+        <code class="inline">%USERPROFILE%\.local\bin\trs.exe</code>
+        and adds it to your user PATH.
       </p>
       </div>
       <div class="install-pane" data-pane="npm">
@@ -950,9 +950,9 @@
     <dl class="rows">
       <div><dt>VCS</dt><dd><code class="inline">git</code>: status, diff, log, branch, push, pull, fetch, show, stash.</dd></div>
       <div><dt>Rust</dt><dd><code class="inline">cargo</code>: build, check, test, clippy, fmt, install.</dd></div>
-      <div><dt>JavaScript / TypeScript</dt><dd><code class="inline">npm</code>, <code class="inline">pnpm</code>, <code class="inline">yarn</code>, <code class="inline">bun</code>, <code class="inline">npx</code>, <code class="inline">pnpm dlx</code>: install, test, ls, audit, run.</dd></div>
+      <div><dt>JavaScript / TypeScript</dt><dd><code class="inline">npm</code>, <code class="inline">pnpm</code>, <code class="inline">yarn</code>, <code class="inline">bun</code>, <code class="inline">npx</code>, <code class="inline">pnpm dlx</code>: install, test, ls, run.</dd></div>
       <div><dt>Python</dt><dd><code class="inline">pytest</code>, <code class="inline">pip</code>, <code class="inline">uv</code>, plus <code class="inline">python3 -m &lt;mod&gt;</code> routing for pytest / mypy / ruff / pylint / flake8.</dd></div>
-      <div><dt>Go</dt><dd><code class="inline">go</code>: test, build, mod.</dd></div>
+      <div><dt>Go</dt><dd><code class="inline">go</code>: test, build.</dd></div>
       <div><dt>Java</dt><dd><code class="inline">mvn</code>, <code class="inline">gradle</code>: failed tests with their message, compile errors once, modules and tasks counted.</dd></div>
       <div><dt>Cloud &amp; databases</dt><dd><code class="inline">aws</code> (recursive <code class="inline">s3</code>, JSON bodies), <code class="inline">psql</code>, <code class="inline">mysql</code>, <code class="inline">sqlite3</code> result grids.</dd></div>
       <div><dt>Test runners</dt><dd><code class="inline">pytest</code>, <code class="inline">jest</code>, <code class="inline">vitest</code>: full parse of suite summary, failures, tracebacks.</dd></div>
@@ -1408,7 +1408,7 @@ User instructions always override these rules.</pre>
       <div><dt>Context check</dt><dd><code>trs doctor --context</code> lists the MCP servers and skills Claude Code loads in every session and you never use.</dd></div>
       <div><dt>Bug-report bundle</dt><dd><code>trs debug-info</code> packages version, platform, doctor checks, recent history, and tee logs into one paste-ready report. Use it when filing an issue or sharing a repro.</dd></div>
       <div><dt>Collision check</dt><dd><code>trs init</code> scans target configs for hooks from other token-compression tools (following <code>@imports</code> too) and aborts by default. <code>--replace</code> migrates cleanly; <code>--force</code> stacks at your own risk.</dd></div>
-      <div><dt>Transparent wrappers</dt><dd>Built-ins like <code>time</code>, <code>nohup</code>, <code>noglob</code>, <code>command</code> are recognized automatically. Project-specific wrappers (<code>docker exec myapp</code>, <code>poetry run</code>, <code>direnv exec .</code>) plug in via <code>[hooks].transparent_prefixes</code> in <code>~/.trs/config.toml</code>.</dd></div>
+      <div><dt>Transparent wrappers</dt><dd>Built-ins like <code>time</code>, <code>nohup</code>, <code>noglob</code>, <code>command</code> are recognized automatically. Project-specific wrappers (<code>docker exec myapp</code>, <code>direnv exec .</code>) plug in via <code>[hooks].transparent_prefixes</code> in <code>~/.trs/config.toml</code>.</dd></div>
     </dl>
   </div>
 </section>

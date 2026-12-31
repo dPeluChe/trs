@@ -2,7 +2,7 @@
 
 Every trs command supports six output formats. Pick the one that
 matches the consumer: humans / agents read compact, scripts read
-json/csv/tsv, pipelines sometimes want raw passthrough.
+json/csv/tsv. For the untouched output of a command use `trs raw <cmd>`.
 
 | Flag | Name | Who it's for |
 |---|---|---|
@@ -10,8 +10,8 @@ json/csv/tsv, pipelines sometimes want raw passthrough.
 | `--json` | JSON | scripts, dashboards, anything structured |
 | `--csv` | CSV | spreadsheets, basic data import |
 | `--tsv` | TSV | tab-friendly tooling (`cut -f`, spreadsheets) |
-| `--agent` | agent-optimized markdown | LLMs specifically, same compact form with marker syntax for section parsing |
-| `--raw` | raw passthrough | unchanged, no compression, still tracked in stats |
+| `--agent` | agent | LLMs; the same as compact for most commands |
+| `--raw` | plain | the parsed result without headings, one item per line. Not the command's own output |
 
 Before the command a flag is always trs's: `trs --json git status`.
 After the command it is trs's only when trs has a formatter for that
@@ -56,8 +56,8 @@ program there. A trs command given such an argument exits 2 and says so.
 
 On failure `success` is `false`, `exit_code` holds the real status and
 `full_output` is the path to the raw output. A cut output also gets
-`full_output`. Objects trs changes are re-serialized, so their keys come out
-sorted. The exit status of `trs` matches in every case.
+`full_output`. Objects trs changes are re-serialized with their keys in the same
+order. The exit status of `trs` matches in every case.
 
 Stderr the summary did not read goes in a `stderr` key, cleaned and cut like
 any passthrough, so `2>&1` still parses. A cut adds `full_output`. A JSON array
@@ -80,7 +80,7 @@ main [ahead 1]
 unstaged (3):
   M src/main.rs
   M src/lib.rs
-  A src/new.rs
+  M src/new.rs
 ```
 
 ### JSON
@@ -89,15 +89,20 @@ unstaged (3):
 $ trs git status --json
 {
   "branch": "main",
+  "is_clean": false,
   "ahead": 1,
-  "behind": 0,
+  "behind": null,
+  "unstaged_count": 3,
   "unstaged": [
-    { "path": "src/main.rs", "status": "M" },
-    { "path": "src/lib.rs",  "status": "M" },
-    { "path": "src/new.rs",  "status": "A" }
-  ]
+    { "status": "M", "path": "src/main.rs", "new_path": null },
+    ...
+  ],
+  ...
 }
 ```
+
+It prints on one line; it is folded here to read it. `staged`, `untracked` and
+`unmerged` have the same shape, each with its count.
 
 ### CSV
 
@@ -106,7 +111,7 @@ $ trs git status --csv
 status,path,new_path,section
 M,src/main.rs,,staged
 M,src/lib.rs,,unstaged
-A,src/new.rs,,staged
+??,src/new.rs,,untracked
 ```
 
 ### TSV
@@ -127,45 +132,28 @@ protocol) and a command line with a non-UTF-8 argument print as they are.
 
 ### Agent
 
-```
-$ trs git status --agent
-### git status
-- branch: main
-- ahead: 1
-- unstaged:
-  - M src/main.rs
-  - M src/lib.rs
-  - A src/new.rs
-```
-
-The agent format is closest to compact but uses explicit Markdown
-headings and bullet syntax. Useful when the agent is parsing the
-output to extract specific fields via pattern matching.
+`trs git status --agent` prints the same as compact. It differs for a few test
+runners, and `trs ingest --agent` prints the digest itself.
 
 ### Raw
 
 ```
 $ trs git status --raw
+M src/main.rs
+M src/lib.rs
+?? src/new.rs
+```
+
+`--raw` still goes through trs: repeated lines of a command without a parser are
+folded. For the exact output, with the run still tracked in `trs stats`:
+
+```
+$ trs raw git status
 On branch main
 Your branch is ahead of 'origin/main' by 1 commit.
   (use "git push" to publish your local commits)
-
-Changes not staged for commit:
-  (use "git add <file>..." to update what will be committed)
-  (use "git restore <file>..." to discard changes in working directory)
-        modified:   src/main.rs
-        modified:   src/lib.rs
-
-Untracked files:
-  (use "git add <file>..." to include in what will be committed)
-        src/new.rs
-
-no changes added to commit (use "git add" and "git commit -a" to commit them)
+...
 ```
-
-Raw bypasses the parser entirely and emits the tool's native output.
-Still gets tracked in `trs stats` with the raw size as input
-(for anomaly detection in the dashboard).
 
 ## When to use what
 
@@ -175,11 +163,12 @@ Still gets tracked in `trs stats` with the raw size as input
   and similar pipelines.
 - **CSV / TSV**: spreadsheets, BI tools, anything that expects
   tabular import. Rare in agent workflows.
-- **Agent**: agents that are doing *further parsing* of the output
-  (extracting fields into their own state). The marker syntax makes
-  regex / pattern-matching simpler than the compact form.
-- **Raw**: debugging ("did the parser drop something?"), piping
-  into another tool that expects the canonical format.
+- **Agent**: `trs ingest --agent` (prints the digest), and a few test
+  runners. Elsewhere it is the compact form.
+- **Raw**: a plain list of what trs parsed, for a quick `while read` loop.
+- **`trs raw <cmd>`**: the command's own output, for debugging ("did the
+  parser drop something?") or for a tool that expects it. `trs diff <cmd>`
+  shows both side by side.
 
 ## Built-in tools vs wrapped commands
 
@@ -189,8 +178,8 @@ produce the same six formats via the same flags.
 Wrapped commands (`trs git status`, `trs cargo test`, etc.) produce
 the six formats from the parsed structured output. For commands that
 fall to the **generic compression** path (no dedicated parser), only
-compact and raw are meaningful, json/csv/tsv are skipped with a
-warning since there's no structured data to serialize.
+compact is specific to it: `--json` wraps the text in `output`, and `--csv` and
+`--tsv` print a one-column `line` table.
 
 ## See also
 

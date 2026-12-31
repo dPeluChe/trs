@@ -19,10 +19,18 @@ trs ingest --print              # emit content to stdout instead of path
 trs ingest --agent              # agent format ⇒ implicit --print (content to stdout)
 trs ingest --warn-at 40k        # stderr warning if digest exceeds N tokens
 trs ingest --list               # list saved digests + HEAD sha + stale markers
+trs ingest --since HEAD~5       # only files changed since a git ref
+trs ingest -l aggressive        # signatures only (full, minimal, aggressive; default minimal)
+trs ingest src/ -e tests        # one folder, without paths that contain `tests`
 trs ingest --read myproject     # read a saved digest by name
 trs ingest --html               # self-contained visual report (see below)
 trs ingest --html --max-loc 400 # tune the oversized-file threshold
+trs ingest owner/repo           # a remote repo: GitHub shorthand or a git URL
 ```
+
+**Remote repos:** with [spark](https://github.com/dPeluChe/spark) installed the
+clone is kept with your other repos; without it, or with `--tmp`, trs makes a
+shallow clone and deletes it on exit. A local folder with that path wins.
 
 **stdout contract:** by default `trs ingest` writes the digest to the store
 and prints only the **saved path** (cheap for callers). The agent output
@@ -109,20 +117,22 @@ Token counts are approximations (~4 bytes per token). Set
 
 ## Staleness detection
 
-Digests are saved by default under `~/.trs/ingest/<project-name>.md`
-with a sidecar `.meta` file recording the HEAD SHA + mtime at ingest
-time. Subsequent `trs ingest --fresh` invocations check:
+Digests are saved by default under `~/.trs/ingest/<owner>/<repo>.md`
+with a `.json` file next to it that records the HEAD SHA and the time. Subsequent `trs ingest --fresh` invocations check:
 
 - **HEAD unchanged** → reuse cached digest (instant).
 - **HEAD changed** → regenerate.
-- **Uncommitted changes** → always regenerate (the cache is HEAD-
-  based, not working-tree-based).
+- **Uncommitted changes** → not looked at: with the same HEAD the cached
+  digest is reused. Run it without `--fresh`, or add `--force`, to include
+  them.
 
 `trs ingest --list` surfaces staleness explicitly:
 
 ```
-myproject        v0.5.9     2026-04-21 15:30    fresh
-old-client       v0.5.6     2026-03-10 09:12    stale (HEAD moved)
+dPeluChe:
+  trs @84231d3  (235.3KB, 60.2k tokens, just now)
+acme:
+  old-client @c9227f2  (41.0KB, 10.5k tokens, 12d ago)  ● 9 commits behind
 ```
 
 ## Scoped ingests
@@ -172,52 +182,53 @@ The report renders, from the same ingest data:
 
 ## Ollama post-processing
 
-If you have `ollama` running locally, trs can pipe the digest through
-a local model for additional compression / summarization. Configure
-via `~/.trs/config.toml`:
+`--ollama <model>` sends the digest to a model running locally
+(`localhost:11434`) and keeps its summary instead; `--ollama auto` picks the
+first local model.
 
-```toml
-[ingest.ollama]
-enabled = true
-model = "llama3.2"
-prompt = "Summarize this codebase digest while preserving all symbol names and file paths."
+```bash
+trs ingest --ollama llama3.1
 ```
 
-The post-processing is off by default: enable only if you're sure
-about the trade-off (adds latency, changes content that may lose
-fidelity).
+It adds latency and the summary loses detail: only the first 24,000 characters
+of the digest are sent. If Ollama is not running or the model is not there, trs
+says so on stderr and writes the normal digest. There is no config setting.
 
 ## Storage layout
 
 ```
 ~/.trs/ingest/
-├── myproject.md        # digest content
-├── myproject.meta      # { "head_sha": "...", "generated_at": "..." }
-├── old-client.md
-└── old-client.meta
+├── dPeluChe/
+│   ├── trs.md         # digest content
+│   └── trs.json       # HEAD sha, time, files, tokens, project root, trs version
+└── acme/
+    ├── old-client.md
+    └── old-client.json
 ```
 
-Each digest is keyed by project name (derived from the manifest or
-the cwd basename). Delete files here to clear cache. trs will
-regenerate on the next `trs ingest`.
+Each digest is saved as `<owner>/<repo>`, taken from the `origin` remote. A
+project without one uses its parent folder and its own name. Delete files here
+to clear the cache; the next `trs ingest` writes them again.
 
 ## Reading saved digests
 
 ```bash
-trs ingest --read myproject       # print content to stdout
+trs ingest --read                      # the project you are in
+trs ingest --read myproject            # by name
+trs ingest --read acme/myproject       # when two owners have the same name
 trs ingest --read myproject | pbcopy   # copy to clipboard
 ```
 
-Useful when you want to paste the digest into a chat UI that doesn't
-have file-upload, or to verify what `trs ingest --fresh` is
-actually returning.
+An exact name wins over a longer one that contains it, and part of a saved name
+works when it matches only one digest. Otherwise it exits 1 and lists the
+matches, or says that there is none.
 
 ## Typical workflows
 
 ### One-shot context for a new chat session
 
 ```bash
-trs ingest --budget 64k | pbcopy
+trs ingest --budget 64k --print | pbcopy
 # paste into Claude / GPT / Gemini
 ```
 
@@ -226,7 +237,7 @@ trs ingest --budget 64k | pbcopy
 ```bash
 trs ingest                   # full digest, once at the start
 # ... work happens ...
-trs ingest --since-last      # only what changed, paste when relevant
+trs ingest --since-last --print   # only what changed, paste when relevant
 ```
 
 ### CI digest for PR review agents
@@ -240,7 +251,7 @@ trs ingest --changed --budget 32k -o /tmp/pr-context.md --warn-at 20k
 
 [`docs/development/codebase-digest.md`](https://github.com/dPeluChe/trs/blob/main/docs/development/codebase-digest.md)
 is the output of `trs ingest --budget 128k` run against this repo.
-~100 KB / ~26 k tokens covering 187 files, a realistic example of
+About 240 KB and 60k tokens for some 380 files, a realistic example of
 what a digest looks like, and a drop-in context primer for agents
 working on the trs codebase itself.
 

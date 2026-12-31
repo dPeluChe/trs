@@ -14,8 +14,8 @@ matrix below. Six distinct target paths across three mechanisms:
 
 | Agent | Mechanism | Path |
 |---|---|---|
-| Claude Code | standalone file + `@import` | `~/.claude/trs-output-saver.md` + line in `~/.claude/CLAUDE.md` |
-| Gemini CLI | standalone file + `@import` | `~/.gemini/trs-output-saver.md` + line in `~/.gemini/GEMINI.md` |
+| Claude Code | standalone file + `@import` | `~/.claude/trs.md` + line in `~/.claude/CLAUDE.md` |
+| Gemini CLI | standalone file + `@import` | `~/.gemini/trs.md` + line in `~/.gemini/GEMINI.md` |
 | Grok Build app (ex-Cursor) | local plugin, always-apply rule | `~/.cursor/plugins/local/trs/` |
 | Codex | inline with sentinels | `~/.codex/AGENTS.md` |
 | Windsurf | inline with sentinels | `~/.codeium/windsurf/memories/global_rules.md` |

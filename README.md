@@ -151,7 +151,7 @@ git status | trs parse git-status  # pipe syntax too
 | Rust | `cargo` (build, check, test, clippy, fmt, install) |
 | JS/TS | `npm`, `pnpm`, `yarn`, `bun`, `npx`, `pnpm dlx` |
 | Python | `pytest`, `pip`, `uv`, `python3 -m <mod>` routing |
-| Go | `go` (test, build, mod) |
+| Go | `go` (test, build) |
 | Tests | `pytest`, `jest`, `vitest` (full runner parsing) |
 | Linters | `eslint`, `biome`, `ruff`, `pylint`, `golangci-lint`, `cargo clippy`, `tsc` |
 | Files | `ls` (+ `eza`, `lsd`, `exa`), `find` (+ `fd`), `grep` (+ `rg`, `ag`, `ack`), `tree`, `tail`; `cat`, `head` and `sed` print exactly what they read |
@@ -231,9 +231,11 @@ trs git status                 # compact (default, humans + agents)
 trs git status --json          # structured JSON
 trs git status --csv           # CSV with headers
 trs git status --tsv           # tab-separated
-trs git status --agent         # AI-optimized markdown
-trs git status --raw           # unprocessed passthrough
+trs git status --agent         # same as compact for most commands
+trs git status --raw           # plain list, no headings
 ```
+
+For a command's untouched output use `trs raw <cmd>`.
 
 [Full format reference with side-by-side examples →](docs/features/formats.md)
 
