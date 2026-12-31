@@ -5,6 +5,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.14.1] - 2026-12-31
+
+### Bug Fixes
+
+- **ps:** Print chosen columns whole instead of summarizing them away (#397)
+- **ls:** Keep the ISO date of a device in place; tests for init, the agent tables, Xcode and Gradle (#399)
+- Uninstall removes every output-saver block; ingest --read never prints another project (#400)
+
+### Documentation
+
+- **roadmap:** Open tasks after 0.14.0 (#396)
+- Check every page against the binary, and measure what agents read twice (#401)
+
+### CI / Build
+
+- **release:** Fail when an npm platform package is not published, and keep artifacts one day (#398)
+
 ## [0.14.0] - 2026-12-31
 
 ### Features
