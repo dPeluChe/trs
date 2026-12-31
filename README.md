@@ -97,6 +97,7 @@ trs stats --by-agent               # breakdown per AI agent
 trs stats --by-category            # what agents run: read, search, git, build...
 trs stats --reads                  # which files they open, and how often
 trs stats -n 30                    # custom row limit
+trs doctor --context               # MCP servers and skills you load and never use
 
 # 3. Walk back when you want: symmetric removal
 trs uninstall                      # interactive
@@ -116,11 +117,12 @@ Eighteen agents supported end-to-end. Programmatic hook for Claude Code, Gemini 
 | Pi Coding Agent | programmatic hook (extension) | ✓ | — | `pi` |
 | Factory Droid | programmatic hook | ✓ | ✓ | `droid` |
 | VS Code Copilot / Copilot CLI | programmatic hook | ✓ | ✓ | `vscode` / `copilot-cli` |
-| OpenClaw · Hermes | plugin template | ✓ | — | `openclaw` / `hermes` |
+| OpenClaw · Hermes | plugin template | ✓ | ✓ (OpenClaw only) | `openclaw` / `hermes` |
 | Codex CLI | programmatic hook (≥ 0.134), rules fallback | ✓ | ✓ | `codex` (fallback `(untagged)`) |
 | Antigravity IDE · Antigravity CLI (`agy`) | rules file ([see notes](docs/development/antigravity-hooks-research.md)) | — | ✓ | `antigravity` (env fallback) |
 | Devin Desktop (ex-Windsurf) | rules file only | — | ✓ | `(untagged)` |
 | Devin CLI | programmatic hook | ✓ | — | `devin-cli` |
+| Trae · Mistral Vibe | programmatic hook (unverified) | ✓ | — | `trae` / `vibe` |
 | Zed (Agent Panel) | rules file only (`AGENTS.md`) | — | — | `(untagged)`; ACP external agents show their own label |
 
 [Full compatibility matrix, caveats, and per-agent config paths →](docs/support/agents.md)
@@ -152,7 +154,7 @@ git status | trs parse git-status  # pipe syntax too
 | Go | `go` (test, build, mod) |
 | Tests | `pytest`, `jest`, `vitest` (full runner parsing) |
 | Linters | `eslint`, `biome`, `ruff`, `pylint`, `golangci-lint`, `cargo clippy`, `tsc` |
-| Files | `ls` (+ `eza`, `lsd`, `exa`), `find` (+ `fd`), `grep` (+ `rg`, `ag`, `ack`), `tree`, `tail`, `cat`, `head`, `sed -n X,Yp` |
+| Files | `ls` (+ `eza`, `lsd`, `exa`), `find` (+ `fd`), `grep` (+ `rg`, `ag`, `ack`), `tree`, `tail`; `cat`, `head` and `sed` print exactly what they read |
 | Containers | `docker` (ps, logs, build) |
 | GitHub | `gh` (pr list, pr view, issue list, run list + `gh api`) |
 | System | `ps`, `env`, `wc`, `brew`, `curl`, `wget` |
@@ -210,7 +212,7 @@ trs ingest --list              # saved digests + HEAD sha + stale markers
 
 ## Output saver
 
-trs compresses what agents **see** via `trs rewrite`. `trs output-saver` closes the symmetric gap: installs a compact rules block into each agent's global config for what agents **emit**: answer concisely, never invent paths or API fields, keep code comments short. It is small on purpose: [no longer block beat one line](docs/development/output-cost-findings.md) in pre-registered tests.
+trs compresses what agents **see** via `trs rewrite`. `trs output-saver` closes the symmetric gap: installs a compact rules block into each agent's global config for what agents **emit**: answer concisely, check that a path or function exists before naming it, keep code comments short. It is small on purpose: [no longer block beat one line](docs/development/output-cost-findings.md) in pre-registered tests.
 
 ```bash
 trs output-saver               # read-only scan

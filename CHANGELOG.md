@@ -5,6 +5,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.14.0] - 2026-12-31
+
+### Features
+
+- **doctor:** Show the MCP servers and skills you never use (#386)
+- **stats:** Group commands by what they are for (#392)
+- **stats:** Show which files agents read, and run those commands as written (#393)
+- **ls:** Print what most rows share once, and keep each folder's header (#395)
+
+### Bug Fixes
+
+- Small gaps left by the 0.13.0 sweep (#387)
+- **uninstall:** Keep the user's own rules in .windsurfrules (#388)
+
+### Documentation
+
+- **research:** Correct the repeated-output figure and re-measure context cost (#385)
+- Short roadmap, December archive and docs checked against the code (#389)
+
 ## [0.13.0] - 2026-12-30
 
 ### Bug Fixes

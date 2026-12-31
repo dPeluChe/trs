@@ -3,8 +3,9 @@
 
 Each hook-based tool runs through its OWN agent hook, the way an agent would
 hit it: the hook decides (timed apart, it is paid on every call), then the
-shell runs whatever the hook returned. claw-compactor has no hook; its text
-API compresses the command's output. Scoring comes from ../truth.py: o200k
+shell runs whatever the hook returned. token-optimizer's hook runs after the
+command and replaces its output. claw-compactor has no hook; its text API
+compresses the command's output. Scoring comes from ../truth.py: o200k
 tokens, anchors from the raw output that survive, pipelines that still give
 the raw answer.
 
@@ -13,7 +14,7 @@ the raw answer.
 
 Run from the trs repo root with a release build in target/release.
 """
-import argparse, importlib.util, json, os, shutil, statistics, subprocess, sys, tempfile, time
+import argparse, importlib.util, json, os, shutil, statistics, subprocess, sys, tempfile, time, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "../../../.."))
@@ -30,11 +31,12 @@ TRS = os.path.join(REPO, "target/release/trs")
 SQ = os.path.join(CACHE, "squeez-target/release/squeez")
 RTK = os.path.join(CACHE, "rtk-target/release/rtk")
 TS = os.path.join(CLONES, "ppgranger/token-saver")
-TO = os.path.join(CLONES, "alexgreensh/token-optimizer/skills/token-optimizer/scripts/bash_hook.py")
+TO = os.path.join(CLONES, "alexgreensh/token-optimizer/skills/token-optimizer/scripts/bash_compress_hook.py")
+CALLER = "claude"
 BASE = dict(os.environ, GIT_PAGER="cat", PAGER="cat", PATH=os.path.dirname(TRS) + ":" + os.environ["PATH"])
 RTK_ENV = dict(BASE, PATH=os.path.dirname(RTK) + ":" + BASE["PATH"])
 TO_ENV = {k: v for k, v in BASE.items() if k not in ("CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA", "CODEX_HOME")}
-TO_ENV.update(CLAUDE_CONFIG_DIR=os.path.join(CACHE, "to-home"), TOKEN_OPTIMIZER_RUNTIME="claude",
+TO_ENV.update(HOME=os.path.join(CACHE, "to-home"), CLAUDE_CONFIG_DIR=os.path.join(CACHE, "to-home"), TOKEN_OPTIMIZER_RUNTIME="claude",
               TOKEN_OPTIMIZER_SNAPSHOT_DIR=os.path.join(CACHE, "to-home/snapshots"))
 
 
@@ -56,12 +58,13 @@ def ts_python():
 
 # tool -> (hook argv, hook stdin, how to read the hook's answer, env for the run)
 HOOKS = {
-    "trs": lambda c: ([TRS, "rewrite"], payload(c), updated, BASE),
+    "trs": lambda c: ([TRS, "rewrite", "--caller", CALLER], payload(c, hook_event_name="PreToolUse"), updated, BASE),
     "rtk": lambda c: ([RTK, "rewrite", c], None, lambda o: o.strip() or None, RTK_ENV),
     "token-saver": lambda c: ([ts_python(), os.path.join(TS, "scripts/hook_pretool.py")], payload(c), updated, BASE),
-    "squeez": lambda c: ([SQ, "should-wrap", c], None, None, BASE),
-    "token-optimizer": lambda c: (["python3", TO], payload(c, session_id="bench"), updated, TO_ENV),
+    "squeez": lambda c: ([SQ, "hook", "pre-tool-use"], payload(c, hook_event_name="PreToolUse"), updated,
+                         dict(BASE, SQUEEZ_BIN=SQ, SQUEEZ_DIR=tempfile.mkdtemp())),
 }
+AFTER = "token-optimizer"
 
 
 def decide(tool, cmd):
@@ -69,8 +72,6 @@ def decide(tool, cmd):
     t0 = time.perf_counter()
     r = subprocess.run(argv, input=stdin, capture_output=True, text=True, env=env)
     ms = (time.perf_counter() - t0) * 1000
-    if tool == "squeez":
-        return (f"{SQ} wrap {json.dumps(cmd)}" if r.returncode == 0 else None), ms, env
     return read(r.stdout), ms, env
 
 
@@ -80,6 +81,27 @@ def run(cmd, env, cwd):
     t0 = time.perf_counter()
     r = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, errors="replace", env=env, cwd=cwd)
     return r.stdout + r.stderr, (time.perf_counter() - t0) * 1000
+
+
+def after(cmd, cwd):
+    """The output as token-optimizer's PostToolUse hook leaves it, and the hook's ms."""
+    r = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, errors="replace", env=BASE, cwd=cwd)
+    raw = r.stdout + r.stderr
+    # Claude Code does not let a hook replace the output of a failed command.
+    if r.returncode:
+        return raw, 0.0, False
+    # A new session each time: the hook dedups repeats within one.
+    data = payload(cmd, session_id=str(uuid.uuid4()), hook_event_name="PostToolUse", cwd=cwd, tool_response={
+        "stdout": r.stdout, "stderr": r.stderr, "interrupted": False, "isImage": False})
+    t0 = time.perf_counter()
+    h = subprocess.run([sys.executable, TO, "--quiet"], input=data, capture_output=True, text=True, env=TO_ENV, cwd=cwd)
+    ms = (time.perf_counter() - t0) * 1000
+    try:
+        new = json.loads(h.stdout)["hookSpecificOutput"]["updatedToolOutput"]
+    except Exception:
+        return raw, ms, False
+    text = new if isinstance(new, str) else new.get("stdout", "") + new.get("stderr", "")
+    return text, ms, True
 
 
 def claw(text):
@@ -92,6 +114,13 @@ def claw(text):
             "sys.stdout.write(FusionEngine().compress(sys.stdin.read(), role='tool')['compressed'])")
     env = dict(os.environ, PYTHONPATH=os.path.join(site, "scripts") + ":" + site)
     return subprocess.run([py, "-c", code], input=text, capture_output=True, text=True, env=env).stdout
+
+
+def piped(tool, cmd):
+    if tool == AFTER:
+        return after(cmd, REPO)[0]
+    new, _, env = decide(tool, cmd)
+    return run(new or cmd, env, REPO)[0]
 
 
 def corpus():
@@ -131,9 +160,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--only", default="")
+    ap.add_argument("--caller", default=CALLER, help="agent trs answers to: Claude Code runs grep and find unwrapped")
     ap.add_argument("--out", default=os.path.join(CACHE, "compare.json"))
     a = ap.parse_args()
-    tools = [t for t in [*HOOKS, "claw-compactor"] if not a.only or t in a.only.split(",")]
+    globals()["CALLER"] = a.caller
+    tools = [t for t in [*HOOKS, AFTER, "claw-compactor"] if not a.only or t in a.only.split(",")]
     rows = []
     for cwd, cmd in corpus():
         raws = [run(cmd, BASE, cwd) for _ in range(a.reps)]
@@ -145,6 +176,12 @@ def main():
         for tool in tools:
             if tool == "claw-compactor":
                 row["tools"][tool] = score(raw, claw(raw), found, fact)
+                continue
+            if tool == AFTER:
+                runs = [after(cmd, cwd) for _ in range(a.reps)]
+                s = score(raw, runs[-1][0], found, fact)
+                s.update(rewrote=runs[-1][2], hook_ms=round(statistics.median(ms for _, ms, _ in runs), 1))
+                row["tools"][tool] = s
                 continue
             new, _, env = decide(tool, cmd)
             hook_ms = statistics.median(decide(tool, cmd)[1] for _ in range(5))
@@ -158,8 +195,7 @@ def main():
     pipes = {}
     for p in truth.PIPELINES:
         raw = " ".join(run(p, BASE, REPO)[0].split())
-        pipes[p] = {t: " ".join(run(decide(t, p)[0] or p, decide(t, p)[2], REPO)[0].split()) == raw
-                    for t in tools if t != "claw-compactor"}
+        pipes[p] = {t: " ".join(piped(t, p).split()) == raw for t in tools if t != "claw-compactor"}
     json.dump({"tokenizer": TOK_NAME, "rows": rows, "pipelines": pipes}, open(a.out, "w"), indent=1)
     report(rows, pipes, tools)
 
@@ -190,7 +226,8 @@ def report(rows, pipes, tools):
     for t in tools:
         a = totals[t]
         hooks = [r["tools"][t].get("hook_ms") for r in rows if r["tools"][t].get("hook_ms") is not None]
-        over = [r["tools"][t]["exec_ms"] - r["raw_ms"] for r in rows if r["tools"][t].get("rewrote")]
+        over = [r["tools"][t]["exec_ms"] - r["raw_ms"] for r in rows
+                if r["tools"][t].get("rewrote") and "exec_ms" in r["tools"][t]]
         p = sum(v[t] for v in pipes.values()) if t in next(iter(pipes.values()), {}) else None
         print(f"| {t} | {(a['raw'] - a['out']) / a['raw'] * 100:.0f}% | {a['kept'] / a['an'] * 100:.0f}% | {a['risk']} | {a['grew']} | "
               f"{f'{p}/{len(pipes)}' if p is not None else 'n/a'} | "

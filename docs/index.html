@@ -732,7 +732,7 @@
     <div class="hero-meta">
       <span>Token-Reducing Shell</span>
       <span class="dot">·</span>
-      <span>v0.13.0</span>
+      <span>v0.14.0</span>
       <span class="dot">·</span>
       <span>Rust</span>
       <span class="dot">·</span>
@@ -797,7 +797,7 @@
         Downloads the right binary for your platform into
         <code class="inline">~/.trs/bin/trs</code>. Zero runtime dependencies,
         no Node overhead, ~4 ms startup. Pin a version with
-        <code class="inline">TRS_VERSION=v0.13.0</code>.
+        <code class="inline">TRS_VERSION=v0.14.0</code>.
       </p>
       </div>
       <div class="install-pane" data-pane="windows">
@@ -921,7 +921,7 @@
           <tr role="row"><td role="cell" data-label="Agent">Devin Desktop <span class="muted">(ex-Windsurf)</span></td><td role="cell" data-label="Install method">rules file only</td><td role="cell" data-label="Input hook" class="mark">&mdash;</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">(untagged)</code></td></tr>
           <tr role="row"><td role="cell" data-label="Agent">Devin CLI</td><td role="cell" data-label="Install method">programmatic hook</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">devin-cli</code></td></tr>
           <tr role="row"><td role="cell" data-label="Agent">VS Code Copilot / Copilot CLI</td><td role="cell" data-label="Install method">programmatic hook</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution"><code class="inline">vscode</code> / <code class="inline">copilot-cli</code></td></tr>
-          <tr role="row"><td role="cell" data-label="Agent">OpenClaw · Hermes</td><td role="cell" data-label="Install method">plugin template</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">openclaw</code> / <code class="inline">hermes</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Agent">OpenClaw · Hermes</td><td role="cell" data-label="Install method">plugin template</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">✓ (OpenClaw only)</td><td role="cell" data-label="Attribution"><code class="inline">openclaw</code> / <code class="inline">hermes</code></td></tr>
           <tr role="row"><td role="cell" data-label="Agent">Trae · Mistral Vibe</td><td role="cell" data-label="Install method">programmatic hook (unverified)</td><td role="cell" data-label="Input hook" class="mark">✓</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">trae</code> / <code class="inline">vibe</code></td></tr>
           <tr role="row"><td role="cell" data-label="Agent">Grok Build CLI · Kiro</td><td role="cell" data-label="Install method">output-saver only</td><td role="cell" data-label="Input hook" class="mark">&mdash;</td><td role="cell" data-label="Output-saver" class="mark">✓</td><td role="cell" data-label="Attribution">&mdash;</td></tr>
           <tr role="row"><td role="cell" data-label="Agent">Zed (Agent Panel)</td><td role="cell" data-label="Install method">rules file only (<code class="inline">AGENTS.md</code>)</td><td role="cell" data-label="Input hook" class="mark">&mdash;</td><td role="cell" data-label="Output-saver" class="mark">&mdash;</td><td role="cell" data-label="Attribution"><code class="inline">(untagged)</code>; ACP external agents show their own label</td></tr>
@@ -957,7 +957,7 @@
       <div><dt>Cloud &amp; databases</dt><dd><code class="inline">aws</code> (recursive <code class="inline">s3</code>, JSON bodies), <code class="inline">psql</code>, <code class="inline">mysql</code>, <code class="inline">sqlite3</code> result grids.</dd></div>
       <div><dt>Test runners</dt><dd><code class="inline">pytest</code>, <code class="inline">jest</code>, <code class="inline">vitest</code>: full parse of suite summary, failures, tracebacks.</dd></div>
       <div><dt>Linters</dt><dd><code class="inline">eslint</code>, <code class="inline">biome</code>, <code class="inline">ruff</code>, <code class="inline">pylint</code>, <code class="inline">golangci-lint</code>, <code class="inline">cargo clippy</code>, <code class="inline">tsc</code>: issues grouped by file + rule.</dd></div>
-      <div><dt>Files &amp; search</dt><dd><code class="inline">ls</code> (+ <code class="inline">eza</code>, <code class="inline">lsd</code>, <code class="inline">exa</code>), <code class="inline">find</code> (+ <code class="inline">fd</code>), <code class="inline">grep</code> (+ <code class="inline">rg</code>, <code class="inline">ag</code>, <code class="inline">ack</code>), <code class="inline">tree</code>, <code class="inline">tail</code>. Plus <code class="inline">cat</code>, <code class="inline">head</code>, <code class="inline">sed -n X,Yp</code> intercepted with comment stripping.</dd></div>
+      <div><dt>Files &amp; search</dt><dd><code class="inline">ls</code> (+ <code class="inline">eza</code>, <code class="inline">lsd</code>, <code class="inline">exa</code>), <code class="inline">find</code> (+ <code class="inline">fd</code>), <code class="inline">grep</code> (+ <code class="inline">rg</code>, <code class="inline">ag</code>, <code class="inline">ack</code>), <code class="inline">tree</code>, <code class="inline">tail</code>. File reads (<code class="inline">cat</code>, <code class="inline">head</code>, <code class="inline">sed</code>) print exactly what is in the file.</dd></div>
       <div><dt>Containers &amp; GitHub</dt><dd><code class="inline">docker</code> (ps, logs, build) and <code class="inline">gh</code> (pr list, <strong>pr view</strong>, issue list, run list + <code class="inline">gh api</code>).</dd></div>
       <div><dt>System &amp; network</dt><dd><code class="inline">ps</code>, <code class="inline">du</code>, <code class="inline">lsof</code>, <code class="inline">pgrep</code>, <code class="inline">ping</code>, <code class="inline">env</code>, <code class="inline">wc</code>, <code class="inline">brew</code>, <code class="inline">curl</code>, <code class="inline">wget</code>.</dd></div>
       <div><dt>Chain-aware</dt><dd><code class="inline">cd X &amp;&amp; cargo test</code> wraps each rewritable segment. Pipes and semicolons pass through untouched.</dd></div>
@@ -1261,7 +1261,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
         </div>
         <div class="digest-feature">
           <div class="digest-feature-title">Live example</div>
-          <div class="digest-feature-desc">trs ingests itself at <a href="https://github.com/dPeluChe/trs/blob/main/docs/development/codebase-digest.md">docs/development/codebase-digest.md</a>: ~42k tokens covering the whole repo.</div>
+          <div class="digest-feature-desc">trs ingests itself at <a href="https://github.com/dPeluChe/trs/blob/main/docs/development/codebase-digest.md">docs/development/codebase-digest.md</a>: ~60k tokens covering the whole repo.</div>
         </div>
       </div>
     </div>
@@ -1288,12 +1288,14 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
   <div class="container">
     <h2>Compression reference</h2>
     <p class="section-intro">
-      The 60% is a ceiling from real use: 58% over 84,325 commands since April,
-      24% to 48% in recent windows. It counts the output trs handles, not your
-      whole bill, and it varies with what you run. The table
-      is a fixed benchmark of 38 command shapes taken
-      from real agent sessions (trs v0.10.0, tokens counted with
-      <code class="inline">o200k_base</code>).
+      In one developer&rsquo;s real use trs cut 51% over 98,911 commands since
+      March, and 22% to 34% in the last 90 days. That counts the output trs
+      handles, not your whole bill, and it varies with what you run. The table
+      is a fixed benchmark: 12 of 38 command shapes taken
+      from real agent sessions (trs v0.14.0, tokens counted with
+      <code class="inline">o200k_base</code>). Claude Code runs its own
+      <code class="inline">find</code> and <code class="inline">grep</code> without trs;
+      those two rows are what other agents get.
       &ldquo;Anchors kept&rdquo; is the share of
       paths, <code class="inline">file:line</code> refs, hashes and error lines
       from the raw output that survive. Some rows cut little on purpose.
@@ -1306,18 +1308,18 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
           <tr role="row"><th role="columnheader">Command</th><th role="columnheader">Raw tokens</th><th role="columnheader">trs tokens</th><th role="columnheader">Cut</th><th role="columnheader">Anchors kept</th><th role="columnheader">What stays</th></tr>
         </thead>
         <tbody role="rowgroup">
-          <tr role="row"><td role="cell" data-label="Command"><code>git log -20</code></td><td role="cell" data-label="Raw tokens">5,390</td><td role="cell" data-label="trs tokens">1,363</td><td role="cell" data-label="Cut" class="winner">75%</td><td role="cell" data-label="Anchors kept">63%</td><td role="cell" data-label="What stays">subject, why, squash index; rest via <code>git show</code></td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>git diff HEAD~5</code></td><td role="cell" data-label="Raw tokens">12,687</td><td role="cell" data-label="trs tokens">7,928</td><td role="cell" data-label="Cut" class="winner">38%</td><td role="cell" data-label="Anchors kept">54%</td><td role="cell" data-label="What stays">hunks from every file, code first; cuts are marked and the full diff saved</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>find src -name '*.rs'</code></td><td role="cell" data-label="Raw tokens">2,195</td><td role="cell" data-label="trs tokens">338</td><td role="cell" data-label="Cut" class="winner">85%</td><td role="cell" data-label="Anchors kept">44%</td><td role="cell" data-label="What stays">grouped by directory; full list saved</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>ls -la src</code></td><td role="cell" data-label="Raw tokens">3,001</td><td role="cell" data-label="trs tokens">1,051</td><td role="cell" data-label="Cut" class="winner">65%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays"></td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>cargo test</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">829</td><td role="cell" data-label="trs tokens">197</td><td role="cell" data-label="Cut" class="winner">76%</td><td role="cell" data-label="Anchors kept">56%</td><td role="cell" data-label="What stays">each failure: location, message, left/right</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>pytest</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">372</td><td role="cell" data-label="trs tokens">122</td><td role="cell" data-label="Cut" class="winner">67%</td><td role="cell" data-label="Anchors kept">58%</td><td role="cell" data-label="What stays">names, <code>E</code> lines, <code>file.py:N</code></td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>bun test</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">548</td><td role="cell" data-label="trs tokens">249</td><td role="cell" data-label="Cut" class="winner">55%</td><td role="cell" data-label="Anchors kept">70%</td><td role="cell" data-label="What stays">expected vs received, location</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>gh run list</code></td><td role="cell" data-label="Raw tokens">450</td><td role="cell" data-label="trs tokens">298</td><td role="cell" data-label="Cut" class="winner">34%</td><td role="cell" data-label="Anchors kept">0%</td><td role="cell" data-label="What stays">run id, title, workflow, branch, duration</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>grep -rn -C2</code></td><td role="cell" data-label="Raw tokens">1,945</td><td role="cell" data-label="trs tokens">1,508</td><td role="cell" data-label="Cut" class="winner">22%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">every match and every context line</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>git log -20</code></td><td role="cell" data-label="Raw tokens">3,320</td><td role="cell" data-label="trs tokens">1,251</td><td role="cell" data-label="Cut" class="winner">62%</td><td role="cell" data-label="Anchors kept">93%</td><td role="cell" data-label="What stays">subject, why, squash index; rest via <code>git show</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>git diff HEAD~5</code></td><td role="cell" data-label="Raw tokens">27,172</td><td role="cell" data-label="trs tokens">7,554</td><td role="cell" data-label="Cut" class="winner">72%</td><td role="cell" data-label="Anchors kept">54%</td><td role="cell" data-label="What stays">hunks from every file, code first; cuts are marked and the full diff saved</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>find src -name '*.rs'</code></td><td role="cell" data-label="Raw tokens">2,324</td><td role="cell" data-label="trs tokens">265</td><td role="cell" data-label="Cut" class="winner">89%</td><td role="cell" data-label="Anchors kept">28%</td><td role="cell" data-label="What stays">grouped by directory; full list saved</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>ls -la src</code></td><td role="cell" data-label="Raw tokens">4,096</td><td role="cell" data-label="trs tokens">1,517</td><td role="cell" data-label="Cut" class="winner">63%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">name, size, permissions and date of every file; what they share prints once</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>cargo test</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">846</td><td role="cell" data-label="trs tokens">217</td><td role="cell" data-label="Cut" class="winner">74%</td><td role="cell" data-label="Anchors kept">56%</td><td role="cell" data-label="What stays">each failure: location, message, left/right</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>pytest</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">372</td><td role="cell" data-label="trs tokens">133</td><td role="cell" data-label="Cut" class="winner">64%</td><td role="cell" data-label="Anchors kept">58%</td><td role="cell" data-label="What stays">names, <code>E</code> lines, <code>file.py:N</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>bun test</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">551</td><td role="cell" data-label="trs tokens">252</td><td role="cell" data-label="Cut" class="winner">54%</td><td role="cell" data-label="Anchors kept">70%</td><td role="cell" data-label="What stays">expected vs received, location</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>gh run list</code></td><td role="cell" data-label="Raw tokens">495</td><td role="cell" data-label="trs tokens">337</td><td role="cell" data-label="Cut" class="winner">32%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">run id, title, workflow, branch, duration</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>grep -rn -C2</code></td><td role="cell" data-label="Raw tokens">2,830</td><td role="cell" data-label="trs tokens">1,648</td><td role="cell" data-label="Cut" class="winner">42%</td><td role="cell" data-label="Anchors kept">82%</td><td role="cell" data-label="What stays">matches with their context, up to a limit per file; the rest is counted and saved</td></tr>
           <tr role="row"><td role="cell" data-label="Command"><code>gh pr view</code></td><td role="cell" data-label="Raw tokens">922</td><td role="cell" data-label="trs tokens">881</td><td role="cell" data-label="Cut" class="winner">4%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">the whole PR body</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>ps aux</code></td><td role="cell" data-label="Raw tokens">123,367</td><td role="cell" data-label="trs tokens">886</td><td role="cell" data-label="Cut" class="winner">99%</td><td role="cell" data-label="Anchors kept">0%</td><td role="cell" data-label="What stays">top processes; full list saved, path printed</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>git show rev:file</code></td><td role="cell" data-label="Raw tokens">1,692</td><td role="cell" data-label="trs tokens">1,692</td><td role="cell" data-label="Cut" class="winner">0%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">verbatim: it is a file</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>ps aux</code></td><td role="cell" data-label="Raw tokens">188,159</td><td role="cell" data-label="trs tokens">916</td><td role="cell" data-label="Cut" class="winner">99%</td><td role="cell" data-label="Anchors kept">0%</td><td role="cell" data-label="What stays">top processes; full list saved, path printed</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>git show rev:file</code></td><td role="cell" data-label="Raw tokens">1,618</td><td role="cell" data-label="trs tokens">1,618</td><td role="cell" data-label="Cut" class="winner">0%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">verbatim: it is a file</td></tr>
         </tbody>
       </table>
     </div>
@@ -1384,6 +1386,8 @@ User instructions always override these rules.</pre>
         <pre class="rules-block"><span class="prompt">$</span> trs stats                 <span class="comment"># totals, saved per day, top commands</span>
 <span class="prompt">$</span> trs stats --by-agent      <span class="comment"># the same, split by agent</span>
 <span class="prompt">$</span> trs stats --by-command    <span class="comment"># grouped by command family</span>
+<span class="prompt">$</span> trs stats --by-category   <span class="comment"># what agents run: read, search, git, build...</span>
+<span class="prompt">$</span> trs stats --reads         <span class="comment"># which files they open, and how often</span>
 <span class="prompt">$</span> trs stats --json          <span class="comment"># for your own dashboard</span></pre>
       </div>
       <div class="feature">
@@ -1401,6 +1405,7 @@ User instructions always override these rules.</pre>
       <div><dt>File reader</dt><dd><code>trs read -l aggressive</code> extracts only function signatures. Minimal mode strips comments.</dd></div>
       <div><dt>Agent attribution</dt><dd><code>trs rewrite</code> and plugin templates inject <code>TRS_AGENT=&lt;label&gt;</code> into the rewritten command so history logs who fired the run: Claude, Gemini, Grok Build app, OpenCode, Kilo. Rules-only agents show as <em>(untagged)</em>; we don't invent labels we can't verify.</dd></div>
       <div><dt>Self-upgrade</dt><dd><code>trs upgrade</code> detects your install channel (npm / curl|sh) and re-runs it. After a successful binary upgrade it also refreshes hook templates and re-installs the output-saver block where present.</dd></div>
+      <div><dt>Context check</dt><dd><code>trs doctor --context</code> lists the MCP servers and skills Claude Code loads in every session and you never use.</dd></div>
       <div><dt>Bug-report bundle</dt><dd><code>trs debug-info</code> packages version, platform, doctor checks, recent history, and tee logs into one paste-ready report. Use it when filing an issue or sharing a repro.</dd></div>
       <div><dt>Collision check</dt><dd><code>trs init</code> scans target configs for hooks from other token-compression tools (following <code>@imports</code> too) and aborts by default. <code>--replace</code> migrates cleanly; <code>--force</code> stacks at your own risk.</dd></div>
       <div><dt>Transparent wrappers</dt><dd>Built-ins like <code>time</code>, <code>nohup</code>, <code>noglob</code>, <code>command</code> are recognized automatically. Project-specific wrappers (<code>docker exec myapp</code>, <code>poetry run</code>, <code>direnv exec .</code>) plug in via <code>[hooks].transparent_prefixes</code> in <code>~/.trs/config.toml</code>.</dd></div>

@@ -79,8 +79,9 @@ relevant script and let the numbers speak. That's how we learn.
 
 ## Latest truth run
 
-2026-11-30, trs 0.10.6 with #313, on this repo, tokens counted with
-`o200k_base`.
+2026-12-30, trs 0.14.0, on this repo, tokens counted with `o200k_base`. This
+script asks as an agent other than Claude Code would for `find` and `grep`: it
+runs `trs <command>` directly.
 
 **Pipelines through the hook**: 9/9 match raw (1/9 on v0.8.1, before #162:
 the hook compressed the producer of any pipeline, so `| grep`, `| wc -l` and
@@ -91,17 +92,17 @@ the hook compressed the producer of any pipeline, so `| grep`, `| wc -l` and
 
 | command | raw tok | trs tok | cut | anchors kept | facts | same-size `tail` | buried | flag |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| `git log -10` | 4762 | 866 | 82% | 77% | 100% | 23% | 100% | |
-| `git log --oneline -30` | 657 | 657 | 0% | 100% | 100% | 100% | 100% | |
-| `git diff HEAD~1` | 18673 | 7760 | 58% | 52% | 88% | 38% | 88% | |
-| `git diff HEAD~5` | 45306 | 7724 | 83% | 47% | 89% | 39% | 97% | |
-| `git show HEAD --stat` | 429 | 304 | 29% | 92% | 92% | 50% | 100% | |
-| `git status` | 59 | 18 | 69% | 100% | 100% | 100% | 100% | |
-| `ls -la src` | 3162 | 1127 | 64% | 100% | 100% | 35% | 100% | |
-| `find src -name '*.rs'` | 2027 | 262 | 87% | 33% | 33% | 15% | 37% | BLIND |
-| `grep -rn 'fn main' src` | 809 | 672 | 17% | 100% | 100% | 68% | 100% | |
+| `git log -10` | 991 | 445 | 55% | 100% | 100% | 38% | 100% |  |
+| `git log --oneline -30` | 588 | 588 | 0% | 100% | 100% | 100% | 100% |  |
+| `git diff HEAD~1` | 408 | 192 | 53% | 50% | 100% | 0% | 100% |  |
+| `git diff HEAD~5` | 27172 | 7554 | 72% | 54% | 81% | 59% | 79% |  |
+| `git show HEAD --stat` | 109 | 72 | 34% | 100% | 100% | 67% | 100% |  |
+| `git status` | 52 | 14 | 73% | 100% | 100% | 100% | 100% |  |
+| `ls -la src` | 4096 | 1517 | 63% | 100% | 100% | 35% | 100% |  |
+| `find src -name '*.rs'` | 2324 | 265 | 89% | 28% | 28% | 13% | 33% | BLIND |
+| `grep -rn 'fn main' src` | 835 | 696 | 17% | 100% | 100% | 72% | 100% |  |
 | `grep -rn 'emit_compressed' src` | 228 | 232 | -2% | 100% | 100% | 87% | 100% | GREW |
-| `cargo clippy --all-targets` | 59 | 24 | 59% | 100% | 100% | 100% | 100% | |
+| `cargo clippy --all-targets` | 24 | 24 | 0% | 100% | 100% | 100% | 100% |  |
 
 0 RISK rows (cut of 90% or more with under 70% of facts), 0 SILENT. What the
 flags mean, read by eye:
@@ -136,116 +137,124 @@ summary replaces on purpose. So the default stays at 0.
 
 ## trs against similar tools
 
-2026-11-30, one repo state, all tools on one machine, `--reps 3`. trs 0.10.6
-with #313 (moved blocks print once) and #317 (rewrite lock). Versions: rtk
-1.2.1 (built from its clone; Homebrew still ships 0.42.3), squeez 1.50.0,
-token-saver 1.3.1, claw-compactor 7.1.0. Reproduce:
+2026-12-30, one repo state, all tools on one machine, `--reps 3`. Each tool at
+its latest release that day: trs 0.14.0, rtk 1.4.0, squeez 1.52.0, token-saver
+4.0.0, token-optimizer 5.13.90, claw-compactor 7.1.0. Reproduce:
 
 ```bash
 bash docs/development/benchmarks/compare/setup.sh     # builds the others from their clones
 python3 docs/development/benchmarks/compare/compare.py
+python3 docs/development/benchmarks/compare/compare.py --only trs --caller codex
 ```
 
 Every hook-based tool runs through its own agent hook: the hook decides
 (`hook ms`, paid on every agent call), then the shell runs what it returned
-(`exec +ms` over raw). claw-compactor has no hook, so its text API compresses
-the output instead. Anchors are paths, `file:line` refs, hashes and error lines
-taken from the raw output. "pipelines" counts the 9 checks from `truth.py`,
-compared after whitespace normalization.
+(`exec +ms` over raw). token-optimizer's hook runs after the command and
+replaces its output; Claude Code allows that only when the command succeeded, so
+its failing test runs come back raw. claw-compactor has no hook, so its text API
+compresses the output instead. Anchors are paths, `file:line` refs, hashes and
+error lines taken from the raw output. "pipelines" counts the 9 checks from
+`truth.py`, compared after whitespace normalization.
 
-token-optimizer is left out of this run: since v5 its PreToolUse hook is
-always silent and it compresses in a PostToolUse hook, which `compare.py` does
-not drive yet (it scores 2% cut, 98% anchors through the PreToolUse hook). Its
-2026-09-24 row was 36% cut, 43% anchors.
-
-The repo state moves with each run: here `HEAD~1` and `HEAD~5` span a merge
-of main, so the two `git diff` rows are 19k and 46k tokens raw (2k and 24k on
-2026-11-29). Compare tools within a run, not one run with another.
+The repo state moves with each run: compare tools within a run, not one run with
+another.
 
 38 commands, tokens: o200k_base
 
 | tool | tokens cut | anchors kept | RISK | grew | pipelines | hook ms | exec +ms |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| trs | 87% | 57% | 1 | 1 | 9/9 | 6.3 | 15.9 |
-| rtk | 86% | 40% | 1 | 0 | 8/9 | 19.6 | 9.8 |
-| token-saver | 26% | 62% | 6 | 0 | 8/9 | 56.6 | 96.4 |
-| squeez | 93% | 24% | 6 | 0 | 9/9 | 5.8 | 21.4 |
-| claw-compactor | 40% | 90% | 0 | 2 | n/a | 0.0 | 0.0 |
+| trs | 89% | 67% | 1 | 0 | 9/9 | 6.2 | 7.0 |
+| rtk | 87% | 37% | 1 | 0 | 8/9 | 28.8 | 10.2 |
+| token-saver | 10% | 60% | 4 | 0 | 8/9 | 61.8 | 94.6 |
+| squeez | 91% | 28% | 2 | 1 | 9/9 | 4.9 | 10.7 |
+| token-optimizer | 4% | 82% | 0 | 0 | 9/9 | 70.8 | 0.0 |
+| claw-compactor | 57% | 92% | 0 | 2 | n/a | 0.0 | 0.0 |
 
-Per command, so no single command decides the score (`ps aux` alone is 160k of
+Per command, so no single command decides the score (`ps aux` alone is 188k of
 the raw tokens), with facts read for meaning (`truth.facts`):
 
 | tool | mean cut | median cut | facts kept, mean | facts kept, pooled | commands with no fact left |
 |---|---:|---:|---:|---:|---:|
-| trs | 33% | 25% | 93% | 66% | 1 |
-| rtk | 36% | 39% | 80% | 46% | 3 |
-| token-saver | 36% | 35% | 76% | 69% | 2 |
-| squeez | 34% | 20% | 67% | 27% | 1 |
-| claw-compactor | 19% | 17% | 92% | 95% | 0 |
+| trs | 27% | 20% | 95% | 72% | 1 |
+| rtk | 33% | 36% | 83% | 40% | 3 |
+| token-saver | 35% | 31% | 78% | 63% | 2 |
+| squeez | 27% | 0% | 73% | 29% | 1 |
+| token-optimizer | 9% | 0% | 92% | 81% | 1 |
+| claw-compactor | 19% | 16% | 89% | 93% | 0 |
+
+Without `ps aux`, trs cuts 51% and keeps 98% of the facts; rtk 45% and 55%;
+squeez 73% and 38%; token-saver 43% and 49%; token-optimizer 17% and 74%;
+claw-compactor 16% and 90%.
+
+**trs in other agents.** The table is what Claude Code gets, where `grep`, `find`
+and `rg` run without trs since 0.13.0 (#374). Every other agent gets them
+compressed (`--caller codex`, one rep): 90% of the tokens cut, 33% mean and
+median per command, 92% of the facts kept per command. `find src -name "*.rs"`
+goes from 0% to 89%, and `grep -C2` from 0% to 42%.
 
 Per command, `cut / anchors kept`:
 
-| command | raw tok | trs | rtk | token-saver | squeez | claw-compactor |
-|---|---:|---:|---:|---:|---:|---:|
-| `grep -n "fn " src/report.rs` | 133 | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% |
-| `grep -rn "emit_compressed" src` | 228 | -2% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | -8% / 47% |
-| `grep -rn "fn main" src` | 809 | 17% / 100% | 0% / 100% | 47% / 63% | 70% / 39% | 18% / 32% |
-| `grep -rn -A3 "pub(crate) fn" src/report.rs` | 328 | 9% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 4% / 100% |
-| `grep -rn -C2 "is_verbatim_invocation" src` | 2151 | 23% / 100% | 0% / 100% | 67% / 76% | 39% / 38% | 12% / 100% |
-| `grep -rn "TODO\|FIXME" src` | 596 | 10% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 11% / 33% |
-| `rg -n "captures_output" src` | 40 | 2% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | -20% / 33% |
-| `git log -5` | 3256 | 86% / 72% | 87% / 39% | 97% / 33% | 90% / 22% | 41% / 67% |
-| `git log -20` | 6785 | 77% / 80% | 75% / 63% | 97% / 26% | 91% / 24% | 45% / 80% |
-| `git log --oneline -30` | 657 | 0% / 100% | 0% / 100% | 68% / 31% | 58% / 41% | 6% / 100% |
-| `git log --stat -3` | 857 | 0% / 100% | 0% / 100% | 94% / 40% | 64% / 40% | 33% / 100% |
-| `git diff HEAD~1` | 19454 | 60% / 52% | 58% / 64% | 42% / 63% | 97% / 9% | 12% / 91% |
-| `git diff HEAD~5` | 46087 | 83% / 47% | 74% / 54% | 50% / 57% | 99% / 6% | 16% / 82% |
-| `git diff HEAD~3 --stat` | 459 | 23% / 100% | 0% / 100% | 50% / 56% | 0% / 100% | 23% / 97% |
-| `git show HEAD` | 120 | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 8% / 100% |
-| `git show HEAD --stat` | 429 | 29% / 92% | 0% / 100% | 0% / 100% | 32% / 54% | 17% / 96% |
-| `git show HEAD~2:src/report.rs` | 1616 | 0% / 100% | 0% / 100% | 0% / 100% | 53% / 25% | 35% / 100% |
-| `git status` | 141 | 66% / 100% | 61% / 100% | 35% / 100% | 36% / 100% | 28% / 100% |
-| `git branch -a` | 240 | 48% / 100% | 49% / 100% | 70% / 100% | 5% / 100% | 16% / 100% |
-| `ls -la` | 1164 | 70% / 100% | 69% / 100% | 75% / 100% | 25% / 92% | 12% / 100% |
-| `ls -la src` | 3162 | 64% / 100% | 81% / 46% | 86% / 46% | 72% / 27% | 12% / 100% |
-| `find src -name "*.rs"` | 2027 | 87% / 33% | 89% / 0% | 90% / 10% | 84% / 16% | 12% / 100% |
-| `find . -name "*.md" -not -path "./target/*"` | 4473 | 53% / 98% | 90% / 28% | 10% / 88% | 92% / 17% | 5% / 97% |
-| `wc -l src/rewrite.rs src/rewrite_decide.rs src/report.rs src/init.rs` | 38 | 0% / 100% | 40% / 0% | 0% / 100% | 0% / 100% | 29% / 100% |
-| `tail -50 src/rewrite_decide.rs` | 383 | 0% / 100% | 0% / 100% | 0% / 100% | 35% / 100% | 41% / 100% |
-| `cargo build` | 24 | 0% / 100% | 0% / 100% | 4% / 100% | 0% / 100% | 17% / 100% |
-| `cargo clippy --all-targets` | 24 | 0% / 100% | 67% / 100% | 4% / 100% | 0% / 100% | 17% / 100% |
-| `gh pr list --state all --limit 30` | 1260 | 28% / 100% | 59% / 0% | 0% / 100% | 0% / 100% | 11% / 100% |
-| `gh pr view 162` | 922 | 4% / 100% | 0% / 100% | 46% / 25% | 0% / 100% | 22% / 75% |
-| `gh run list --limit 10` | 470 | 33% / 100% | 75% / 100% | 0% / 100% | 0% / 100% | 24% / 100% |
-| `ps aux` | 159863 | 99% / 0% | 99% / 1% | 10% / 90% | 97% / 4% | 54% / 94% |
-| `docker ps -a` | 231 | 41% / 20% | 30% / 80% | 35% / 20% | 0% / 100% | 21% / 100% |
-| `docker images` | 403 | 13% / 100% | 49% / 0% | 92% / 0% | 0% / 100% | 19% / 100% |
-| `cargo test` | 829 | 76% / 56% | 77% / 67% | 65% / 100% | 75% / 50% | 67% / 89% |
-| `cargo build` | 24 | 0% / 100% | 0% / 100% | 4% / 100% | 0% / 100% | 17% / 100% |
-| `bun test` | 548 | 55% / 70% | 58% / 80% | 90% / 40% | 15% / 90% | 22% / 100% |
-| `pytest` | 372 | 67% / 58% | 63% / 42% | 41% / 92% | 73% / 42% | 7% / 100% |
-| `pytest -q` | 223 | 44% / 64% | 38% / 45% | 9% / 91% | 0% / 91% | 8% / 91% |
+| command | raw tok | trs | rtk | token-saver | squeez | token-optimizer | claw-compactor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `grep -n "fn " src/report.rs` | 133 | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% |
+| `grep -rn "emit_compressed" src` | 228 | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | -8% / 47% |
+| `grep -rn "fn main" src` | 835 | 0% / 100% | 0% / 100% | 46% / 65% | 68% / 42% | 0% / 100% | 17% / 33% |
+| `grep -rn -A3 "pub(crate) fn" src/report.rs` | 329 | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 4% / 100% |
+| `grep -rn -C2 "is_verbatim_invocation" src` | 2830 | 0% / 100% | 0% / 100% | 37% / 85% | 51% / 13% | 79% / 38% | 13% / 96% |
+| `grep -rn "TODO\|FIXME" src` | 596 | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 11% / 33% |
+| `rg -n "captures_output" src` | 40 | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | -20% / 33% |
+| `git log -5` | 482 | 54% / 100% | 55% / 100% | 80% / 100% | 45% / 86% | 20% / 100% | 37% / 100% |
+| `git log -20` | 3320 | 62% / 93% | 63% / 93% | 94% / 43% | 83% / 43% | 65% / 96% | 48% / 86% |
+| `git log --oneline -30` | 588 | 0% / 100% | 0% / 100% | 68% / 30% | 58% / 33% | 0% / 100% | 0% / 100% |
+| `git log --stat -3` | 456 | 0% / 100% | 0% / 100% | 87% / 33% | 46% / 58% | 0% / 100% | 26% / 100% |
+| `git diff HEAD~1` | 408 | 53% / 50% | 12% / 50% | 40% / 50% | 0% / 100% | 0% / 100% | 6% / 100% |
+| `git diff HEAD~5` | 27172 | 72% / 54% | 45% / 67% | 28% / 74% | 98% / 11% | 0% / 100% | 10% / 90% |
+| `git diff HEAD~3 --stat` | 133 | 28% / 100% | 0% / 100% | 10% / 100% | 0% / 100% | 0% / 100% | 13% / 88% |
+| `git show HEAD` | 483 | 51% / 56% | 20% / 56% | 41% / 56% | 28% / 44% | 0% / 100% | 14% / 100% |
+| `git show HEAD --stat` | 109 | 34% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 7% / 100% |
+| `git show HEAD~2:src/report.rs` | 1618 | 0% / 100% | 0% / 100% | 0% / 100% | 53% / 25% | 0% / 100% | 35% / 100% |
+| `git status` | 52 | 73% / 100% | 44% / 100% | 25% / 100% | -12% / 100% | 0% / 100% | 17% / 100% |
+| `git branch -a` | 412 | 35% / 50% | 57% / 50% | 87% / 0% | 32% / 0% | 0% / 100% | 20% / 100% |
+| `ls -la` | 779 | 58% / 100% | 69% / 100% | 75% / 100% | 0% / 100% | 0% / 100% | 11% / 100% |
+| `ls -la src` | 4096 | 63% / 100% | 85% / 35% | 89% / 36% | 78% / 21% | 52% / 100% | 10% / 100% |
+| `find src -name "*.rs"` | 2324 | 0% / 100% | 90% / 0% | 92% / 8% | 86% / 13% | 78% / 32% | 13% / 100% |
+| `find . -name "*.md" -not -path "./target/*"` | 552 | 0% / 100% | 50% / 82% | 37% / 64% | 33% / 51% | 11% / 100% | 14% / 80% |
+| `wc -l src/rewrite.rs src/rewrite_decide.rs src/report.rs src/init.rs` | 38 | 0% / 100% | 40% / 0% | 0% / 100% | 0% / 100% | 0% / 100% | 29% / 100% |
+| `tail -50 src/rewrite_decide.rs` | 383 | 0% / 100% | 0% / 100% | 0% / 100% | 35% / 100% | 0% / 100% | 41% / 100% |
+| `cargo build` | 24 | 0% / 100% | 0% / 100% | 4% / 100% | 0% / 100% | 0% / 100% | 17% / 100% |
+| `cargo clippy --all-targets` | 24 | 0% / 100% | 67% / 100% | 4% / 100% | 0% / 100% | 0% / 100% | 17% / 100% |
+| `gh pr list --state all --limit 30` | 1272 | 28% / 57% | 58% / 29% | 1% / 100% | 0% / 100% | 37% / 43% | 13% / 71% |
+| `gh pr view 162` | 922 | 4% / 100% | 0% / 100% | 46% / 25% | 0% / 100% | 0% / 100% | 22% / 75% |
+| `gh run list --limit 10` | 495 | 32% / 100% | 76% / 100% | 0% / 100% | 0% / 100% | 0% / 100% | 31% / 100% |
+| `ps aux` | 188159 | 100% / 0% | 99% / 0% | 0% / 99% | 96% / 6% | 0% / 99% | 69% / 99% |
+| `docker ps -a` | 481 | 40% / 31% | 34% / 69% | 33% / 31% | 0% / 100% | 0% / 100% | 32% / 69% |
+| `docker images` | 621 | 13% / 100% | 51% / 0% | 92% / 0% | 0% / 100% | 0% / 100% | 24% / 100% |
+| `cargo test` | 846 | 74% / 56% | 78% / 67% | 64% / 100% | 76% / 50% | 0% / 100% | 63% / 89% |
+| `cargo build` | 24 | 0% / 100% | 0% / 100% | 4% / 100% | 0% / 100% | 0% / 100% | 17% / 100% |
+| `bun test` | 551 | 54% / 70% | 57% / 80% | 90% / 40% | 15% / 90% | 0% / 90% | 22% / 100% |
+| `pytest` | 372 | 64% / 58% | 63% / 42% | 41% / 92% | 73% / 42% | 0% / 100% | 7% / 100% |
+| `pytest -q` | 223 | 40% / 64% | 38% / 45% | 9% / 91% | 0% / 91% | 0% / 91% | 8% / 91% |
 
 Read by eye before trusting a cell:
 
-- **No tool gets both.** squeez cuts the most (93%) and keeps the fewest anchors
-  (24%). claw-compactor keeps the most (90%) and cuts 40%. rtk cuts about what
-  trs cuts (86% against 87%) and keeps 40% of the anchors against 57%, and 46%
-  of the facts pooled against 66%.
-- **Speed.** squeez and trs have the fastest hooks (5.8 and 6.3 ms to decide).
-  Over raw, trs adds 15.9 ms against rtk's 9.8 (5.1 and 7.8 on 2026-11-29).
-  The widest gaps are `pytest`, `gh` and `cargo`, which swing by tens of ms
-  between runs, so this column orders nothing. token-saver's Python hook
-  costs 57 ms to decide.
-- **Pipelines.** rtk still rewrites the first command of one pipeline:
-  `git status | head -3` gives its summary instead of git's first lines. trs
-  had this bug until #162. token-saver misses one this run.
-- **Where trs cuts little, on purpose.** `grep` keeps every match and the
-  context lines the caller asked for. `gh pr view` keeps the PR body. `git log
+- **No tool gets both.** squeez cuts the most (91%) and keeps the fewest anchors
+  (28%). claw-compactor keeps the most (92%) and cuts 57%. trs cuts 89% and rtk
+  87%; trs keeps 67% of the anchors against 37%, and 72% of the facts against 40%.
+- **rtk cuts more on a typical command** (36% median against 20%). Part of it is
+  a choice: trs leaves Claude Code's searches alone (its median is 33% in agents
+  where it does not), and `ls -la` keeps the permissions and date of every file
+  (63% cut on `src`, all anchors kept; rtk cuts 85% and keeps 35%).
+- **Speed.** squeez and trs decide in about 5 and 6 ms, rtk in 29, token-saver and
+  token-optimizer in more than 60. The `exec` column swings by several ms between
+  runs, so it orders nothing between trs, rtk and squeez.
+- **Pipelines.** rtk and token-saver still rewrite the first command of
+  `git status | head -3` and give their summary instead of git's first lines. trs
+  had this bug until #162.
+- **Where trs cuts little, on purpose.** `gh pr view` keeps the PR body. `git log
   --stat`/`-p`, `tail` and `git show rev:file` are passed through verbatim.
-- **Where trs still loses anchors.** A diff over 24KB keeps code first and
-  drops context lines; a block moved between files prints once (#313). `find`
-  over a big tree lists per directory. `ps aux` keeps the top processes.
+- **Where trs still loses anchors.** On `git diff HEAD~5` rtk keeps 68 of 74
+  facts and trs 60, with twice the tokens: past 24 KB trs shares the budget
+  between files, code first. `ps aux` keeps the top processes.
 - **Zero-anchor rows are not always a loss.** For `ps aux`, the anchors are
   PIDs in a list the agent rarely reads whole, and the full list is one path
   away.

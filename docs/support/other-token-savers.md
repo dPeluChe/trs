@@ -14,11 +14,11 @@ update it as new tools appear.
   shell compression. TOML filter pipeline, SQLite usage tracking,
   dedicated `rtk gain` analytics. Overlaps significantly with trs on
   the core rewrite surface.
-- **token-optimizer**: Python hook script (`bash_hook.py`) shipped as a
-  Claude Code plugin, not a global package. Hook integration focused on
-  Claude Code.
-- **token-saver**: early-stage shell wrapper, smaller scope than
-  rtk / trs.
+- **token-optimizer**: Python scripts shipped as a Claude Code plugin, not a
+  global package. It compresses after the command ran, by replacing the
+  output in a `PostToolUse` hook, and it also covers reads and MCP results.
+- **token-saver**: Python wrapper with a `PreToolUse` hook. Its version 4
+  adds local previews of saved output, log grouping and source outlines.
 - **ccp** (Claude Code Proxy): proxy-layer approach that sits
   between the agent and the network, compressing responses
   in-flight. Different positioning from per-command rewriters.
@@ -51,7 +51,7 @@ What we read in both, and what trs takes from it:
 - **Rewrites input and output.** Input hooks compress what the agent
   *sees* (`trs rewrite`). The output-saver block compresses what the
   agent *emits*. Most alternatives cover only one side.
-- **Nine agents supported.** See [`agents.md`](./agents.md).
+- **Eighteen agents supported.** See [`agents.md`](./agents.md).
 - **30+ dedicated parsers.** Plus generic compression fallback so
   unknown commands still get cleanup (it saves little: 2-16% measured).
 - **Single static binary.** No Node / Python / Ruby runtime. ~4 ms
