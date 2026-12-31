@@ -112,14 +112,22 @@ fn parse_ps(input: &str) -> Option<Vec<Proc>> {
 /// `ps aux` or `ps -ef`, and nothing else: with `-o` the caller chose the
 /// columns, and the summary would drop the ones it has no place for.
 fn is_default_layout(cols: &[&str]) -> bool {
-    let has = |names: &[&str]| names.iter().all(|n| cols.contains(n));
-    match cols.len() {
-        11 => has(&[
-            "USER", "PID", "%CPU", "%MEM", "VSZ", "RSS", "STAT", "COMMAND",
-        ]),
-        8 => has(&["UID", "PID", "PPID", "C", "STIME", "CMD"]),
-        _ => false,
-    }
+    matches!(
+        cols,
+        [
+            "USER",
+            "PID",
+            "%CPU",
+            "%MEM",
+            "VSZ",
+            "RSS",
+            "TT" | "TTY",
+            "STAT",
+            "START" | "STARTED",
+            "TIME",
+            "COMMAND"
+        ] | ["UID", "PID", "PPID", "C", "STIME", "TTY", "TIME", "CMD"]
+    )
 }
 
 /// Split `row` into `(first N whitespace-separated fields, rest)`.
@@ -305,6 +313,8 @@ alice              200   0.5  1.0 500000 80000   ??  R    10:00AM   0:05.00 /App
             "USER PID ELAPSED COMMAND",
             "USER PID PPID %CPU COMMAND",
             "UID PID PPID C STIME TTY TIME ELAPSED CMD",
+            "UID PID PPID C STIME TIME ELAPSED CMD",
+            "USER PID %CPU %MEM VSZ RSS STAT STARTED TIME ELAPSED COMMAND",
         ] {
             let input = format!("{header}\nroot 1 0 0 0 0 0 0 /sbin/launchd\n");
             assert!(parse_ps(&input).is_none(), "{header}");
