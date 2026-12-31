@@ -226,3 +226,43 @@ fn a_digest_is_read_only_for_the_project_that_was_named() {
     assert_eq!(code, Some(1));
     assert!(err.contains("--read me/trs") && err.contains("--read them/trs"));
 }
+
+#[test]
+fn a_digest_replaces_only_its_own_project() {
+    let home = tempfile::tempdir().unwrap();
+    let work = tempfile::tempdir().unwrap();
+    let ingest = |project: &str| {
+        let root = work.path().join(project);
+        support::write_file(&root, "main.rs", "fn main() { let kept = 1; }\n");
+        let done = Command::cargo_bin("trs")
+            .unwrap()
+            .env("TRS_HOME", home.path())
+            .arg("ingest")
+            .arg(&root)
+            .status()
+            .unwrap();
+        assert!(done.success());
+    };
+    let saved = |name: &str| home.path().join("ingest").join(name).exists();
+
+    ingest("me/app");
+    ingest("them/app");
+    assert!(saved("me/app.md") && saved("me/app.json"));
+    assert!(saved("them/app.md"));
+
+    // The same project under a new owner: the old copy goes, with its sidecar.
+    let root = work.path().join("me/app");
+    let git = |args: &[&str]| {
+        let done = std::process::Command::new("git")
+            .args(args)
+            .current_dir(&root)
+            .status();
+        assert!(done.unwrap().success());
+    };
+    git(&["init", "-q"]);
+    git(&["remote", "add", "origin", "https://github.com/acme/app.git"]);
+    ingest("me/app");
+    assert!(saved("acme/app.md"));
+    assert!(!saved("me/app.md") && !saved("me/app.json"));
+    assert!(saved("them/app.md"));
+}

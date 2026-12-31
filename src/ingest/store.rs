@@ -286,12 +286,16 @@ pub(super) fn save_to_store(content: &str, config: &IngestConfig) -> std::io::Re
                 continue; // same owner, skip
             }
             let old_path = old_owner.path().join(&filename);
-            if old_path.exists() {
+            // Another owner's repo with the same name is not this project moved.
+            let same_project = meta::load_meta(&old_path)
+                .is_some_and(|m| m.project_root == config.root.display().to_string());
+            if same_project {
                 eprintln!(
                     "trs ingest: migrating {}/{} -> {}/{}",
                     old_owner_name, repo, owner, repo
                 );
                 let _ = std::fs::remove_file(&old_path);
+                let _ = std::fs::remove_file(meta::meta_path_for(&old_path));
                 // Remove empty owner dir
                 if std::fs::read_dir(old_owner.path())
                     .map(|mut d| d.next().is_none())
