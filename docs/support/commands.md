@@ -125,7 +125,7 @@ Dispatched the same as any other linter (compact by default, `--json` for struct
 
 | Command | Aliases routed | Notes |
 |---|---|---|
-| `ls` | `lsd`, `exa`, `eza` | long format parsed; `--json` passthrough |
+| `ls` | `lsd`, `exa`, `eza` | `ls -l` keeps name, size, permissions and date; what most rows share prints once on top (`unless shown: files -rw-r--r--, ...`); `-R` and several folders keep their headers; `--json` passthrough |
 | `find` | `fd` | result list compacted |
 | `grep` | `rg`, `ag`, `ack` | line/match format; also `git grep` |
 | `tree` | — | directory tree compressed |
