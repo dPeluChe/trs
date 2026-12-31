@@ -1261,7 +1261,7 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
         </div>
         <div class="digest-feature">
           <div class="digest-feature-title">Live example</div>
-          <div class="digest-feature-desc">trs ingests itself at <a href="https://github.com/dPeluChe/trs/blob/main/docs/development/codebase-digest.md">docs/development/codebase-digest.md</a>: ~42k tokens covering the whole repo.</div>
+          <div class="digest-feature-desc">trs ingests itself at <a href="https://github.com/dPeluChe/trs/blob/main/docs/development/codebase-digest.md">docs/development/codebase-digest.md</a>: ~60k tokens covering the whole repo.</div>
         </div>
       </div>
     </div>
@@ -1288,12 +1288,14 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
   <div class="container">
     <h2>Compression reference</h2>
     <p class="section-intro">
-      The 60% is a ceiling from real use: 58% over 84,325 commands since April,
-      24% to 48% in recent windows. It counts the output trs handles, not your
-      whole bill, and it varies with what you run. The table
-      is a fixed benchmark of 38 command shapes taken
-      from real agent sessions (trs v0.10.0, tokens counted with
-      <code class="inline">o200k_base</code>).
+      In one developer&rsquo;s real use trs cut 51% over 98,911 commands since
+      March, and 22% to 34% in the last 90 days. That counts the output trs
+      handles, not your whole bill, and it varies with what you run. The table
+      is a fixed benchmark: 12 of 38 command shapes taken
+      from real agent sessions (trs v0.14.0, tokens counted with
+      <code class="inline">o200k_base</code>). Claude Code runs its own
+      <code class="inline">find</code> and <code class="inline">grep</code> without trs;
+      those two rows are what other agents get.
       &ldquo;Anchors kept&rdquo; is the share of
       paths, <code class="inline">file:line</code> refs, hashes and error lines
       from the raw output that survive. Some rows cut little on purpose.
@@ -1306,18 +1308,18 @@ commit 5e4a745d1f2ee6ec3a871dffdade1c2a9aaf69d5
           <tr role="row"><th role="columnheader">Command</th><th role="columnheader">Raw tokens</th><th role="columnheader">trs tokens</th><th role="columnheader">Cut</th><th role="columnheader">Anchors kept</th><th role="columnheader">What stays</th></tr>
         </thead>
         <tbody role="rowgroup">
-          <tr role="row"><td role="cell" data-label="Command"><code>git log -20</code></td><td role="cell" data-label="Raw tokens">5,390</td><td role="cell" data-label="trs tokens">1,363</td><td role="cell" data-label="Cut" class="winner">75%</td><td role="cell" data-label="Anchors kept">63%</td><td role="cell" data-label="What stays">subject, why, squash index; rest via <code>git show</code></td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>git diff HEAD~5</code></td><td role="cell" data-label="Raw tokens">12,687</td><td role="cell" data-label="trs tokens">7,928</td><td role="cell" data-label="Cut" class="winner">38%</td><td role="cell" data-label="Anchors kept">54%</td><td role="cell" data-label="What stays">hunks from every file, code first; cuts are marked and the full diff saved</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>find src -name '*.rs'</code></td><td role="cell" data-label="Raw tokens">2,195</td><td role="cell" data-label="trs tokens">338</td><td role="cell" data-label="Cut" class="winner">85%</td><td role="cell" data-label="Anchors kept">44%</td><td role="cell" data-label="What stays">grouped by directory; full list saved</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>ls -la src</code></td><td role="cell" data-label="Raw tokens">3,001</td><td role="cell" data-label="trs tokens">1,051</td><td role="cell" data-label="Cut" class="winner">65%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays"></td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>cargo test</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">829</td><td role="cell" data-label="trs tokens">197</td><td role="cell" data-label="Cut" class="winner">76%</td><td role="cell" data-label="Anchors kept">56%</td><td role="cell" data-label="What stays">each failure: location, message, left/right</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>pytest</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">372</td><td role="cell" data-label="trs tokens">122</td><td role="cell" data-label="Cut" class="winner">67%</td><td role="cell" data-label="Anchors kept">58%</td><td role="cell" data-label="What stays">names, <code>E</code> lines, <code>file.py:N</code></td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>bun test</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">548</td><td role="cell" data-label="trs tokens">249</td><td role="cell" data-label="Cut" class="winner">55%</td><td role="cell" data-label="Anchors kept">70%</td><td role="cell" data-label="What stays">expected vs received, location</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>gh run list</code></td><td role="cell" data-label="Raw tokens">450</td><td role="cell" data-label="trs tokens">298</td><td role="cell" data-label="Cut" class="winner">34%</td><td role="cell" data-label="Anchors kept">0%</td><td role="cell" data-label="What stays">run id, title, workflow, branch, duration</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>grep -rn -C2</code></td><td role="cell" data-label="Raw tokens">1,945</td><td role="cell" data-label="trs tokens">1,508</td><td role="cell" data-label="Cut" class="winner">22%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">every match and every context line</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>git log -20</code></td><td role="cell" data-label="Raw tokens">4,030</td><td role="cell" data-label="trs tokens">1,513</td><td role="cell" data-label="Cut" class="winner">62%</td><td role="cell" data-label="Anchors kept">86%</td><td role="cell" data-label="What stays">subject, why, squash index; rest via <code>git show</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>git diff HEAD~5</code></td><td role="cell" data-label="Raw tokens">48,880</td><td role="cell" data-label="trs tokens">7,481</td><td role="cell" data-label="Cut" class="winner">85%</td><td role="cell" data-label="Anchors kept">43%</td><td role="cell" data-label="What stays">hunks from every file, code first; cuts are marked and the full diff saved</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>find src -name '*.rs'</code></td><td role="cell" data-label="Raw tokens">2,324</td><td role="cell" data-label="trs tokens">265</td><td role="cell" data-label="Cut" class="winner">89%</td><td role="cell" data-label="Anchors kept">28%</td><td role="cell" data-label="What stays">grouped by directory; full list saved</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>ls -la src</code></td><td role="cell" data-label="Raw tokens">4,096</td><td role="cell" data-label="trs tokens">3,623</td><td role="cell" data-label="Cut" class="winner">12%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">name, size, permissions and date of every file</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>cargo test</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">846</td><td role="cell" data-label="trs tokens">217</td><td role="cell" data-label="Cut" class="winner">74%</td><td role="cell" data-label="Anchors kept">56%</td><td role="cell" data-label="What stays">each failure: location, message, left/right</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>pytest</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">372</td><td role="cell" data-label="trs tokens">133</td><td role="cell" data-label="Cut" class="winner">64%</td><td role="cell" data-label="Anchors kept">58%</td><td role="cell" data-label="What stays">names, <code>E</code> lines, <code>file.py:N</code></td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>bun test</code> (2 failing)<code></code></td><td role="cell" data-label="Raw tokens">548</td><td role="cell" data-label="trs tokens">252</td><td role="cell" data-label="Cut" class="winner">54%</td><td role="cell" data-label="Anchors kept">70%</td><td role="cell" data-label="What stays">expected vs received, location</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>gh run list</code></td><td role="cell" data-label="Raw tokens">458</td><td role="cell" data-label="trs tokens">308</td><td role="cell" data-label="Cut" class="winner">33%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">run id, title, workflow, branch, duration</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>grep -rn -C2</code></td><td role="cell" data-label="Raw tokens">2,830</td><td role="cell" data-label="trs tokens">1,648</td><td role="cell" data-label="Cut" class="winner">42%</td><td role="cell" data-label="Anchors kept">82%</td><td role="cell" data-label="What stays">matches with their context, up to a limit per file; the rest is counted and saved</td></tr>
           <tr role="row"><td role="cell" data-label="Command"><code>gh pr view</code></td><td role="cell" data-label="Raw tokens">922</td><td role="cell" data-label="trs tokens">881</td><td role="cell" data-label="Cut" class="winner">4%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">the whole PR body</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>ps aux</code></td><td role="cell" data-label="Raw tokens">123,367</td><td role="cell" data-label="trs tokens">886</td><td role="cell" data-label="Cut" class="winner">99%</td><td role="cell" data-label="Anchors kept">0%</td><td role="cell" data-label="What stays">top processes; full list saved, path printed</td></tr>
-          <tr role="row"><td role="cell" data-label="Command"><code>git show rev:file</code></td><td role="cell" data-label="Raw tokens">1,692</td><td role="cell" data-label="trs tokens">1,692</td><td role="cell" data-label="Cut" class="winner">0%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">verbatim: it is a file</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>ps aux</code></td><td role="cell" data-label="Raw tokens">180,489</td><td role="cell" data-label="trs tokens">936</td><td role="cell" data-label="Cut" class="winner">99%</td><td role="cell" data-label="Anchors kept">0%</td><td role="cell" data-label="What stays">top processes; full list saved, path printed</td></tr>
+          <tr role="row"><td role="cell" data-label="Command"><code>git show rev:file</code></td><td role="cell" data-label="Raw tokens">1,618</td><td role="cell" data-label="trs tokens">1,618</td><td role="cell" data-label="Cut" class="winner">0%</td><td role="cell" data-label="Anchors kept">100%</td><td role="cell" data-label="What stays">verbatim: it is a file</td></tr>
         </tbody>
       </table>
     </div>

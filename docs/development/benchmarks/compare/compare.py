@@ -32,6 +32,7 @@ SQ = os.path.join(CACHE, "squeez-target/release/squeez")
 RTK = os.path.join(CACHE, "rtk-target/release/rtk")
 TS = os.path.join(CLONES, "ppgranger/token-saver")
 TO = os.path.join(CLONES, "alexgreensh/token-optimizer/skills/token-optimizer/scripts/bash_compress_hook.py")
+CALLER = "claude"
 BASE = dict(os.environ, GIT_PAGER="cat", PAGER="cat", PATH=os.path.dirname(TRS) + ":" + os.environ["PATH"])
 RTK_ENV = dict(BASE, PATH=os.path.dirname(RTK) + ":" + BASE["PATH"])
 TO_ENV = {k: v for k, v in BASE.items() if k not in ("CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA", "CODEX_HOME")}
@@ -57,7 +58,7 @@ def ts_python():
 
 # tool -> (hook argv, hook stdin, how to read the hook's answer, env for the run)
 HOOKS = {
-    "trs": lambda c: ([TRS, "rewrite"], payload(c), updated, BASE),
+    "trs": lambda c: ([TRS, "rewrite", "--caller", CALLER], payload(c, hook_event_name="PreToolUse"), updated, BASE),
     "rtk": lambda c: ([RTK, "rewrite", c], None, lambda o: o.strip() or None, RTK_ENV),
     "token-saver": lambda c: ([ts_python(), os.path.join(TS, "scripts/hook_pretool.py")], payload(c), updated, BASE),
     "squeez": lambda c: ([SQ, "hook", "pre-tool-use"], payload(c, hook_event_name="PreToolUse"), updated,
@@ -159,8 +160,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--only", default="")
+    ap.add_argument("--caller", default=CALLER, help="agent trs answers to: Claude Code runs grep and find unwrapped")
     ap.add_argument("--out", default=os.path.join(CACHE, "compare.json"))
     a = ap.parse_args()
+    globals()["CALLER"] = a.caller
     tools = [t for t in [*HOOKS, AFTER, "claw-compactor"] if not a.only or t in a.only.split(",")]
     rows = []
     for cwd, cmd in corpus():
