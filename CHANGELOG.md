@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **doctor:** Show the MCP servers and skills you never use (#386)
 - **stats:** Group commands by what they are for (#392)
 - **stats:** Show which files agents read, and run those commands as written (#393)
+- **ls:** Print what most rows share once, and keep each folder's header (#395)
 
 ### Bug Fixes
 
