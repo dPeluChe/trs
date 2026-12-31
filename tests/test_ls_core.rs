@@ -494,6 +494,11 @@ fn a_device_keeps_its_numbers_and_its_date() {
         out.contains("null  3, 2  crw-rw-rw-  Jan 15 10:30\n"),
         "{out}"
     );
+    let out = parse_ls("crw-rw-rw- 1 root wheel 3, 2 2026-12-29 10:00 null\n");
+    assert!(
+        out.contains("null  3, 2  crw-rw-rw-  2026-12-29 10:00\n"),
+        "{out}"
+    );
 }
 
 #[test]

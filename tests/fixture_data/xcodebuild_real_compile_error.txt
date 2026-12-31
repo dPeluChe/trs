@@ -1,0 +1,103 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build -scheme Shop-Package -destination platform=macOS,arch=arm64 -derivedDataPath /Users/dev/shop/dd
+
+Resolve Package Graph
+2026-12-30 22:46:13.058 xcodebuild[35655:165814319] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  Shop: /Users/dev/shop
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:macOS, arch:arm64, id:00000000-0000000000000000, name:My Mac }
+WriteAuxiliaryFile /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Shop.DependencyStaticMetadataFileList (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop
+    write-file /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Shop.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop_const_extract_protocols.json (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop
+    write-file /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-OutputFileMap.json (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop
+    write-file /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-OutputFileMap.json
+
+Copy /Users/dev/shop/dd/Build/Intermediates.noindex/GeneratedModuleMaps/Shop.modulemap /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Shop.modulemap (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Shop.modulemap /Users/dev/shop/dd/Build/Intermediates.noindex/GeneratedModuleMaps
+
+SwiftDriver Shop normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop/.swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name Shop -Onone @/Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -target arm64-apple-macos12.0 -g -module-cache-path /Users/dev/shop/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/dev/shop/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/dev/shop/dd/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/dev/shop/dd/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/dev/shop/dd/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache -output-file-map /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/dev/shop/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/dev/shop/dd/ModuleCache.noindex -sdk-module-cache-path /Users/dev/shop/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/dev/shop/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name xc -emit-const-values -const-gather-protocols-list /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop_const_extract_protocols.json -Xcc -I/Users/dev/shop/dd/Build/Products/Debug/include -Xcc -I/Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/DerivedSources-normal/arm64 -Xcc -I/Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/DerivedSources/arm64 -Xcc -I/Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-Swift.h -working-directory /Users/dev/shop/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/dev/shop/dd/SDKExplicitPrecompiledModules/SwiftShims-7ZR7S2V1VNH10OHNUPNS2SK6O.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/dev/shop/dd/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-4B96TJN633GO213VP0YQZSJ8T.pcm
+
+SwiftCompile normal arm64 Compiling\ Cart.swift /Users/dev/shop/Sources/Shop/Cart.swift (in target 'Shop' from project 'Shop')
+
+SwiftCompile normal arm64 /Users/dev/shop/Sources/Shop/Cart.swift (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop/.swiftpm/xcode
+    builtin-SwiftPerFileCompile Cart.swift
+
+/Users/dev/shop/Sources/Shop/Cart.swift:7:48: error: cannot convert value of type 'String' to specified type 'Int'
+5 |     public func discount(_ percent: Int) -> Int { total() - total() * percent / 100 }
+6 | }
+7 | public func broken() -> Int { let price: Int = "ten"; return price + missingTax }
+  |                                                `- error: cannot convert value of type 'String' to specified type 'Int'
+8 | 
+
+/Users/dev/shop/Sources/Shop/Cart.swift:7:70: error: cannot find 'missingTax' in scope
+5 |     public func discount(_ percent: Int) -> Int { total() - total() * percent / 100 }
+6 | }
+7 | public func broken() -> Int { let price: Int = "ten"; return price + missingTax }
+  |                                                                      `- error: cannot find 'missingTax' in scope
+8 | 
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c -primary-file /Users/dev/shop/Sources/Shop/Cart.swift -emit-dependencies-path /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Cart.d -emit-const-values-path /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Cart.swiftconstvalues -emit-reference-dependencies-path /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Cart.swiftdeps -serialize-diagnostics-path /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Cart.dia -target arm64-apple-macos12.0 -disable-cross-import-overlay-search -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libSwiftMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#SwiftMacros -disable-implicit-swift-modules -Xcc -fno-implicit-modules -Xcc -fno-implicit-module-maps -explicit-swift-module-map-file /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-dependencies-1.json -Xllvm -aarch64-use-tbi -enable-objc-interop -stack-check -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -I /Users/dev/shop/dd/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/dev/shop/dd/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -module-cache-path /Users/dev/shop/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -no-color-diagnostics -Xcc -fno-color-diagnostics -enable-testing -g -debug-info-format\=dwarf -dwarf-version\=4 -profile-generate -profile-coverage-mapping -swift-version 5 -Onone -D SWIFT_PACKAGE -D DEBUG -D SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -D Xcode -serialize-debugging-options -enable-experimental-feature DebugDescriptionMacro -empty-abi-descriptor -validate-clang-modules-once -clang-build-session-file /Users/dev/shop/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -working-directory -Xcc /Users/dev/shop/.swiftpm/xcode -enable-anonymous-context-mangled-names -file-compilation-dir /Users/dev/shop/.swiftpm/xcode -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -Xcc -ivfsstatcache -Xcc /Users/dev/shop/dd/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -Xcc -I/Users/dev/shop/dd/Build/Products/Debug/include -Xcc -I/Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/DerivedSources-normal/arm64 -Xcc -I/Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/DerivedSources/arm64 -Xcc -I/Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -no-auto-bridging-header-chaining -module-name Shop -package-name xc -const-gather-protocols-file /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop_const_extract_protocols.json -disable-clang-spi -clang-target arm64-apple-macos27.3 -target-sdk-version 27.3 -target-sdk-name macosx27.3 -in-process-plugin-server-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/libSwiftInProcPluginServer.dylib -parse-as-library -o /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Cart.o -debug-module-path /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.swiftmodule -index-unit-output-path /Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Cart.o -index-store-path /Users/dev/shop/dd/Index.noindex/DataStore -index-system-modules
+SwiftEmitModule normal arm64 Emitting\ module\ for\ Shop (in target 'Shop' from project 'Shop')
+
+SwiftCompile normal arm64 (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop/.swiftpm/xcode
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for Shop (in target 'Shop' from project 'Shop')
+
+SwiftDriver\ Compilation\ Requirements Shop normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop/.swiftpm/xcode
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name Shop -Onone @/Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -target arm64-apple-macos12.0 -g -module-cache-path /Users/dev/shop/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/dev/shop/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/dev/shop/dd/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/dev/shop/dd/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/dev/shop/dd/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache -output-file-map /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/dev/shop/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/dev/shop/dd/ModuleCache.noindex -sdk-module-cache-path /Users/dev/shop/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/dev/shop/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name xc -emit-const-values -const-gather-protocols-list /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop_const_extract_protocols.json -Xcc -I/Users/dev/shop/dd/Build/Products/Debug/include -Xcc -I/Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/DerivedSources-normal/arm64 -Xcc -I/Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/DerivedSources/arm64 -Xcc -I/Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-Swift.h -working-directory /Users/dev/shop/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders /Users/dev/shop/dd/Build/Intermediates.noindex/GeneratedModuleMaps/Shop-Swift.h /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-Swift.h (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop
+    builtin-swiftHeaderTool -arch arm64 /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-Swift.h -o /Users/dev/shop/dd/Build/Intermediates.noindex/GeneratedModuleMaps/Shop-Swift.h
+
+Copy /Users/dev/shop/dd/Build/Products/Debug/Shop.swiftmodule/arm64-apple-macos.swiftdoc /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.swiftdoc (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.swiftdoc /Users/dev/shop/dd/Build/Products/Debug/Shop.swiftmodule/arm64-apple-macos.swiftdoc
+
+Copy /Users/dev/shop/dd/Build/Products/Debug/Shop.swiftmodule/arm64-apple-macos.swiftmodule /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.swiftmodule (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.swiftmodule /Users/dev/shop/dd/Build/Products/Debug/Shop.swiftmodule/arm64-apple-macos.swiftmodule
+
+Copy /Users/dev/shop/dd/Build/Products/Debug/Shop.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.swiftsourceinfo (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.swiftsourceinfo /Users/dev/shop/dd/Build/Products/Debug/Shop.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo
+
+Copy /Users/dev/shop/dd/Build/Products/Debug/Shop.swiftmodule/arm64-apple-macos.abi.json /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.abi.json (in target 'Shop' from project 'Shop')
+    cd /Users/dev/shop
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.abi.json /Users/dev/shop/dd/Build/Products/Debug/Shop.swiftmodule/arm64-apple-macos.abi.json
+
+PruneExplicitPrecompiledModules /Users/dev/shop/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/dev/shop/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/dev/shop/dd/SDKExplicitPrecompiledModules
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal arm64 /Users/dev/shop/Sources/Shop/Cart.swift (in target 'Shop' from project 'Shop')
+	SwiftCompile normal arm64 Compiling\ Cart.swift /Users/dev/shop/Sources/Shop/Cart.swift (in target 'Shop' from project 'Shop')
+	Building workspace Shop with scheme Shop-Package
+(3 failures)
