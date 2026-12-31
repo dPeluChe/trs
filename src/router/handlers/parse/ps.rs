@@ -70,13 +70,7 @@ fn parse_ps(input: &str) -> Option<Vec<Proc>> {
     let header = lines.next()?;
     let cols = header.split_whitespace().collect::<Vec<_>>();
 
-    // Require a recognizable header — `ps aux` and `ps -ef` layouts
-    // both have USER/UID + PID + %CPU or CMD near the start.
-    let has_pid = cols.iter().any(|c| c.eq_ignore_ascii_case("PID"));
-    let has_user_or_uid = cols
-        .iter()
-        .any(|c| c.eq_ignore_ascii_case("USER") || c.eq_ignore_ascii_case("UID"));
-    if !has_pid || !has_user_or_uid {
+    if !is_default_layout(&cols) {
         return None;
     }
 
@@ -113,6 +107,19 @@ fn parse_ps(input: &str) -> Option<Vec<Proc>> {
         });
     }
     Some(procs)
+}
+
+/// `ps aux` or `ps -ef`, and nothing else: with `-o` the caller chose the
+/// columns, and the summary would drop the ones it has no place for.
+fn is_default_layout(cols: &[&str]) -> bool {
+    let has = |names: &[&str]| names.iter().all(|n| cols.contains(n));
+    match cols.len() {
+        11 => has(&[
+            "USER", "PID", "%CPU", "%MEM", "VSZ", "RSS", "STAT", "COMMAND",
+        ]),
+        8 => has(&["UID", "PID", "PPID", "C", "STIME", "CMD"]),
+        _ => false,
+    }
 }
 
 /// Split `row` into `(first N whitespace-separated fields, rest)`.
@@ -191,15 +198,23 @@ fn render_compact(procs: &[Proc]) -> String {
 
     let top = &sorted[..sorted.len().min(30)];
     let mut out = String::new();
-    out.push_str(&format!(
-        "ps: {} processes ({} sleeping/idle). Top by CPU:\n",
-        total, idle
-    ));
+    // `ps -ef` has no state or memory column.
+    let known = |value: &str| value != "?";
+    let idle = if procs.iter().any(|p| known(&p.stat)) {
+        format!(" ({idle} sleeping/idle)")
+    } else {
+        String::new()
+    };
+    out.push_str(&format!("ps: {total} processes{idle}. Top by CPU:\n"));
     for p in top {
-        out.push_str(&format!(
-            "  {:>8} {:>6} {:>5}% cpu {:>5}% mem  {:<4}  {}\n",
-            p.user, p.pid, p.cpu, p.mem, p.stat, p.cmd
-        ));
+        let mut row = format!("  {:>8} {:>6} {:>5}% cpu", p.user, p.pid, p.cpu);
+        if known(&p.mem) {
+            row.push_str(&format!(" {:>5}% mem", p.mem));
+        }
+        if known(&p.stat) {
+            row.push_str(&format!("  {:<4}", p.stat));
+        }
+        out.push_str(&format!("{row}  {}\n", p.cmd));
     }
     if sorted.len() > 30 {
         crate::parse_out::mark_dropped();
@@ -282,5 +297,27 @@ alice              200   0.5  1.0 500000 80000   ??  R    10:00AM   0:05.00 /App
         let short = shorten_command(long);
         assert!(short.starts_with("rustc"));
         assert!(short.len() < 50);
+    }
+
+    #[test]
+    fn chosen_columns_are_not_summarized() {
+        for header in [
+            "USER PID ELAPSED COMMAND",
+            "USER PID PPID %CPU COMMAND",
+            "UID PID PPID C STIME TTY TIME ELAPSED CMD",
+        ] {
+            let input = format!("{header}\nroot 1 0 0 0 0 0 0 /sbin/launchd\n");
+            assert!(parse_ps(&input).is_none(), "{header}");
+        }
+    }
+
+    #[test]
+    fn ps_ef_does_not_report_columns_it_lacks() {
+        let input = "  UID   PID  PPID   C STIME   TTY           TIME CMD\n    0     1     0   3 15Dec26 ??       254:20.09 /sbin/launchd\n";
+        let out = render_compact(&parse_ps(input).unwrap());
+        assert_eq!(
+            out,
+            "ps: 1 processes. Top by CPU:\n         0      1     3% cpu  launchd\n"
+        );
     }
 }

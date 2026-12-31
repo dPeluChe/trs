@@ -211,7 +211,7 @@ traffic but `trs init` does not name them.
 
 | Command | What gets parsed |
 |---|---|
-| `ps` | column-aware (robust against right-aligned columns) |
+| `ps aux` / `ps -ef` | the 30 processes that use the most CPU, with the total; with columns you choose (`-o`) the output is printed whole |
 | `du` | sorted by size descending, largest 15 kept, tail summarized |
 | `lsof` | one row per process instead of one per descriptor, address kept |
 | `pgrep` | identical command lines merged, `argv[0]` shortened to basename |
