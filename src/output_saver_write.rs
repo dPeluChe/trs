@@ -140,14 +140,17 @@ pub(crate) fn remove_agent_with_home(
         Target::NotSupported { reason } => Err(reason.to_string()),
         Target::Imported { dir, root_file } => {
             let saver_path = dir.join(IMPORT_FILENAME);
-            if saver_path.exists() {
-                fs::remove_file(&saver_path)
-                    .map_err(|e| format!("{}: {}", saver_path.display(), e))?;
+            for old in [&saver_path, &dir.join(IMPORT_FILENAME_LEGACY)] {
+                if old.exists() {
+                    fs::remove_file(old).map_err(|e| format!("{}: {}", old.display(), e))?;
+                }
             }
             let root_path = dir.join(&root_file);
             if let Ok(existing) = fs::read_to_string(&root_path) {
-                let import_line = format!("@{}", IMPORT_FILENAME);
-                let stripped = crate::text_util::without_line(&existing, &import_line);
+                let mut stripped = existing.clone();
+                for name in [IMPORT_FILENAME, IMPORT_FILENAME_LEGACY] {
+                    stripped = crate::text_util::without_line(&stripped, &format!("@{name}"));
+                }
                 crate::fs_atomic::write_if_unchanged(&root_path, &existing, &stripped)
                     .map_err(|e| format!("{}: {}", root_path.display(), e))?;
             }

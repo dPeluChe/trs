@@ -52,10 +52,6 @@ pub struct Limits {
     pub status_max_untracked: usize,
     /// Max chars for passthrough fallback (tier 3).
     pub passthrough_max_chars: usize,
-    /// Max depth for `trs json`.
-    pub json_max_depth: usize,
-    /// Max keys per object in `trs json`.
-    pub json_keys_per_object: usize,
     /// Max lines for tee output file (0 = unlimited).
     pub tee_max_bytes: usize,
     /// Max tee files to keep.
@@ -83,8 +79,6 @@ impl Default for Limits {
             status_max_files: 15,
             status_max_untracked: 10,
             passthrough_max_chars: 2000,
-            json_max_depth: 10,
-            json_keys_per_object: 30,
             tee_max_bytes: 1_048_576, // 1 MB
             tee_max_files: 20,
             min_input_chars: 0,
@@ -162,8 +156,7 @@ grep_max_per_file = 10
 status_max_files = 20
 status_max_untracked = 5
 passthrough_max_chars = 3000
-json_max_depth = 5
-json_keys_per_object = 15
+an_old_key_trs_dropped = 5
 tee_max_bytes = 524288
 tee_max_files = 10
 min_input_chars = 100
@@ -171,7 +164,6 @@ min_compression_pct = 15
 "#;
         let cfg: Config = toml::from_str(toml_str).unwrap();
         assert_eq!(cfg.limits.grep_max_results, 100);
-        assert_eq!(cfg.limits.json_max_depth, 5);
         assert_eq!(cfg.limits.tee_max_files, 10);
         assert_eq!(cfg.limits.min_input_chars, 100);
         assert_eq!(cfg.limits.min_compression_pct, 15);

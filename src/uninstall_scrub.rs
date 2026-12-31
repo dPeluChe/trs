@@ -4,11 +4,12 @@
 //! scrubbing and sentinel removal.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::hook_json::drop_trs;
 use crate::init::{file_has_any_trs_marker, AiTool};
 use crate::init_install_rules::{is_own_rules_file, plain_rules_range};
+use crate::output_saver_core::{scan_agent, Status, AGENTS};
 
 /// Filter `hooks.*[]` arrays in a JSON config to drop entries whose
 /// `command` contains `trs rewrite`. Empty arrays are kept (they're
@@ -137,51 +138,30 @@ pub(crate) fn remove_output_saver(agent_id: &str, dry_run: bool) -> Result<Strin
     crate::output_saver::remove_agent(agent_id)
 }
 
-/// Best-effort: does this agent have any output-saver artifact on disk?
-/// Imported agents (claude / gemini) store it as a sidecar `trs.md`;
-/// inline agents (codex / cursor / devin) wrap it with sentinels in
-/// their primary rules file.
+/// Asks the output saver itself, so a new agent there needs no path here.
 pub(crate) fn has_output_saver_installed(agent_id: &str) -> bool {
-    let Ok(home) = crate::init::home_dir() else {
-        return false;
-    };
-    let sidecar_path = match agent_id {
-        "claude" => Some(crate::agent_home::path(&home, ".claude/trs.md")),
-        "gemini" => Some(crate::agent_home::path(&home, ".gemini/trs.md")),
-        _ => None,
-    };
-    if let Some(p) = sidecar_path {
-        if p.exists() {
-            return true;
-        }
+    if matches!(scan_agent(agent_id), Status::AlreadyInstalled) {
+        return true;
     }
-    let inline_paths: Vec<PathBuf> = match agent_id {
-        "codex" => vec![
-            crate::codex::dir(&home).join("AGENTS.md"),
-            PathBuf::from("AGENTS.md"),
-        ],
-        "cursor" => vec![home.join(".cursor/.cursorrules")],
-        "devin" => vec![
-            PathBuf::from(".devin/rules/trs.md"),
-            PathBuf::from(".windsurfrules"),
-        ],
-        _ => vec![],
+    // A `trs.md` whose import line is gone is still ours to delete.
+    let sidecar = match agent_id {
+        "claude" => ".claude/trs.md",
+        "gemini" => ".gemini/trs.md",
+        _ => return false,
     };
-    inline_paths.iter().any(|p| {
-        p.exists()
-            && fs::read_to_string(p)
-                .map(|c| c.contains(crate::output_saver::SENTINEL_START))
-                .unwrap_or(false)
-    })
+    crate::init::home_dir().is_ok_and(|home| crate::agent_home::path(&home, sidecar).exists())
 }
 
-pub(crate) fn run_output_saver_removal(tool_name: &str, agent_id: &str, dry_run: bool) {
-    if !has_output_saver_installed(agent_id) {
-        return;
-    }
-    match remove_output_saver(agent_id, dry_run) {
-        Ok(msg) => println!("  - {}: {}", tool_name, msg),
-        Err(e) => eprintln!("  ! {} output-saver: {}", tool_name, e),
+/// Remove the block from every agent that has it, except those in `skip`.
+pub(crate) fn remove_every_output_saver(skip: &[&str], dry_run: bool) {
+    for agent in AGENTS.iter().filter(|a| !skip.contains(&a.id)) {
+        if !has_output_saver_installed(agent.id) {
+            continue;
+        }
+        match remove_output_saver(agent.id, dry_run) {
+            Ok(msg) => println!("  - {}: {}", agent.display, msg),
+            Err(e) => eprintln!("  ! {} output-saver: {}", agent.display, e),
+        }
     }
 }
 
@@ -192,12 +172,13 @@ pub(crate) fn output_saver_agent_id(tool: &AiTool) -> Option<&'static str> {
         AiTool::Codex => Some("codex"),
         AiTool::Cursor => Some("cursor"),
         AiTool::Devin => Some("devin"),
-        // Both Antigravity variants share Gemini's trs.md — uninstalling
-        // either touches the same file. We return their respective
-        // agent_ids so the per-tool report names them clearly; the
-        // underlying `output_saver::remove_agent` is idempotent.
-        AiTool::Antigravity => Some("antigravity"),
-        AiTool::AntigravityCLI => Some("antigravity-cli"),
+        AiTool::Droid => Some("droid"),
+        AiTool::OpenCode => Some("opencode"),
+        AiTool::Kilo => Some("kilo"),
+        AiTool::VsCode => Some("copilot"),
+        AiTool::OpenClaw => Some("openclaw"),
+        // Antigravity reads Gemini's trs.md: removing it for Antigravity
+        // alone would take it from Gemini CLI too.
         _ => None,
     }
 }

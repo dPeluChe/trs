@@ -146,7 +146,7 @@ USAGE:
     trs ingest [PATH|URL|owner/repo] [OPTIONS]
 
 OPTIONS:
-    -l, --level <LEVEL>    Compression: full, minimal, aggressive (default: full)
+    -l, --level <LEVEL>    Compression: full, minimal, aggressive (default: minimal)
     -b, --budget <TOKENS>  Token budget (e.g. 128k, 64000). Auto-truncates to fit.
     --changed              Only include files with uncommitted changes
     --since <REF>          Only include files changed since git ref (e.g. HEAD~5)

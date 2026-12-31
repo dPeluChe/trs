@@ -129,46 +129,33 @@ pub fn list_ingests() {
     }
 }
 
-/// Read a saved digest by project name (fuzzy match across all owners).
+/// Read a saved digest by project name, `owner/repo`, or part of either.
 /// If no name given, uses the current repo name.
 pub fn read_digest(name: Option<&str>, project_path: &Path) -> Result<(), String> {
     let Some(base) = ingest_store_dir() else {
         return Err("No ingests found. Run: trs ingest [path]".to_string());
     };
 
-    let search = match name {
-        Some(n) => n.to_string(),
-        None => get_repo_name(project_path),
+    let (owner, repo) = get_repo_identity(project_path);
+    let search = name.map_or_else(|| format!("{owner}/{repo}"), str::to_string);
+    let saved = saved_digests(&base);
+    let pick = |hit: &dyn Fn(&str, &str) -> bool| -> Vec<PathBuf> {
+        saved
+            .iter()
+            .filter(|(full, stem, _)| hit(full, stem))
+            .map(|(_, _, path)| path.clone())
+            .collect()
     };
 
-    // Search across all owner dirs: owner/repo.md
-    let mut matches: Vec<PathBuf> = Vec::new();
-
-    if let Ok(owners) = std::fs::read_dir(&base) {
-        for owner in owners.flatten() {
-            if owner.file_type().map(|t| t.is_dir()).unwrap_or(false) {
-                if let Ok(files) = std::fs::read_dir(owner.path()) {
-                    for file in files.flatten() {
-                        let name = file.file_name().to_string_lossy().to_string();
-                        if name.ends_with(".md") {
-                            let stem = name.strip_suffix(".md").unwrap_or(&name);
-                            if stem == search || stem.contains(&search) || search.contains(stem) {
-                                matches.push(file.path());
-                            }
-                        }
-                    }
-                }
-            } else {
-                // Legacy flat files
-                let name = owner.file_name().to_string_lossy().to_string();
-                if name.ends_with(".md") {
-                    let stem = name.strip_suffix(".md").unwrap_or(&name);
-                    if stem == search || stem.contains(&search) || search.contains(stem) {
-                        matches.push(owner.path());
-                    }
-                }
-            }
-        }
+    // The closest kind of match wins, so `--read trs` is not ambiguous with a
+    // saved `trs-web`, and never prints a project nobody named.
+    let mut matches = pick(&|full, _| full == search);
+    if matches.is_empty() {
+        let wanted = name.unwrap_or(&repo);
+        matches = pick(&|_, stem| stem == wanted);
+    }
+    if matches.is_empty() && name.is_some_and(|n| !n.is_empty()) {
+        matches = pick(&|full, _| full.contains(&search));
     }
 
     match matches.as_slice() {
@@ -186,6 +173,7 @@ pub fn read_digest(name: Option<&str>, project_path: &Path) -> Result<(), String
                 .iter()
                 .map(|m| {
                     let rel = m.strip_prefix(&base).unwrap_or(m).to_string_lossy();
+                    let rel = rel.replace('\\', "/");
                     format!("  trs ingest --read {}", rel.trim_end_matches(".md"))
                 })
                 .collect();
@@ -195,6 +183,36 @@ pub fn read_digest(name: Option<&str>, project_path: &Path) -> Result<(), String
             ))
         }
     }
+}
+
+/// Every saved digest as (`owner/repo`, `repo`, path); old flat files have no owner.
+fn saved_digests(base: &Path) -> Vec<(String, String, PathBuf)> {
+    let list = |dir: &Path| -> Vec<PathBuf> {
+        std::fs::read_dir(dir)
+            .map(|entries| entries.flatten().map(|e| e.path()).collect())
+            .unwrap_or_default()
+    };
+    let mut saved = Vec::new();
+    for entry in list(base) {
+        let owner = entry.file_name().map(|n| n.to_string_lossy().to_string());
+        let files = if entry.is_dir() {
+            list(&entry)
+        } else {
+            vec![entry.clone()]
+        };
+        for path in files {
+            let name = path.file_name().map(|n| n.to_string_lossy().to_string());
+            if let Some(stem) = name.as_deref().and_then(|n| n.strip_suffix(".md")) {
+                let full = match &owner {
+                    Some(owner) if entry.is_dir() => format!("{owner}/{stem}"),
+                    _ => stem.to_string(),
+                };
+                saved.push((full, stem.to_string(), path));
+            }
+        }
+    }
+    saved.sort();
+    saved
 }
 
 /// Get the base ingest storage directory: ~/.trs/ingest/
@@ -242,12 +260,6 @@ fn get_repo_identity(root: &Path) -> (String, String) {
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_else(|| "local".to_string());
     (owner, repo)
-}
-
-/// Get just the repo name (for backward compat with read_digest).
-fn get_repo_name(root: &Path) -> String {
-    let (_, repo) = get_repo_identity(root);
-    repo
 }
 
 /// Save digest to ~/.trs/ingest/<owner>/<repo>.md (single file, overwrites)

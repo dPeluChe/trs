@@ -116,7 +116,7 @@ pub(crate) fn run_checks() -> Vec<Check> {
             "rg",
             "ripgrep",
             false,
-            "brew install ripgrep (trs search/replace need it)",
+            "brew install ripgrep (optional: trs search has its own engine)",
         ),
         check_config_dir(),
         check_history_writable(),

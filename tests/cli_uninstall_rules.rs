@@ -59,3 +59,40 @@ fn init_refreshes_a_rules_file_written_by_an_older_trs() {
     let again = trs(dir.path(), &["init", "devin"]);
     assert!(again.contains("already configured"), "{again}");
 }
+
+#[test]
+fn uninstall_takes_the_output_saver_from_every_agent_that_has_it() {
+    let homes = [
+        ".claude",
+        ".gemini",
+        ".cursor",
+        ".codex",
+        ".codeium/windsurf/memories",
+        ".factory",
+        ".config/opencode",
+        ".config/kilo",
+        ".copilot",
+        ".grok",
+        ".kiro",
+        ".openclaw/workspace",
+    ];
+    for args in [["uninstall", "--output-saver"], ["uninstall", "--all"]] {
+        let dir = tempfile::tempdir().unwrap();
+        for home in homes {
+            std::fs::create_dir_all(dir.path().join(home)).unwrap();
+        }
+        let mine = dir.path().join(".factory/AGENTS.md");
+        std::fs::write(&mine, "# Mine\n").unwrap();
+        let installed = trs(dir.path(), &["output-saver", "--install"]);
+        assert!(installed.contains("14 installed"), "{installed}");
+
+        let dry = trs(dir.path(), &[args[0], args[1], "--dry-run"]);
+        assert!(dry.contains("(kiro)") && dry.contains("(droid)"), "{dry}");
+
+        let said = trs(dir.path(), &[args[0], args[1], "--yes"]);
+        assert!(!said.contains('!'), "{said}");
+        let left = trs(dir.path(), &["output-saver", "--refresh"]);
+        assert!(left.contains("0 refreshed"), "{args:?}: {left}");
+        assert_eq!(std::fs::read_to_string(&mine).unwrap(), "# Mine\n");
+    }
+}
