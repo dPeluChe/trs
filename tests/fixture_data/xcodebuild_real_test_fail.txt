@@ -1,0 +1,67 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -scheme Shop-Package -destination platform=macOS,arch=arm64 -derivedDataPath /Users/dev/shop/dd
+
+Resolve Package Graph
+2026-12-30 22:46:16.959 xcodebuild[35974:165815259] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  Shop: /Users/dev/shop
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:macOS, arch:arm64, id:00000000-0000000000000000, name:My Mac }
+Ignoring --strip-bitcode because --sign was not passed
+
+ExtractAppIntentsMetadata (in target 'ShopTests-product' from project 'Shop')
+    cd /Users/dev/shop
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.Ii6iTh/Metal.xctoolchain --module-name ShopTests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk --xcode-version 27C47 --platform-family macOS --deployment-target 14.0 --bundle-identifier xc.ShopTests --output /Users/dev/shop/dd/Build/Products/Debug/ShopTests.xctest/Contents/Resources --target-triple arm64-apple-macos14.0 --binary-file /Users/dev/shop/dd/Build/Products/Debug/ShopTests.xctest/Contents/MacOS/ShopTests --dependency-file /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/ShopTests-p.build/Objects-normal/arm64/ShopTests_dependency_info.dat --stringsdata-file /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/ShopTests-p.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/ShopTests-p.build/Objects-normal/arm64/ShopTests.SwiftFileList --metadata-file-list /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/ShopTests-p.build/ShopTests.DependencyMetadataFileList --static-metadata-file-list /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/ShopTests-p.build/ShopTests.DependencyStaticMetadataFileList --swift-const-vals-list /Users/dev/shop/dd/Build/Intermediates.noindex/Shop.build/Debug/ShopTests-p.build/Objects-normal/arm64/ShopTests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-30 22:46:24.843 appintentsmetadataprocessor[36795:165819478] Starting App Intents metadata extraction
+2026-12-30 22:46:24.845 appintentsmetadataprocessor[36795:165819478] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+RegisterExecutionPolicyException /Users/dev/shop/dd/Build/Products/Debug/ShopTests.xctest (in target 'ShopTests-product' from project 'Shop')
+    cd /Users/dev/shop
+    builtin-RegisterExecutionPolicyException /Users/dev/shop/dd/Build/Products/Debug/ShopTests.xctest
+
+Touch /Users/dev/shop/dd/Build/Products/Debug/ShopTests.xctest (in target 'ShopTests-product' from project 'Shop')
+    cd /Users/dev/shop
+    /usr/bin/touch -c /Users/dev/shop/dd/Build/Products/Debug/ShopTests.xctest
+
+PruneExplicitPrecompiledModules /Users/dev/shop/dd/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/dev/shop/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/dev/shop/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+2026-12-30 22:46:25.006 xcodebuild[35974:165815261]  DVTAssertions: Warning in IDEFrameworks/IDEFoundation/Execution/LaunchSystem/IDELaunchSession.m:398
+Details:  setRunnablePIDWithDiagnostics:logSection:andCompletionHandler: called without a completion handler - blocking until diagnostics setup completes. Callers should migrate to using a completion handler for better performance.
+Object:   <IDELaunchSession: 0x74b0de0480>
+Method:   -setRunnablePIDWithDiagnostics:logSection:andCompletionHandler:
+Thread:   <NSThread: 0x74b32ffdc0>{number = 3, name = (null)}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+Test Suite 'All tests' started at 2026-12-30 10:46:25.318 p.m..
+Test Suite 'ShopTests.xctest' started at 2026-12-30 10:46:25.318 p.m..
+Test Suite 'CartTests' started at 2026-12-30 10:46:25.319 p.m..
+Test Case '-[ShopTests.CartTests testDiscount]' started.
+/Users/dev/shop/Tests/ShopTests/CartTests.swift:5: error: -[ShopTests.CartTests testDiscount] : XCTAssertEqual failed: ("900") is not equal to ("905") - 10% off 1000
+Test Case '-[ShopTests.CartTests testDiscount]' failed (1.117 seconds).
+Test Case '-[ShopTests.CartTests testTotal]' started.
+Test Case '-[ShopTests.CartTests testTotal]' passed (0.001 seconds).
+Test Suite 'CartTests' failed at 2026-12-30 10:46:26.437 p.m..
+	 Executed 2 tests, with 1 failure (0 unexpected) in 1.117 (1.118) seconds
+Test Suite 'ShopTests.xctest' failed at 2026-12-30 10:46:26.437 p.m..
+	 Executed 2 tests, with 1 failure (0 unexpected) in 1.117 (1.119) seconds
+Test Suite 'All tests' failed at 2026-12-30 10:46:26.437 p.m..
+	 Executed 2 tests, with 1 failure (0 unexpected) in 1.117 (1.119) seconds
+2026-12-30 22:46:37.718 xcodebuild[35974:165815259] [MT] IDETestOperationsObserverDebug: 12.802 elapsed -- Testing started completed.
+2026-12-30 22:46:37.718 xcodebuild[35974:165815259] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-30 22:46:37.718 xcodebuild[35974:165815259] [MT] IDETestOperationsObserverDebug: 12.802 sec, +12.802 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/dev/shop/dd/Logs/Test/Test-Shop-Package-2026.12.30_10-46-16--0600.xcresult
+
+Failing tests:
+	CartTests.testDiscount()
+
+** TEST FAILED **
+
+Testing started

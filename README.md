@@ -112,7 +112,7 @@ Eighteen agents supported end-to-end. Programmatic hook for Claude Code, Gemini 
 
 | Agent | Install method | Input hook | Output-saver | Attribution |
 |---|---|---|---|---|
-| Claude Code · Gemini · Grok Build app | programmatic hook | ✓ | ✓ | `claude` / `gemini` / `cursor` |
+| Claude Code · Gemini CLI · Grok Build app | programmatic hook | ✓ | ✓ | `claude` / `gemini` / `cursor` |
 | OpenCode · Kilo Code | plugin template | ✓ | ✓ | `opencode` / `kilo` |
 | Pi Coding Agent | programmatic hook (extension) | ✓ | — | `pi` |
 | Factory Droid | programmatic hook | ✓ | ✓ | `droid` |

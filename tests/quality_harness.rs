@@ -95,6 +95,30 @@ const CASES: &[Case] = &[
         checks: ALL,
     },
     Case {
+        name: "gradle compile error",
+        args: &["parse", "gradle"],
+        fixture: "gradle_real_compile_error.txt",
+        checks: ALL,
+    },
+    Case {
+        name: "gradle test failures",
+        args: &["parse", "gradle"],
+        fixture: "gradle_real_multi_test_fail.txt",
+        checks: ALL,
+    },
+    Case {
+        name: "xcodebuild error",
+        args: &["parse", "build"],
+        fixture: "xcodebuild_real_compile_error.txt",
+        checks: ALL,
+    },
+    Case {
+        name: "xcodebuild test fail",
+        args: &["parse", "build"],
+        fixture: "xcodebuild_real_test_fail.txt",
+        checks: ALL,
+    },
+    Case {
         name: "logs with exceptions",
         args: &["parse", "logs"],
         fixture: "logs_with_exceptions.txt",
@@ -158,7 +182,8 @@ fn is_signal_line(line: &str) -> bool {
         || line.contains("✗")
         || line.contains("✘")
         || line.contains("panicked")
-        || line.contains("Exception")
+        // An Xcode build step, not a failure.
+        || (line.contains("Exception") && !line.contains("RegisterExecutionPolicyException"))
 }
 
 /// Compiler/test error codes: rustc `E0xxx`, TypeScript `TSxxxx(x)`.
@@ -218,7 +243,18 @@ fn signal_file_basenames(raw: &str) -> BTreeSet<String> {
                     .extension()
                     .and_then(|e| e.to_str())
                     .is_some_and(|e| {
-                        matches!(e, "rs" | "ts" | "tsx" | "js" | "jsx" | "py" | "go" | "java")
+                        matches!(
+                            e,
+                            "rs" | "ts"
+                                | "tsx"
+                                | "js"
+                                | "jsx"
+                                | "py"
+                                | "go"
+                                | "java"
+                                | "kt"
+                                | "swift"
+                        )
                     });
             if !looks_like_path || token.starts_with('-') {
                 continue;

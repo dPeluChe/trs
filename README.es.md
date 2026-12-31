@@ -112,7 +112,7 @@ Dieciocho agentes cubiertos de extremo a extremo. Hook programático para Claude
 
 | Agente | Método de instalación | Hook de entrada | Output-saver | Etiqueta en stats |
 |---|---|---|---|---|
-| Claude Code · Gemini · Grok Build app | hook programático | ✓ | ✓ | `claude` / `gemini` / `cursor` |
+| Claude Code · Gemini CLI · Grok Build app | hook programático | ✓ | ✓ | `claude` / `gemini` / `cursor` |
 | OpenCode · Kilo Code | plantilla de plugin | ✓ | ✓ | `opencode` / `kilo` |
 | Pi Coding Agent | hook programático (extensión) | ✓ | — | `pi` |
 | Factory Droid | hook programático | ✓ | ✓ | `droid` |

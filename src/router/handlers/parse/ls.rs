@@ -239,11 +239,14 @@ impl ParseHandler {
         // The name starts after the time/year field. We find it by looking for
         // a time pattern (HH:MM) or a year (4 digits) after the day field.
 
+        // A device prints `major, minor` where a file prints its size.
+        let device = parts.get(4).is_some_and(|s| s.ends_with(','));
+        let date_at = if device { 6 } else { 5 };
         // `--time-style=long-iso`: `2026-12-29 10:00` is one column less.
         let iso = parts
-            .get(5)
+            .get(date_at)
             .is_some_and(|d| d.len() == 10 && d.bytes().all(|b| b.is_ascii_digit() || b == b'-'));
-        if parts.len() < if iso { 8 } else { 9 } {
+        if parts.len() < if iso { date_at + 3 } else { 9 } {
             return LsEntry {
                 name: line.to_string(),
                 ..Default::default()
@@ -257,7 +260,7 @@ impl ParseHandler {
         let months = [
             "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
         ];
-        let mut name_start_idx = if iso { 7 } else { 8 };
+        let mut name_start_idx = if iso { date_at + 2 } else { 8 };
         for i in 5..parts.len().saturating_sub(2) {
             if !iso && months.contains(&parts[i]) {
                 // parts[i] = month, parts[i+1] = day, parts[i+2] = time/year
@@ -265,7 +268,6 @@ impl ParseHandler {
                 break;
             }
         }
-        // A device prints `major, minor` where a file prints its size.
         let date_start = name_start_idx - if iso { 2 } else { 3 };
         let size = parts[4..date_start.max(5)].join(" ");
         let name_part = if name_start_idx < parts.len() {

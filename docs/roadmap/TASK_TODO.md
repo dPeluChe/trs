@@ -29,19 +29,11 @@ Only open work lives here. What was finished or turned down, with the reason, is
 - [ ] **An API key**: count the benchmark outputs with the provider's `count_tokens`, fit characters per token for JSON,
       logs, code, diffs and prose, and use that in `trs stats` instead of bytes/4. Never at run time: trs stays offline.
 
-## Small, any time
-
-- [ ] A test that every agent of `trs init` has a row in `README.md`, `README.es.md` and `docs/support/agents.md`.
-- [ ] End-to-end tests for the last lines of `trs init`: `--all`, one tool, `--dry-run`, an unknown tool.
-- [ ] Failure cases for `xcodebuild` and Gradle in `tests/quality_harness.rs`.
-- [ ] `ls -l /dev --time-style=long-iso`: a device's `major, minor` still moves the ISO date one column.
-
 ## Measure first, build only if it pays
 
-- [ ] **`ps` with chosen columns** (`ps -axo pid,etime,command`): only the default layouts of `ps aux` and `ps -ef` are
-      summarized; the rest is printed whole. Few calls, but the largest outputs seen with no cut at all. Keep every
-      column asked for, shorten very long command lines, cap the rows and save the full list. Measure first what reaches
-      the model: the agent cuts output this long by itself.
+- [ ] **`ps` with chosen columns** (`ps -axo pid,etime,command`): printed whole, only the default layouts of `ps aux` and
+      `ps -ef` are summarized. Low value: 0.35% of the shell output an agent read in 30 days, counting everything else in
+      the same command, and nearly always filtered by a pipe already.
 - [ ] **Count every command the hook sees**, also the ones it leaves alone (`grep`, `find` and `rg` in Claude Code), as
       daily counts and never the command text. Without it `trs stats --by-category` shows a low `search` for Claude Code.
       Decide after using `--by-category` and `--reads` for some days.

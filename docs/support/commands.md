@@ -271,8 +271,9 @@ the parser of the command they run, and take its stderr policy. `just`, `task`,
 
 ### Chain-aware rewrite
 
-When a command chain uses `&&` or `;`, each rewritable segment gets
-wrapped independently.
+When a command chain uses `&&`, each rewritable segment gets wrapped
+independently. A command with `;` or several lines runs as written
+([why](../development/agent-integrations.md#what-the-hook-refuses-to-rewrite)).
 
 ```bash
 cd src && cargo test              → cd src && trs cargo test

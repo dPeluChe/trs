@@ -135,3 +135,24 @@ fn output_saver_agents_match_registry() {
         );
     }
 }
+
+#[test]
+fn every_agent_has_a_row_in_the_docs() {
+    for doc in ["README.md", "README.es.md", "docs/support/agents.md"] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(doc);
+        let text = std::fs::read_to_string(path).unwrap();
+        for tool in TOOLS {
+            let in_a_row = |l: &str| {
+                l.starts_with('|')
+                    && l.split('|')
+                        .nth(1)
+                        .is_some_and(|c| c.contains(tool.display))
+            };
+            assert!(
+                text.lines().any(in_a_row),
+                "{doc} has no table row for `{}`",
+                tool.display
+            );
+        }
+    }
+}
