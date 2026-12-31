@@ -22,8 +22,8 @@ trs doctor --context --days 30  # look further back (default 14)
 | `trs binary` | Reports version + binary path (never fails, always informational). |
 | `trs in PATH` | `which -a trs` / `where trs`. Warns if multiple binaries exist so a shadowed install doesn't silently win. |
 | `git available` | `git --version`. Required, several parsers assume git is present. |
-| `ripgrep available` | `rg --version`. Not required but needed for `trs search`. |
-| `config directory` | `~/.trs/` exists and is writable. Creates it if missing. |
+| `ripgrep available` | `rg --version`. Optional: `trs search` has its own engine, `rg` is only for running it yourself. |
+| `config directory` | `~/.trs/` exists. Creates it if missing. |
 | `history writable` | `~/.trs/history.jsonl` can be written. Reports current size. |
 | `stdin pipeline functional` | Pipes `"doctor probe\n"` through `trs clean` and confirms roundtrip. Catches PATH vs executable-bit issues. |
 | `AI tool hooks` | Count of detected agents with trs hooks installed (see [`trs init`](init.md)). |
@@ -52,9 +52,12 @@ TRS Doctor: Installation Health Check
   ✓ history writable
     size: 586.5K tracked
   ✓ stdin pipeline functional
-  ✓ AI tool hooks (9/9 configured)
-  ~ output-saver not installed  → `trs output-saver --install` adds the rules block to agent configs
-  ✓ 2 files, 1.8k tokens loaded per agent session  → run `trs audit-docs` to review duplicates / dead refs / embedded bloat
+  ✓ AI tool hooks (9/18 configured)
+    Claude Code, Gemini CLI, Codex, OpenCode, …
+  ~ output-saver not installed
+    → `trs output-saver --install` adds the rules block to agent configs
+  ✓ 2 files, 1.8k tokens loaded per agent session
+    → run `trs audit-docs` to review duplicates / dead refs / embedded bloat
 
   ───────────────────────────────────
   9 passed   0 failed   1 warnings

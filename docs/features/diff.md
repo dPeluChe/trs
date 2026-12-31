@@ -2,7 +2,7 @@
 
 `trs diff <cmd>` runs a command twice (raw and through trs) and shows
 both sides: the byte/token savings, the compact output the agent would
-see, and every line that was dropped or collapsed. It exists so you
+see, and the lines that were dropped or collapsed. It exists so you
 never have to *trust* the compression: you can check any command in
 two seconds.
 
@@ -40,8 +40,8 @@ Three sections:
    plus the reduction percentage.
 2. **Compact output**: exactly what the agent receives when the hook
    rewrites this command.
-3. **Dropped / collapsed**: every raw line that did not survive,
-   prefixed with `−`. This is the audit trail: errors, file paths and
+3. **Dropped / collapsed**: the raw lines that did not survive, prefixed
+   with `−`. It shows the first 40; `--json` lists them all. This is the audit trail: errors, file paths and
    failure lines should never appear here. If they do, that's a bug, 
    please [report it](https://github.com/dPeluChe/trs/issues).
 
@@ -57,5 +57,6 @@ Three sections:
 ## Escape hatches
 
 If you ever want the raw output in an agent session: prefix the command
-with `TRS_SKIP=1`, or use `trs --raw <cmd>`. Nothing is stored: trs is
-a one-shot filter, the raw output always remains one re-run away.
+with `TRS_SKIP=1`, or use `trs raw <cmd>`. When trs cuts a lot, or the command
+fails, the raw output is also saved in `~/.trs/tee/` (the last 20) and the path
+is printed.

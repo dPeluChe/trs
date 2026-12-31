@@ -1,6 +1,6 @@
 # Where agent tokens go, and what trs could still cut
 
-First written 2026-12-08, measured again 2026-12-30. Data: one developer's
+First written 2026-12-08, measured again 2026-12-30 and 31. Data: one developer's
 Claude Code transcripts (`~/.claude/projects`, subagents included), mostly
 Opus. Only ratios are published here; run `scripts/context-cost.py` on your own
 transcripts before deciding.
@@ -84,16 +84,38 @@ outputs through trs gives what a rewrite of the rest could save:
 
 Together that is about 0.5% of the bill. Heredocs and loops were not estimated.
 
+### Lines the agent had already read
+
+Whole outputs almost never repeat, but a read can overlap an earlier one: lines
+1 to 100, then 50 to 150. Last 30 days, 106,304 shell, Read and Grep calls,
+counting text that comes in runs of five or more equal lines:
+
+| Source | Share of the text | Still in the conversation | Read before a compaction |
+|---|---|---|---|
+| Shell commands that read files | 81% | 1.6% | 16.8% |
+| Read tool | 13% | 1.4% | 1.6% |
+| `git diff`, `git show` | 2.6% | 4.9% | 1.3% |
+| Everything else | 3.5% | 1.7% | 3.3% |
+| **All** | 100% | **1.7%** | **13.9%** |
+
+- **Still in the conversation, 1.7%.** This is all a "you already have these
+  lines" note could cut, before its own text and before the agent asks for the
+  lines anyway. With runs of three lines, 10 days went from 1.7% to 3.1%.
+- **Read before a compaction, 13.9%.** The agent reads the file again because
+  the compaction dropped it. A shell hook cannot cut that: the text is needed.
+  It is a reason to compact less often, and smaller outputs help with that.
+
 ## 3. What to do with it
 
 | Idea | Possible saving | Decision |
 |---|---|---|
 | Report what a session loads and what is never used: MCP servers, skills, pauses | About 1% for unused MCP and skills (5k tokens of a 51k start here), up to 6% for the pauses; the user acts on it | Build, in `trs doctor --context` |
 | Read less of large files (outputs over 10 KB are 71% of the text read) | 2% if agents read 10% less | Needs an A/B: reply rules failed every test so far |
-| Compact earlier | Unknown: a compaction costs too | Needs a test |
+| Compact earlier | Unknown: a compaction costs too, and 14% of the text read is files loaded again after one | Needs a test |
 | Rewrite pipes and chains | 0.5% | No: each attempt broke something (#162, #315, #370) |
 | Compress MCP and Read results in a PostToolUse hook | Under 1% | No |
 | Mark repeats behind pipes and chains | 0.01% of the text | No. The marker for plain commands (#346) stays: it is correct, and rarely fires |
+| Mark lines already read in an earlier command | 1.7% of the text at most, under 0.5% of the bill | No. trs would have to know what is still in the conversation, and a wrong note hides text the agent needs |
 | Weight the savings in `trs stats` by re-reads | None, presentation only | Later |
 
 This is one developer on Claude Code, whose agents chain most commands. An
@@ -121,5 +143,6 @@ Section 1, the tool output shares and the repeats: `scripts/context-cost.py
 [days]`, read-only, with every request, call and compaction counted once by its
 id. A rebuild is a request whose cache write is over 20k tokens and larger than
 its read. Repeats are SHA-1 of outputs of 300+ characters, reset at each
-compaction. The rest of section 2 came from throwaway scripts on the same
+compaction. Lines already read: `scripts/reread-overlap.py [days]`, same rules;
+`--self-test` checks it on a made-up session. The rest of section 2 came from throwaway scripts on the same
 transcripts, 2026-12-30.

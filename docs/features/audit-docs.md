@@ -11,7 +11,7 @@ every interaction.
 - Cross-file duplicate sections (SimHash over 3-word shingles; flags
   blocks with Hamming distance ≤ 6, i.e. ≥ 90% similar).
 - Dead `@imports`, references to files that don't exist.
-- Embedded code / SQL / JSON / YAML / tables that belong in their own
+- Long code, SQL, JSON or YAML fences and tables that belong in their own
   files rather than inline in rules.
 - Code fences whose declared symbols already exist in the project's
   source tree (so you can replace the snippet with a `src/…:NN` link)
@@ -32,15 +32,12 @@ report.
 
 By default, these paths in the current directory (if they exist):
 
-- `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `CURSOR.md`
-- `.windsurfrules`
-- `.cursor/rules/*.mdc`
-- `.agent/rules/*.md`
-- `.agents/rules/*.md`
-- `.codex/rules/*.md`
+- `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `CURSOR.md`, `.windsurfrules`
+- `.md` and `.mdc` files under `.cursor/rules/`, `.devin/rules/`,
+  `.windsurf/rules/`, `.agent/rules/`, `.agents/rules/` and `.codex/rules/`
+- `docs/development/agent-integrations.md`
 
-File walker respects `.gitignore`. Max 2000 files walked, depth cap of
-8, so running it on a mega-repo is bounded.
+They are read even when `.gitignore` lists them.
 
 ## Duplicate detection (SimHash)
 
@@ -78,15 +75,16 @@ costs nothing.
 
 ## Embedded bloat
 
-Fenced code blocks, JSON blobs, SQL queries, and HTML tables inside
-rules files. These inflate the per-session load without adding
-instructional value. They're content that should live in source
-files, docs, or test fixtures.
+Fenced code blocks of 20 lines or more (10 for data languages such as JSON, SQL
+or YAML) and Markdown tables of 8 rows or more. These inflate the per-session
+load without adding instructional value. They're content that should live in
+source files, docs, or test fixtures.
 
 For code fences, we cross-reference declared symbols against the
-project's actual source tree:
+project's actual source tree. The search respects `.gitignore` and stops at
+2000 files or 8 folders deep:
 
-- If the symbol (e.g. `fn handle_request`, `class UserService`)
+- If the symbol (e.g. `pub fn handle_request`, `class UserService`)
   **already exists** in `src/`, the fence is flagged as `REMOVE`, 
   replace with a source-file link.
 - If the symbol **doesn't exist anywhere**, the fence is flagged as
@@ -104,8 +102,8 @@ duplicate / dead-ref analysis only, no symbol cross-reference.
 ## Integration with `trs doctor`
 
 `trs doctor` reports the total token budget of agent-docs in the
-current directory and hints at `audit-docs` when any file exceeds
-~5k tokens. That hint is why you're probably reading this page.
+current directory and points at `audit-docs`. It turns into a warning when a
+file exceeds ~5k tokens.
 
 ## Philosophy
 
@@ -117,25 +115,29 @@ that ships rules. Not every session, not every commit.
 ## Output format example
 
 ```
-docs/CLAUDE.md (4 findings):
+trs audit-docs: 2 files, 1.9k tokens total loaded per agent session
 
-  L12-L45  ~  near-duplicate with docs/AGENTS.md:L8-L41
-  L78-L92  ~  embedded SQL query (25 lines, 680 tokens)
-              → move to docs/queries/user-lookup.sql and link
-  L103-L120 ~  embedded code fence, symbol `handleLogin` already
-              defined in src/auth/handlers.rs:44
-              → REMOVE, replace with link
-  L138     ~  dead @import: @./removed-rules.md
-              → file does not exist; remove the line
+  file          tokens    blocks  staleness
+  ./CLAUDE.md      1.2k       14  today
+  ./AGENTS.md       700        9  12 days ago
 
-total: 4 findings
+⚠ Dead references (1):
+  ./CLAUDE.md:38 → ./removed-rules.md (not found)
+
+⚠ Embedded reference content (1 blocks):
+  ./CLAUDE.md:78-92  `sql` block (13 lines)
+      "SELECT id, email FROM users…"
+      → extract to a source file the doc links to
+
+Recommendations:
+  - Extract the 1 embedded reference blocks to standalone files
+  - Fix or remove the 1 dead reference
 ```
 
 ## See also
 
 - [`trs doctor`](doctor.md): surfaces the warning that points here.
-- [`trs output-saver`](output-saver.md): writes a small rules block
-  that `audit-docs` will recognize via its sentinels and skip from
-  duplicate-detection noise.
+- [`trs output-saver`](output-saver.md): writes the small rules
+  block that keeps replies short.
 - [`docs/development/agent-integrations.md`](../development/agent-integrations.md): per-agent
   reference for which paths get auto-loaded.

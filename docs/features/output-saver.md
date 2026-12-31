@@ -86,8 +86,7 @@ unverified on real binaries: paths in the
 [output-saver matrix](../development/agent-integrations.md#output-saver-matrix).
 
 **Antigravity IDE + CLI (`agy`)** share Gemini's `GEMINI.md`/`trs.md`
-for the output-saver only. Their *hooks* are jetski-specific and live
-in `~/.gemini/antigravity-{ide,cli}/hooks.json`, see
+for the output-saver. trs installs no hook for them, see
 [supported agents](../support/agents.md#antigravity-ide--antigravity-cli-agy).
 
 ## How the install is idempotent
@@ -171,7 +170,7 @@ the block grows past these sizes without this table being updated.
 With prompt caching the block sits in the cached prefix, so after the first
 request it is billed at a fraction of normal input. At typical API ratios
 (output about 5x input, cached read about 0.1x input; check your provider's
-price list) ~430 cached tokens cost about as much per turn as ~9 output
+price list) ~505 cached tokens cost about as much per turn as ~10 output
 tokens, so the block pays for itself only if it removes more than that from
 each reply. On a flat-rate plan the price is the context window, not money.
 
@@ -294,7 +293,7 @@ stale sweep stopped at its $7 cap, 148 of 160 runs. To repeat it:
 
 ## Interaction with `trs init`
 
-For Claude Code and Gemini CLI, `trs init --global` now writes `trs.md`
+For Claude Code and Gemini CLI, `trs init` writes `trs.md`
 automatically alongside the hook config, you get both input compression
 and output-saver rules in one command. For all other agents the two
 installs remain independent: you can have hooks without output-saver

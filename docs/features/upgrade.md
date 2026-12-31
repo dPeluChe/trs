@@ -22,7 +22,8 @@ By default `trs upgrade` runs three steps in order:
 1. **Binary**: the shell install command for your detected channel
    (curl|sh or npm). See the detection table below.
 2. **Hooks**: `trs init --all --global --force` refreshes every
-   already-configured agent with the latest hook templates. Existing
+   configured agent with the latest hook templates, and installs the hook in
+   any other agent it detects. Existing
    user-added hooks on the same event are preserved (the JSON merge
    only replaces trs's own entries).
 3. **Output-saver**: `trs output-saver --refresh` re-installs the
@@ -44,13 +45,13 @@ Before `trs upgrade` touches any config file, it runs three guards:
    executes cleanly. A corrupt binary aborts here instead of going on
    to write configs through a broken tool.
 2. **Version bump**: confirms the new binary reports a version
-   greater than the one that was running. Catches silent no-ops
+   different from the one that was running. Catches silent no-ops
    (npm shim pointing at an old cached package, curl install
    restoring same version). When they match, we skip the config
    refresh and tell the user, use `--binary-only` if this is
    intentional.
-3. **JSON validity**: parses every hook config `init` would touch
-   (`~/.claude/settings.json`, `~/.gemini/settings.json`, etc.). If
+3. **JSON validity**: parses the Claude, Gemini, Cursor and Factory Droid
+   hook configs (`~/.claude/settings.json`, `~/.gemini/settings.json`, etc.). If
    any is corrupt, aborts with the exact file path so the user can
    fix it manually rather than have our merge layer compound the
    damage.

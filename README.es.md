@@ -55,7 +55,7 @@ src/main.rs (3):
 # 55 KB → 5.5 KB (90% reducción)
 ```
 
-Los comandos sin parser dedicado siguen obteniendo compresión genérica (whitespace, ANSI), ~30–40% gratis.
+A los comandos sin parser dedicado solo se les limpian espacios y códigos ANSI, y eso ahorra poco (2-16% en uso real); `trs stats --coverage` muestra cuáles merecen un parser.
 
 ## Instalación
 
@@ -108,7 +108,7 @@ trs uninstall --all --yes          # scriptable
 
 ## Agentes de IA soportados
 
-Dieciocho agentes cubiertos de extremo a extremo. Hook programático para Claude Code, Gemini CLI, Grok Build app (antes Cursor), OpenCode, Kilo Code, Pi Coding Agent, Factory Droid, VS Code Copilot, Devin CLI y Codex CLI (≥ 0.134, con fallback de reglas) y, sin verificar en binarios reales, Trae y Mistral Vibe; plantilla de plugin para OpenClaw y Hermes. Solo archivo de reglas para Antigravity IDE, Antigravity CLI, Devin Desktop (ex-Windsurf) y Zed (Agent Panel).
+Dieciocho agentes cubiertos de extremo a extremo. Hook programático para Claude Code, Gemini CLI, Grok Build app (antes Cursor), OpenCode, Kilo Code, Pi Coding Agent, Factory Droid, VS Code Copilot y Copilot CLI (un mismo hook), Devin CLI y Codex CLI (≥ 0.134, con fallback de reglas) y, sin verificar en binarios reales, Trae y Mistral Vibe; plantilla de plugin para OpenClaw y Hermes. Solo archivo de reglas para Antigravity IDE, Antigravity CLI, Devin Desktop (ex-Windsurf) y Zed (Agent Panel).
 
 | Agente | Método de instalación | Hook de entrada | Output-saver | Etiqueta en stats |
 |---|---|---|---|---|
@@ -151,7 +151,7 @@ git status | trs parse git-status  # también soporta pipe
 | Rust | `cargo` (build, check, test, clippy, fmt, install) |
 | JS/TS | `npm`, `pnpm`, `yarn`, `bun`, `npx`, `pnpm dlx` |
 | Python | `pytest`, `pip`, `uv`, dispatch de `python3 -m <mod>` |
-| Go | `go` (test, build, mod) |
+| Go | `go` (test, build) |
 | Tests | `pytest`, `jest`, `vitest` (parseo completo del runner) |
 | Linters | `eslint`, `biome`, `ruff`, `pylint`, `golangci-lint`, `cargo clippy`, `tsc` |
 | Archivos | `ls` (+ `eza`, `lsd`, `exa`), `find` (+ `fd`), `grep` (+ `rg`, `ag`, `ack`), `tree`, `tail`; `cat`, `head` y `sed` imprimen exactamente lo que leen |
@@ -160,6 +160,17 @@ git status | trs parse git-status  # también soporta pipe
 | Sistema | `ps`, `env`, `wc`, `brew`, `curl`, `wget` |
 
 También incluye **chain-aware rewrite** (`cd X && cargo test`), **preservación de env-prefix** (`RUSTFLAGS=x cargo build`) y **sintaxis de pipe** (`cmd | trs parse …`).
+
+### Lo que el hook nunca cambia
+
+El hook solo antepone `trs` a un comando; nunca edita el comando. Cada cambio se revisa: si tocara algo más, se descarta y el comando corre tal como se escribió. Algunos comandos siempre corren intactos:
+
+- builtins del shell que cambian su estado (`cd`, `export`, `read`, `declare`, `eval`, …)
+- comandos destructivos (`rm`, `mv`, `chmod`, `sudo`, `git reset --hard`, `find -delete`, …)
+- programas interactivos (`vim`, `less`, `top`, `ssh`, `python3` solo)
+- programas que se llaman igual que un subcomando de trs (`diff`, `tail`, …)
+
+Esto viene de un incidente real: un error en la 0.10.4 convirtió una limpieza en `rm -rf /*`. [Qué pasó y qué lo evita →](docs/development/incidents/2026-11-29-rewrite-rm-rf.md)
 
 [Referencia completa de comandos con subcomandos y ejemplos →](docs/support/commands.md)
 
@@ -220,9 +231,11 @@ trs git status                 # compact (por defecto, humanos + agentes)
 trs git status --json          # JSON estructurado
 trs git status --csv           # CSV con headers
 trs git status --tsv           # separado por tabs
-trs git status --agent         # Markdown optimizado para IA
-trs git status --raw           # passthrough sin procesar
+trs git status --agent         # igual que compact en casi todos los comandos
+trs git status --raw           # lista simple, sin títulos
 ```
+
+Para la salida intacta de un comando usa `trs raw <cmd>`.
 
 [Referencia completa de formatos con ejemplos lado-a-lado →](docs/features/formats.md)
 
@@ -271,6 +284,8 @@ Mantenemos la referencia de contribución en inglés, los términos técnicos (w
 | **[Contributing guide →](CONTRIBUTING.md)** | Code style, review process, PR checklist |
 | **[Architecture overview →](AGENTS.md)** | File map and module responsibilities |
 | **[Development internals →](docs/development/)** | Agent wire formats, benchmarks, safety guarantees |
+| **[End-to-end design →](docs/ARCHITECTURE.md)** | How trs works end to end, module map, design decisions |
+| **[Conventions →](docs/CONVENTIONS.md)** | Code, test, error-handling and commit rules |
 | **[Roadmap →](docs/roadmap/TASK_TODO.md)** | Active items and planned work |
 | **[Codebase digest →](docs/development/codebase-digest.md)** | Auto-generated project map for agents |
 | **[Brand →](docs/brand/README.md)** | Logo, color, type, and voice |

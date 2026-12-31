@@ -116,12 +116,11 @@ impl ParseHandler {
 
 - `src/router/handlers/parse/mod.rs`: add `pub(crate) mod {tool};` and the dispatch match arm
 - `src/classifier.rs`: add the subcommand → parser dispatch in `classify_command()`
-- `src/classifier.rs`: add to `inject_file_path()`
+- `src/commands_parse_with_file.rs`: add to `with_file()`
 - `src/command_registry.rs`: add **one row** to `REGISTRY` with the command's
-  flat facts: aliases, `rewrite`/`known` flags, `keep_ratio`, and stderr policy.
-  This is the single source of truth: keep_ratio, stderr handling, rewrite
-  eligibility and coverage stats all read from it, so you no longer edit four
-  files to add a command.
+  flat facts: aliases, the `known` flag, `keep_ratio`, and stderr policy.
+  This is the single source of truth: keep_ratio, stderr handling and coverage
+  stats all read from it.
 
 ### 4. Handle stderr (if needed)
 
@@ -147,7 +146,7 @@ fn test_parse_tool_edge_case() { ... }
 ### 6. Update docs
 
 - `README.md`: add the command to the appropriate section
-- `AGENTS.md`: add the file to the architecture diagram
+- `docs/support/commands.md`: add the subcommands it parses
 - `docs/roadmap/completed/YYMM.md`: document what you did and why
 
 ## Proposing new commands
@@ -173,12 +172,12 @@ This helps us discuss the design before you invest time coding it.
 
 ## Project structure
 
-See [AGENTS.md](AGENTS.md) for the full architecture diagram. Key directories:
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module map. Key directories:
 
 ```
 src/
 ├── command_registry.rs    # Single source of truth: per-command facts
-│                          #   (aliases, rewrite/known, keep_ratio, stderr)
+│                          #   (aliases, known, keep_ratio, stderr)
 ├── classifier.rs          # Subcommand → parser dispatch
 ├── router/handlers/parse/ # All input parsers live here
 └── router/handlers/       # Built-in tools (search, replace, json, read...)

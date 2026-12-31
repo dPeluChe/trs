@@ -7,9 +7,9 @@ that from happening.
 
 ## Command hygiene
 
-- **`--no-verify` blocked on `git commit` / `git push`.** Pre-commit
+- **The agent hook blocks `--no-verify` on `git commit` / `git push`.** Pre-commit
   and pre-push hooks are there for a reason, agents that default to
-  bypassing them can ship broken code. trs refuses the bypass anywhere
+  bypassing them can ship broken code. The hook refuses the bypass anywhere
   in the command (after a newline or `;`, in `$(...)`, before a pipe,
   with `git -C dir`, and for `git commit -n`); users
   who explicitly want it can still invoke git directly (`TRS_SKIP=1`).

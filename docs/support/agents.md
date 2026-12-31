@@ -10,8 +10,8 @@ install scope.
 | Claude Code | programmatic hook | ✓ | ✓ (`@import`) | `claude` | global + project |
 | Gemini CLI | programmatic hook | ✓ | ✓ (`@import`) | `gemini` | global + project |
 | Grok Build app (formerly Cursor) | programmatic hook | ✓ | ✓ (local plugin) | `cursor` | global + project |
-| OpenCode | plugin template | ✓ | ✓ (inline block) | `opencode` | global |
-| Kilo Code | plugin template | ✓ | ✓ (inline block) | `kilo` | global |
+| OpenCode | plugin template | ✓ | ✓ (inline block) | `opencode` | global + project |
+| Kilo Code | plugin template | ✓ | ✓ (inline block) | `kilo` | global + project |
 | Pi Coding Agent | programmatic hook (extension) | ✓ | — | `pi` | global + project |
 | Factory Droid | programmatic hook | ✓ | ✓ (inline block) | `droid` | global + project |
 | Antigravity IDE | rules file only (see [research notes](../development/antigravity-hooks-research.md)) | — | ✓ (`@import`) | `antigravity` (env fallback) | global |
@@ -42,7 +42,7 @@ install scope.
   the rules block (Pi and Hermes are not yet wired). Antigravity 2.0 (IDE + CLI)
   shares Gemini's
   `~/.gemini/GEMINI.md` and `~/.gemini/trs.md` for the output-saver
-  side; only the *hooks* are jetski-specific (see Antigravity section
+  side, and trs installs no hook for it (see Antigravity section
   below).
 - **Attribution label.** What `trs stats --by-agent` shows for runs
   triggered by this agent. `(untagged)` means trs has no
@@ -60,7 +60,7 @@ install scope.
   stdin; trs replies with a modified `command` field.
 - **Config path:** `~/.claude/settings.json` (global) or
   `.claude/settings.local.json` (project).
-- **Output-saver:** separate file at `~/.claude/trs-output-saver.md`
+- **Output-saver:** separate file at `~/.claude/trs.md`
   with an `@import` line added to `CLAUDE.md`.
 - **Typical install:** `trs init claude --global`.
 
@@ -102,12 +102,14 @@ The Cursor desktop app was renamed Grok Build on 2026-11-30. It still uses
 
 - **Install mechanism:** a plugin template rather than a JSON hook.
   The plugin calls `trs rewrite` with the command before exec.
-- **Scope:** global only (OpenCode plugin config is per-install).
+- **Scope:** `.opencode/plugins/trs.ts` (project) or
+  `~/.config/opencode/plugins/trs.ts` (`--global`).
 
 ### Kilo Code
 
 - **Install mechanism:** plugin template, symmetric to OpenCode.
-- **Scope:** global only.
+- **Scope:** `.kilo/plugins/trs.ts` (project) or
+  `~/.config/kilo/plugins/trs.ts` (`--global`).
 
 ### Pi Coding Agent
 
@@ -154,18 +156,9 @@ The Cursor desktop app was renamed Grok Build on 2026-11-30. It still uses
 - **Aliases.** `trs init antigravity` → IDE (back-compat).
   `trs init antigravity-cli` or `trs init agy` → CLI. `trs init --show`
   lists both rows separately so you can see what's detected.
-- **Attribution.** `(untagged)` in `trs stats --by-agent`. We have no
-  programmatic signal (no hook ever fires for Antigravity-launched
-  commands). Same posture as Devin Desktop. When the user prefixes
-  `trs git status` manually, those runs also land in `(untagged)`.
-- **Migration cleanup.** `trs init` and `trs uninstall` both sweep the
-  inert artifacts from previous releases:
-  - v0.6.5 `hooks.json` at `~/.gemini/antigravity-{cli,ide}/hooks.json`
-    (jetski PreToolUse, never actually fired)
-  - v0.6.4 BeforeTool entry in `~/.gemini/settings.json` (aliased to
-    Gemini's harness, also never fired)
-  - Pre-v0.6.4 `.agent/rules/antigravity-trs-rules.md` per-project
-    rules file
+- **Attribution.** `antigravity` in `trs stats --by-agent`, read from the
+  `ANTIGRAVITY_CONVERSATION_ID` variable of its terminal. No hook fires, so
+  only commands typed with `trs` in front are counted.
 - **Re-enabling the hook.** When Google ships user-configurable
   PreToolHooks for Bash, restoring the programmatic integration is a
   mechanical revert of branch `fix/antigravity-rules-only-revert`, see
@@ -186,10 +179,10 @@ The Cursor desktop app was renamed Grok Build on 2026-11-30. It still uses
   to `writable_roots` in `~/.codex/config.toml` (your settings and comments
   stay). If you use a permission profile, trs leaves it alone and
   `trs doctor` shows the line to add.
-- **Caveat:** `codex exec` (non-interactive) doesn't dispatch
-  `PreToolUse`; the hook fires in interactive sessions only.
+- **Caveat:** `codex exec` (non-interactive) runs the hook only once it is
+  trusted; an untrusted hook silently does not run.
 - **Attribution:** `codex` when the hook is active (the hook command
-  carries `TRS_AGENT=codex`); the rules-only fallback shows as
+  carries `--caller codex`); the rules-only fallback shows as
   `(untagged)`.
 
 ### Devin Desktop (ex-Windsurf)
@@ -335,7 +328,7 @@ Output-saver only, with no `trs init` entry.
 - **Grok Build CLI:** `trs output-saver grok --install` writes `~/.grok/AGENTS.md`
   (or `$GROK_HOME/AGENTS.md`), confirmed on 1.0.70. Grok also runs Claude Code's
   hooks by default; the trs hook detects it and leaves its commands alone, so
-  Grok's deny rules keep working. [Why](../development/agent-integrations.md#grok-build).
+  Grok's deny rules keep working. [Why](../development/agent-integrations.md#grok-build-cli).
 - **Kiro:** `trs output-saver kiro --install` writes
   `~/.kiro/steering/trs.md`. Unverified on a real binary.
 

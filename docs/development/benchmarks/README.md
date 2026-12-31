@@ -506,6 +506,11 @@ tool-use id, since a resumed session repeats its history):
 Agents read each range once, and a cache would claim "unchanged" to an agent whose
 context was compacted. Counting lines without that deduplication gives a false 7%.
 
+Measured again on 2026-12-31 with a wider net (any command, any five equal lines
+in a row): 1.7% of the text was still in the conversation, and 13.9% had been
+read before a compaction. Same decision:
+[context cost](../context-cost-research.md#lines-the-agent-had-already-read).
+
 ## trs alone on v0.9.0
 
 2026-11-04, same corpus, this repo's state that day, `compare.py --only trs

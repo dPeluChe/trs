@@ -35,6 +35,8 @@ trs init <agent> --replace           # migrate cleanly from another compressor
 | VS Code Copilot / Copilot CLI | JSON hook (one file, read by both) | `.github/hooks/trs.json` (project) / `~/.copilot/hooks/trs.json` (`--global`); aliases `vscode` / `vs-code` / `copilot` / `vscode-copilot` / `code` / `copilot-cli` / `gh-copilot` |
 | OpenClaw | JS plugin + config enable | `~/.openclaw/plugins/trs/` (`openclaw.plugin.json` + `index.js`) + enable entry in `~/.openclaw/openclaw.json`; aliases `openclaw` / `claw`; global only |
 | Hermes | Python plugin + config enable | `~/.hermes/plugins/trs-rewrite/` (`__init__.py` + `plugin.yaml`) + `plugins.enabled` entry in `~/.hermes/config.yaml` (`HERMES_HOME` overrides the home dir); aliases `hermes` / `hermes-agent`; global only |
+| Trae | JSON hook (unverified) | `.trae/hooks.json` (project) / `~/.trae/hooks.json` (`--global`) |
+| Mistral Vibe | TOML hook (unverified) | `~/.vibe/hooks.toml`; global only |
 | Zed (Agent Panel) | Rules append (sentinel block) | `./AGENTS.md` (project only, native agent has no tool hooks, zed#52688; `--global` is a no-op with a note); aliases `zed` / `zed-ide` |
 
 Hooks fire deterministically on every shell-tool invocation. Rules
@@ -54,8 +56,8 @@ approve it once via Codex's `/hooks` prompt and commands get rewritten
 automatically, no `trs` prefix needed. Until the hook is trusted, the
 `~/.codex/AGENTS.md` block tells the model to prefix shell commands with
 `trs`. Older codex builds reject the hook ("unsupported updatedInput"):
-upgrade codex-cli. Note `codex exec` (non-interactive) does not
-dispatch `PreToolUse`, so the hook only fires in interactive sessions.
+upgrade codex-cli. `codex exec` (non-interactive) runs
+the hook too, once it is trusted.
 
 ## Preview with `--dry-run`
 
@@ -151,7 +153,8 @@ trs init --all --global --force
 
 `--global` writes to the agent's home-dir config (`~/.claude/`,
 `~/.gemini/`, …). Project-local installs (no flag) write to the
-current working directory (`.gemini/settings.json`, etc.).
+current working directory (`.gemini/settings.json`, etc.). For Claude Code and
+Gemini CLI both also write `trs.md`, the output-saver rules, in the home config.
 
 Most users want `--global`: it works across every project. Project-
 local is useful for repos where you want trs's behavior isolated to

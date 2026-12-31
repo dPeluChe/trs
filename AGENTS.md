@@ -63,7 +63,7 @@ End-to-end design, module map by responsibility and decisions:
 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). Code rules (500-line files,
 tests, error handling, commits): [`docs/CONVENTIONS.md`](./docs/CONVENTIONS.md).
 
-`src/` is ~235 files. Rather than mirror the tree here (it drifts the
+`src/` is ~290 files. Rather than mirror the tree here (it drifts the
 moment anything moves), generate it on demand. trs does this itself:
 
     trs ingest --print          # structure + module roles + symbols
@@ -87,9 +87,9 @@ The load-bearing entry points:
 - **Flags anywhere**: `trs git status --json` and `trs --json git status` both work. After the command, a flag the program itself takes goes to the program (`trs python3 x.py --json`, `trs gh run list --json id`)
 - **Pipe support**: `git status | trs parse git-status` also works
 - **No runtime deps**: Single binary, ~7MB, works on macOS/Linux/Windows
-- **Modular by design**: 210+ .rs files. Most stay well under 500 LOC; a handful of feature-complete modules (audit_docs, output_saver, init) are larger because splitting them would fragment a single feature across files for no benefit.
+- **Modular by design**: one job per file, about 500 lines at most.
 - **Token tracking**: Every execution logged to ~/.trs/history.jsonl
-- **3-tier fallback**: parser OK → degraded → truncated passthrough with `[trs:passthrough]`
+- **3-tier fallback**: parser OK → raw output → truncated passthrough with `[trs:passthrough]`
 - **Generic fallback**: commands without a parser get whitespace/ANSI cleanup, which saves little (2-16% measured).
   One class is exempt: commands whose output is a re-layout of their input
   (`awk`, `cut`, `column`, `xxd`, `iconv`, `jq`, …) are handed back byte for
@@ -110,12 +110,12 @@ The load-bearing entry points:
   token-savers; see
   [`docs/development/benchmarks/README.md`](./docs/development/benchmarks/README.md).
 
-The exact lint/build/test commands the ship gate uses live in the
-`## ship config` block of `CLAUDE.md`.
+The exact lint/build/test commands the ship gate uses live in
+[`.repokit.yml`](./.repokit.yml).
 
 ## Testing
 
 - Unit tests live beside the code in `src/`; integration tests in `tests/`.
-- 540+ CLI integration tests (tests/cli_*.rs, 26 files)
-- 800+ additional integration tests (70+ test files)
+- 800+ CLI integration tests (`tests/cli_*.rs`, about 90 files)
+- 600+ other integration tests (about 50 files)
 - Run `cargo test --no-fail-fast` for the current totals. CI gates on ubuntu, macOS and Windows with zero warnings.
