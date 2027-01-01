@@ -148,3 +148,37 @@ fn codex_with_rules_but_no_hook_is_reported() {
     std::fs::write(codex.join("hooks.json"), hook).unwrap();
     assert!(!doctor().contains(warning));
 }
+
+/// A minimal Linux image has no `which`, so doctor cannot ask it.
+#[cfg(unix)]
+#[test]
+fn doctor_finds_trs_with_nothing_else_in_the_path() {
+    use std::os::unix::fs::symlink;
+    let dir = tempfile::tempdir().unwrap();
+    let (one, two) = (dir.path().join("one"), dir.path().join("two"));
+    let trs = assert_cmd::cargo::cargo_bin("trs");
+    for bin in [&one, &two] {
+        std::fs::create_dir(bin).unwrap();
+        symlink(&trs, bin.join("trs")).unwrap();
+    }
+    let path_check = |path: &[&std::path::Path]| {
+        let mut cmd = Command::cargo_bin("trs").unwrap();
+        let out = cmd
+            .env("PATH", std::env::join_paths(path).unwrap())
+            .env("HOME", dir.path())
+            .args(["doctor", "--json"])
+            .output()
+            .unwrap();
+        let doc: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let checks = doc["checks"].as_array().unwrap();
+        let check = checks.iter().find(|c| c["name"] == "PATH").unwrap();
+        format!("{} {}", check["status"], check["detail"]).replace('"', "")
+    };
+    assert_eq!(path_check(&[&one]), "pass trs in PATH");
+    assert_eq!(
+        path_check(&[&one, &two]),
+        "warn multiple trs binaries found"
+    );
+    assert_eq!(path_check(&[&one, &one]), "warn duplicate PATH entries");
+    assert_eq!(path_check(&[dir.path()]), "fail trs not found in PATH");
+}

@@ -169,11 +169,7 @@ fn owner_repo_slash(url: &str) -> Result<String, String> {
 }
 
 pub fn has_spark() -> bool {
-    Command::new("which")
-        .arg("spark")
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+    !crate::process::all_in_path("spark").is_empty()
 }
 
 fn spark_clone(url: &str) -> Result<(), String> {

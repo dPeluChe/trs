@@ -7,11 +7,11 @@
 #   ./scripts/docker-smoke.sh --build      # Rebuild binary first (cargo build --release)
 #   TRS_BINARY=./trs-linux-arm64 ./scripts/docker-smoke.sh   # Test a released binary
 #
-# Prerequisites: Docker running, python3. The binary must match the
-# architecture of the containers (arm64 on Apple silicon).
+# Prerequisites: Docker running, python3. TRS_BINARY must be for this
+# machine's architecture (arm64 on Apple silicon).
 #
 # How it works:
-#   1. Builds a linux-x64 binary via Docker (or uses an existing one)
+#   1. Builds the static linux binary via Docker (or uses an existing one)
 #   2. Copies it into fresh containers for each distro
 #   3. Runs `trs doctor --json` and validates the output
 #
@@ -25,7 +25,12 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
-BINARY="${TRS_BINARY:-$PROJECT_DIR/target/x86_64-unknown-linux-gnu/release/trs}"
+# Docker runs the containers of the machine's own architecture.
+case "$(uname -m)" in
+    arm64 | aarch64) TARGET=aarch64-unknown-linux-musl ;;
+    *) TARGET=x86_64-unknown-linux-musl ;;
+esac
+BINARY="${TRS_BINARY:-$PROJECT_DIR/target/$TARGET/release/trs}"
 # Docker takes a relative path in -v for a volume name.
 case "$BINARY" in /*) ;; *) BINARY="$PWD/$BINARY" ;; esac
 
@@ -55,15 +60,12 @@ SKIP=0
 build_binary() {
     local rust
     rust=$(sed -n 's/^channel = "\(.*\)"/\1/p' "$PROJECT_DIR/rust-toolchain.toml")
-    echo "Building linux-x64 binary via Docker..."
+    echo "Building the static linux binary via Docker..."
     docker run --rm \
         -v "$PROJECT_DIR":/src \
         -w /src \
-        "rust:$rust-bookworm" \
-        bash -c "
-            rustup target add x86_64-unknown-linux-gnu 2>/dev/null
-            cargo build --release --target x86_64-unknown-linux-gnu
-        "
+        "rust:$rust-alpine" \
+        sh -c "apk add --no-cache musl-dev && cargo build --release --locked --target $TARGET"
     echo ""
 }
 
@@ -169,7 +171,7 @@ fi
 if [ ! -f "$BINARY" ]; then
     echo "Error: Binary not found at $BINARY"
     echo "Run with --build to compile, or build manually:"
-    echo "  cross build --release --target x86_64-unknown-linux-gnu"
+    echo "  cross build --release --target $TARGET"
     exit 1
 fi
 
