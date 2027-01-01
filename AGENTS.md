@@ -18,6 +18,11 @@ tagging a release, or whenever `src/` has moved meaningfully.
 Run `./scripts/sync-codebase-digest.sh`. It uses the trs that has the version
 in `Cargo.toml`: the one in `target/`, or else the one in `PATH`.
 
+## Scripts
+
+Reusable tools live in `scripts/` (see [`scripts/README.md`](./scripts/README.md)); extend one
+before writing a new script.
+
 ## Related commands worth knowing
 
 - `trs stats`: cumulative savings across commands (shows date range, today

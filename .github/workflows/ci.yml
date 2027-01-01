@@ -89,3 +89,4 @@ jobs:
           pipx run ruff==0.14.13 check .
           python3 scripts/context-cost.py --self-test
           python3 scripts/reread-overlap.py --self-test
+          python3 scripts/diff-release.py --self-test

@@ -69,6 +69,14 @@ fn cargo_test_failures_keep_the_compared_values() {
     assert!(out.contains("ParseIntError"), "{out}");
 }
 
+#[test]
+fn the_json_of_cargo_test_lists_the_panics_in_one_order() {
+    let run = || parse(&["cargo-test", "--json"], "cargo_test_real_failures.txt");
+    let first = run();
+    assert!(first.contains(r#""panics":{"tests::fails_on"#), "{first}");
+    assert!((0..8).all(|_| run() == first), "{first}");
+}
+
 /// Each suite prints its own `finished in`; the summary used the last one, so
 /// a 14 s run read as 0.01s.
 #[test]

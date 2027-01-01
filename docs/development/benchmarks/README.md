@@ -122,10 +122,13 @@ fixes, so the question is what changed, not how much it saves.
 
 - **Stored outputs**: every file of `tests/fixture_data` through every parser, as text
   and as JSON, plus `clean`, `trim`, `read`, `tail`, `txt2md` and `html2md`. 26,838
-  cases, 675 differ, and every one was traced. Most are changes made on purpose: `trim`
+  cases, 675 differ. Most are changes made on purpose: `trim`
   and `clean` print only the text, and a link that cannot be looked up is not called
   broken. Two were slips, fixed before the release (#427): `trs --json ls` said `null`
   for plain files, and the JSON of `gh` views came out in another order on every run.
+  A third was missed and is in 0.14.2: `parse cargo-test` has the same problem with its
+  list of panics. `scripts/diff-release.py` found it; it repeats this comparison and
+  checks that an output that differs is at least the same twice.
 - **Live commands**: the 36 commands of `corpus.txt` that do not rebuild this repo give
   the same output, apart from times, process ids and log names.
 - **The hook**: thousands of commands from real sessions get the same answer.

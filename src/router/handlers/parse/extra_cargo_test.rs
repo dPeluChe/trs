@@ -22,8 +22,8 @@ impl ParseHandler {
         // Per-failure panic summary: "<file:line:col>: <message>" captured
         // from the `---- name stdout ----` block — the location and reason
         // are the actionable signal, not just the test name.
-        let mut panic_info: std::collections::HashMap<String, String> =
-            std::collections::HashMap::new();
+        let mut panic_info: std::collections::BTreeMap<String, String> =
+            std::collections::BTreeMap::new();
         let mut panic_test: Option<String> = None;
         let mut awaiting_panic_msg = false;
         // assert_eq!/assert_ne! print the two values on the lines after the

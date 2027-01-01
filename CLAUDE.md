@@ -27,6 +27,9 @@ everyone, with or without repokit.
 
 ## Release
 
+Before the version bump, `scripts/diff-release.py` compares the release build with the last
+published one; the release PR explains every group of differences it prints.
+
 Tagging `vX.Y.Z` triggers `.github/workflows/release.yml` (5 binaries + npm
 publish + GitHub Release). Bump `Cargo.toml` (and the pinned version in
 `docs/index.html`, `docs/support/install.md`, `docs/install.sh`; a test checks),

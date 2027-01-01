@@ -215,11 +215,14 @@ The changelog is automated with [git-cliff](https://git-cliff.org)
 1. Bump the version in `Cargo.toml` and build once so `Cargo.lock` follows. Update the pinned version in `docs/index.html`, `docs/support/install.md` and `docs/install.sh` too (`tests/docs_version_sync.rs` fails until they match).
    The npm packages need no bump: `release.yml` sets every npm version from
    the tag when it publishes, so their committed versions stay as they are.
-2. Regenerate the changelog for the version being released:
+2. Compare the build with the last release: `cargo build --release`, then
+   `scripts/diff-release.py`. Explain every group it prints in the release PR: a change
+   made on purpose, or a regression to fix first.
+3. Regenerate the changelog for the version being released:
    `git cliff -o CHANGELOG.md --tag vX.Y.Z`
-3. Commit (`chore(release): bump to vX.Y.Z`) and merge to `main`.
-4. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`
-5. Free the disk the release left behind, as the last command after the tag
+4. Commit (`chore(release): bump to vX.Y.Z`) and merge to `main`.
+5. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`
+6. Free the disk the release left behind, as the last command after the tag
    is pushed: `scripts/post-release-clean.sh --wait --yes` (it waits for the
    release run, and without `--yes` it only shows what it would do). Cargo never
    removes old build output, so `target/` grows by gigabytes (22 GB after a
