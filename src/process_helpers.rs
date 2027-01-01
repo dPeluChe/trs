@@ -97,3 +97,33 @@ impl ChildExt for std::process::Child {
         }
     }
 }
+
+/// Every `program` in PATH, first match first, one per PATH entry. Looked up
+/// here because a minimal Linux image has no `which`.
+#[cfg(unix)]
+pub fn all_in_path(program: &str) -> Vec<String> {
+    use std::os::unix::fs::PermissionsExt;
+    let runs = |path: &std::path::PathBuf| {
+        std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+    };
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path)
+        .map(|dir| dir.join(program))
+        .filter(runs)
+        .map(|found| found.display().to_string())
+        .collect()
+}
+
+/// On Windows `where` knows which extensions run.
+#[cfg(windows)]
+pub fn all_in_path(program: &str) -> Vec<String> {
+    let found = std::process::Command::new("where").arg(program).output();
+    let Some(found) = found.ok().filter(|out| out.status.success()) else {
+        return Vec::new();
+    };
+    String::from_utf8_lossy(&found.stdout)
+        .lines()
+        .map(|line| line.trim().to_string())
+        .filter(|line| !line.is_empty())
+        .collect()
+}

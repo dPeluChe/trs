@@ -25,8 +25,8 @@ line to add.
 |---|---|---|
 | macOS | arm64 (Apple Silicon) | prebuilt binary + npm |
 | macOS | x64 (Intel) | prebuilt binary + npm |
-| Linux | x64 | prebuilt binary + npm |
-| Linux | arm64 | prebuilt binary + npm |
+| Linux | x64 | prebuilt binary + npm, static: any distro, Alpine included |
+| Linux | arm64 | prebuilt binary + npm, static: any distro, Alpine included |
 | Windows | x64 | prebuilt binary + npm |
 
 ## Prebuilt binaries: manual install
