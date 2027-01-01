@@ -63,7 +63,7 @@ End-to-end design, module map by responsibility and decisions:
 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). Code rules (500-line files,
 tests, error handling, commits): [`docs/CONVENTIONS.md`](./docs/CONVENTIONS.md).
 
-`src/` is ~290 files. Rather than mirror the tree here (it drifts the
+`src/` is about 300 files. Rather than mirror the tree here (it drifts the
 moment anything moves), generate it on demand. trs does this itself:
 
     trs ingest --print          # structure + module roles + symbols

@@ -1,3 +1,4 @@
+<!-- The version in npm/**/package.json is a placeholder: release.yml sets it from the tag. -->
 # trs: Token-Reducing Shell
 
 Token-reducing shell for AI agents: compact output from the terminal commands they run.

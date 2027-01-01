@@ -16,7 +16,7 @@ All three checks must pass before submitting a PR:
 ```bash
 cargo fmt -- --check           # formatting
 cargo clippy --all-targets -- -D warnings    # no warnings allowed
-cargo test                     # 2,186+ tests, 0 failures
+cargo test                     # the whole suite, 0 failures
 ```
 
 The repo ships a pre-push hook that runs these automatically. Activate it once after cloning:
@@ -34,7 +34,7 @@ git config core.hooksPath .githooks
 
 ### Naming
 - Parser files: `{tool}_parse.rs` + `{tool}_format.rs` (e.g. `npm_parse.rs`, `npm_format.rs`)
-- Test files: `test_{feature}_{category}.rs` (e.g. `test_replace_edge.rs`)
+- Test files: `cli_{feature}.rs` for a test that runs the binary (e.g. `cli_trim.rs`); older ones are `test_{feature}_{category}.rs`
 - Fixture data: `tests/fixture_data/{tool}_{scenario}.txt`
 
 ### Style

@@ -45,3 +45,15 @@ fn init_help_names_every_supported_agent() {
         );
     }
 }
+
+#[test]
+fn output_saver_refuses_an_agent_it_does_not_know() {
+    let out = assert_cmd::Command::cargo_bin("trs")
+        .unwrap()
+        .args(["output-saver", "bogus", "--install"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert!(said.contains("'bogus'") && said.contains("claude, gemini"));
+}

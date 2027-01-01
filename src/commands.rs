@@ -291,7 +291,7 @@ pub enum Commands {
         extension: Option<String>,
 
         /// Preview changes without modifying files
-        #[arg(short, long, alias = "preview")]
+        #[arg(short, long, visible_alias = "preview")]
         dry_run: bool,
 
         /// Output only the total replacement count
@@ -386,7 +386,7 @@ pub enum Commands {
     #[command(aliases = ["clean?", "repo-clean"])]
     IsClean {
         /// Also check for untracked files (default: true)
-        /// Use --no-check-untracked to ignore untracked files
+        /// Use --check-untracked=false to ignore untracked files
         #[arg(long, default_missing_value = "true", default_value = "true", num_args = 0..=1)]
         check_untracked: Option<bool>,
     },
@@ -437,7 +437,11 @@ pub enum Commands {
     #[command(long_about = help::JSON_HELP)]
     Json {
         /// Input JSON file (stdin if not specified)
-        #[arg(short, long)]
+        #[arg(value_name = "FILE")]
+        path: Option<PathBuf>,
+
+        /// The same input file, as a flag
+        #[arg(short, long, conflicts_with = "path")]
         file: Option<PathBuf>,
 
         /// Maximum depth to display

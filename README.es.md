@@ -187,7 +187,7 @@ trs err               # filtro de errores (solo errores/warnings)
 trs tail              # tail de logs con --errors
 trs clean             # limpieza de ANSI / whitespace / dedup
 trs html2md           # HTML → Markdown
-trs find              # walker que respeta .gitignore
+trs find              # find compacto (--gitignore omite los ignorados)
 trs is-clean          # verifica si el repo está limpio (por exit code)
 trs raw               # passthrough, pero sigue registrándose en stats
 trs stats             # dashboard de ahorro
@@ -238,6 +238,8 @@ trs git status --raw           # lista simple, sin títulos
 Para la salida intacta de un comando usa `trs raw <cmd>`.
 
 [Referencia completa de formatos con ejemplos lado-a-lado →](docs/features/formats.md)
+
+¿Por qué no YAML, TOON o texto convertido en imagen para gastar menos tokens? [Qué leímos y por qué (en inglés) →](docs/development/benchmarks/README.md#other-approaches-images-and-token-oriented-formats)
 
 ## Por qué
 

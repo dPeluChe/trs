@@ -261,8 +261,8 @@ trs cargo clippy
 ```
 
 (Prefixing is always safe: trs never double-wraps a command that already
-starts with `trs`.) This cuts the tokens spent on command output (about 70% on
-real agent commands). When trs leaves something out it says so and where the
+starts with `trs`.) This cuts up to 60% of the tokens spent on command output,
+measured on real sessions. When trs leaves something out it says so and where the
 rest is. Commands without a dedicated parser still get ANSI stripping and
 whitespace collapse (a small cut, nothing dropped).
 
@@ -313,7 +313,7 @@ trs cargo test
 trs cargo clippy
 ```
 
-About 70% fewer tokens on real agent commands; when trs leaves something out
+Up to 60% fewer tokens on real agent commands; when trs leaves something out
 it says so and where the rest is. Commands without a dedicated parser still
 get ANSI stripping + whitespace collapse (a small cut, nothing dropped).
 

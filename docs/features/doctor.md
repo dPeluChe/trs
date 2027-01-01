@@ -20,7 +20,7 @@ trs doctor --context --days 30  # look further back (default 14)
 | Check | What it verifies |
 |---|---|
 | `trs binary` | Reports version + binary path (never fails, always informational). |
-| `trs in PATH` | `which -a trs` / `where trs`. Warns if multiple binaries exist so a shadowed install doesn't silently win. |
+| `trs in PATH` | Every `trs` in PATH. Warns if multiple binaries exist so a shadowed install doesn't silently win. |
 | `git available` | `git --version`. Required, several parsers assume git is present. |
 | `ripgrep available` | `rg --version`. Optional: `trs search` has its own engine, `rg` is only for running it yourself. |
 | `config directory` | `~/.trs/` exists. Creates it if missing. |
@@ -28,39 +28,44 @@ trs doctor --context --days 30  # look further back (default 14)
 | `stdin pipeline functional` | Pipes `"doctor probe\n"` through `trs clean` and confirms roundtrip. Catches PATH vs executable-bit issues. |
 | `AI tool hooks` | Count of detected agents with trs hooks installed (see [`trs init`](init.md)). |
 | `codex hook` | Shown only when Codex has the trs rules but no `trs rewrite` hook, so it depends on the agent typing `trs`. |
+| `devin-cli hook` | Shown as skipped when the Devin CLI is not installed. Warns when it is and the `trs rewrite` hook is missing. |
 | `output saver` | Count of agents with the output-saver block installed (see [`trs output-saver`](output-saver.md)). Warns if zero. |
 | `rules blocks` | the rules sections trs splices into `~/.codex/AGENTS.md` and `~/.gemini/GEMINI.md`: current, written by an older trs, duplicated, or from before the sentinels |
 | `agent docs` | Scans CLAUDE.md / AGENTS.md / rules files in cwd and reports total token budget. Warns if any single file exceeds ~5k tokens. |
+| sandbox and plugins | One line per agent that has them: whether the Grok Build app and Codex sandboxes can write the trs history, and whether the OpenCode, Kilo, Pi, OpenClaw and Hermes plugins are the current ones. |
 | `session context` | How many MCP servers and skills Claude Code carries in this project, with an estimate of their tokens. Shown only where Claude Code has run; see [below](#what-claude-code-carries---context). |
 
 ## Reading the report
 
 ```
-TRS Doctor: Installation Health Check
+  TRS Doctor: Installation Health Check
 
   ✓ trs binary
-    version: 0.5.8
-    path:    /Users/you/.local/bin/trs
+      version: 0.14.1
+      path:    /Users/you/.local/bin/trs
   ✓ trs in PATH
-    path: /Users/you/.local/bin/trs
+      path: /Users/you/.local/bin/trs
   ✓ git available
-    version: git version 2.52.0
+      version: git version 2.52.0
   ✓ ripgrep available
-    version: ripgrep 15.1.0
+      version: ripgrep 15.1.0
   ✓ config directory
-    /Users/you/.trs
+      /Users/you/.trs
   ✓ history writable
-    size: 586.5K tracked
+      size: 586.5K tracked
   ✓ stdin pipeline functional
-  ✓ AI tool hooks (9/18 configured)
-    Claude Code, Gemini CLI, Codex, OpenCode, …
+  ✓ AI tool hooks (3/18 configured)
+      Claude Code, Gemini CLI, OpenCode
+  ✓ Devin CLI not detected, skipped
   ~ output-saver not installed
-    → `trs output-saver --install` adds the rules block to agent configs
+      → `trs output-saver --install` adds the rules block to agent configs
+  ✓ rules blocks: none installed
   ✓ 2 files, 1.8k tokens loaded per agent session
-    → run `trs audit-docs` to review duplicates / dead refs / embedded bloat
+      → run `trs audit-docs` to review duplicates / dead refs / embedded bloat
+  ✓ opencode plugin is current
 
   ───────────────────────────────────
-  9 passed   0 failed   1 warnings
+  12 passed   0 failed   1 warnings
 ```
 
 Markers:

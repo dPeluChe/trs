@@ -105,6 +105,10 @@ pub(crate) enum BloatKind {
 // ================================================================
 
 pub fn run_audit_docs(root: &Path) {
+    if !root.is_dir() {
+        eprintln!("trs audit-docs: {} is not a directory", root.display());
+        std::process::exit(1);
+    }
     let docs = discover(root);
     if docs.is_empty() {
         println!(

@@ -208,9 +208,14 @@ impl Router {
                 };
                 self.read_handler.execute(&input, ctx)
             }
-            Commands::Json { file, depth, query } => {
+            Commands::Json {
+                path,
+                file,
+                depth,
+                query,
+            } => {
                 let input = JsonInput {
-                    file: file.clone(),
+                    file: path.clone().or_else(|| file.clone()),
                     depth: *depth,
                     query: query.clone(),
                 };
