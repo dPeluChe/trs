@@ -1,0 +1,9 @@
+[
+  ["docs/index.html", "<span>v{}</span>"],
+  ["docs/index.html", "TRS_VERSION=v{}"],
+  ["docs/install.sh", "TRS_VERSION=v{}"],
+  ["docs/support/install.md", "TRS_VERSION=v{}"],
+  ["docs/support/install.md", "$env:TRS_VERSION = 'v{}'"],
+  ["docs/support/install.md", "@dpeluche/trs@{}"],
+  ["docs/features/doctor.md", "version: {}\n"]
+]

@@ -18,7 +18,6 @@ import argparse
 import collections
 import concurrent.futures as cf
 import glob
-import hashlib
 import json
 import os
 import platform
@@ -28,11 +27,10 @@ import sys
 import tempfile
 import time
 
+from published import REPO, binary_for, download, latest
 from transcripts import read_events, recent
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CACHE = os.environ.get("TRS_BENCH_DIR", os.path.expanduser("~/.cache/trs-bench"))
-GITHUB = "dPeluChe/trs"
 RUNNERS = ["pytest", "jest", "vitest", "npm", "pnpm", "bun"]
 OTHER_FORMATS = ["--agent", "--csv", "--tsv", "--raw"]
 FORMATTED = ["git-status", "git-diff", "ls", "grep", "logs"]
@@ -62,25 +60,8 @@ class Trs:
 
 
 def release(tag):
-    """The published binary of `tag` for this machine, checked against its SHA256SUMS."""
-    system = {"Darwin": "darwin", "Linux": "linux", "Windows": "windows"}.get(platform.system())
-    arch = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x64"
-    name = f"trs-{system}-{arch}" + (".exe" if system == "windows" else "")
-    folder = os.path.join(CACHE, "releases", tag)
-    path = os.path.join(folder, name)
-    get = ["gh", "release", "download", tag, "-R", GITHUB, "-D", folder, "--clobber", "-p", name, "-p", "SHA256SUMS"]
-    if not os.path.exists(path) and subprocess.run(get).returncode:
-        stop(f"could not download {name} of {tag}")
-    with open(path, "rb") as f, open(os.path.join(folder, "SHA256SUMS")) as sums:
-        if f"{hashlib.sha256(f.read()).hexdigest()}  {name}" not in sums.read().splitlines():
-            stop(f"{path} does not match its SHA256SUMS")
-    os.chmod(path, 0o755)
-    return path
-
-
-def latest():
-    p = subprocess.run(["gh", "release", "view", "-R", GITHUB, "--json", "tagName", "-q", ".tagName"], capture_output=True, text=True)
-    return p.stdout.strip() or stop("gh did not give the latest release: pass --old")
+    """The published binary of `tag` for this machine, kept in the cache."""
+    return download(tag, [binary_for(platform.system())], os.path.join(CACHE, "releases", tag))[0]
 
 
 def cases(parsers, only):
@@ -297,4 +278,7 @@ if __name__ == "__main__":
         self_test()
         print("ok")
     else:
-        sys.exit(main(options))
+        try:
+            sys.exit(main(options))
+        except RuntimeError as why:
+            stop(why)

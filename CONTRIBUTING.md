@@ -212,18 +212,20 @@ Include `Co-Authored-By` if pair-programming with AI.
 The changelog is automated with [git-cliff](https://git-cliff.org)
 (config: [`cliff.toml`](cliff.toml)) from the Conventional Commits above.
 
-1. Bump the version in `Cargo.toml` and build once so `Cargo.lock` follows. Update the pinned version in `docs/index.html`, `docs/support/install.md` and `docs/install.sh` too (`tests/docs_version_sync.rs` fails until they match).
+1. On a branch that has everything in `main`: `scripts/release.py prepare X.Y.Z`. It
+   sets the version in `Cargo.toml`, `Cargo.lock` and the docs that name it
+   (`scripts/pinned-versions.json`; a test fails when one is left behind), regenerates
+   `CHANGELOG.md` with git-cliff and the codebase digest, and compares the release
+   build with the last published one (`scripts/diff-release.py`). It commits nothing,
+   and after a fix it can run again.
    The npm packages need no bump: `release.yml` sets every npm version from
    the tag when it publishes, so their committed versions stay as they are.
-2. Compare the build with the last release: `cargo build --release`, then
-   `scripts/diff-release.py`. Explain every group it prints in the release PR: a change
-   made on purpose, or a regression to fix first.
-3. Regenerate the changelog for the version being released:
-   `git cliff -o CHANGELOG.md --tag vX.Y.Z`
-4. Commit (`chore(release): bump to vX.Y.Z`) and merge to `main`.
-5. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`
-6. Free the disk the release left behind, as the last command after the tag
-   is pushed: `scripts/post-release-clean.sh --wait --yes` (it waits for the
+2. Read the new section of the changelog. Explain every group of differences in the
+   release PR: a change made on purpose, or a regression to fix first.
+3. Commit (`chore(release): vX.Y.Z`) and merge to `main`.
+4. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`
+5. Free the disk the release left behind, as soon as the tag is
+   pushed: `scripts/post-release-clean.sh --wait --yes` (it waits for the
    release run, and without `--yes` it only shows what it would do). Cargo never
    removes old build output, so `target/` grows by gigabytes (22 GB after a
    few weeks here, nearly all of it this crate's own test binaries and
@@ -232,6 +234,10 @@ The changelog is automated with [git-cliff](https://git-cliff.org)
    dependencies; rebuilding everything of ours takes about 15 seconds.
    `--if-over 10 --yes` does the same mid-development only when `target/`
    is over 10 GB.
+6. Check what people get: `scripts/release.py verify`. It compares the five binaries
+   with their sums, reads the six npm packages and the site, and installs trs both ways
+   in a temporary folder. `--docker` also tries the Linux binary on several distros
+   and the npm package on Alpine.
 
 The tag triggers `release.yml`, which builds the binaries, **regenerates the
 GitHub Release notes for that tag with git-cliff** (grouped by type, not a

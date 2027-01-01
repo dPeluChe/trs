@@ -7,19 +7,13 @@ use super::{DigestFile, IngestConfig};
 pub(super) fn build_digest(
     files: &[DigestFile],
     config: &IngestConfig,
-    _changed_set: &Option<Vec<String>>,
+    project_name: &str,
     dep_summary: &str,
     elapsed_ms: u64,
 ) -> String {
     let mut out = String::new();
     let total_tokens: usize = files.iter().map(|f| f.tokens).sum();
     let total_files = files.iter().filter(|f| !f.rel_path.is_empty()).count();
-
-    let project_name = config
-        .root
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("project");
 
     // Detect project type: if >60% of files are .md, it's a docs/skills project
     let md_count = files

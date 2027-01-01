@@ -115,3 +115,18 @@ fn an_excluded_path_is_typed_as_the_system_writes_it() {
         assert!(!digest.contains("b.rs"), "{pattern}: {digest}");
     }
 }
+
+#[test]
+fn a_digest_is_named_after_the_repo_and_not_after_its_folder() {
+    let dir = project();
+    let title = |args: &[&str]| ingest(dir.path(), args).1.lines().next().map(String::from);
+    assert!(title(&[]).unwrap().starts_with("# proj ("));
+
+    let origin = "https://github.com/acme/app.git";
+    support::git(
+        &dir.path().join("proj"),
+        &["remote", "add", "origin", origin],
+    );
+    assert!(title(&[]).unwrap().starts_with("# app ("));
+    assert_eq!(title(&["--deps"]).unwrap(), "# app: import graph");
+}

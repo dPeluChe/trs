@@ -290,11 +290,8 @@ pub fn run_ingest(config: &IngestConfig) -> Result<Vec<String>, String> {
 
     // Build dependency graph
     let graph = build_dep_graph(&files);
-    let project_name = config
-        .root
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("project");
+    // Not the folder's name: a clone or a worktree can sit in one named anything.
+    let project_name = &store::get_repo_identity(&config.root).1;
 
     // --deps mode: output only the graph, no file content
     if config.deps_only {
@@ -352,7 +349,7 @@ pub fn run_ingest(config: &IngestConfig) -> Result<Vec<String>, String> {
     let output = build_digest(
         &files,
         config,
-        &changed_set,
+        project_name,
         &dep_summary,
         start.elapsed().as_millis() as u64,
     );
