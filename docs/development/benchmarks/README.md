@@ -115,6 +115,29 @@ flags mean, read by eye:
 Anchor matching tolerates trs regrouping `grep` under file headers and `find`
 under directories, so "kept" is a ceiling: a low number is a real loss.
 
+## 0.14.2 against 0.14.1
+
+2027-01-01, both binaries on one machine and one repo state. 0.14.2 is a release of
+fixes, so the question is what changed, not how much it saves.
+
+- **Stored outputs**: every file of `tests/fixture_data` through every parser, as text
+  and as JSON, plus `clean`, `trim`, `read`, `tail`, `txt2md` and `html2md`. 26,838
+  cases, 675 differ, and every one was traced. Most are changes made on purpose: `trim`
+  and `clean` print only the text, and a link that cannot be looked up is not called
+  broken. Two were slips, fixed before the release (#427): `trs --json ls` said `null`
+  for plain files, and the JSON of `gh` views came out in another order on every run.
+- **Live commands**: the 36 commands of `corpus.txt` that do not rebuild this repo give
+  the same output, apart from times, process ids and log names.
+- **The hook**: thousands of commands from real sessions get the same answer.
+- `truth.py`: 9/9 pipelines, 0 RISK, 0 SILENT, and the same BLIND and GREW rows as
+  0.14.0. `chain-rewrite.sh`: 44/44.
+- `compare.py --reps 1`: trs keeps 94% of the facts per command, the most of the six
+  tools, with 1 RISK row (`ps aux`) as before. Its share of tokens cut is 81%, not 89%:
+  the repo moved, and one `find` that Claude Code runs without trs weighs more now.
+- **Time**, best of 12 alternate runs on a busy machine: `trs doctor` 330 to 68 ms,
+  `trs txt2md` on 200 KB 786 to 17 ms. `--version`, `git log`, `ls -laR`, `search` and
+  `parse logs` moved by about 2 ms or less.
+
 ## Context lines in small diffs
 
 `git diff` keeps only the changed lines and each hunk header (it names the

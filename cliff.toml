@@ -39,6 +39,8 @@ split_commits = false
 # Normalize / categorize commit messages.
 commit_preprocessors = [
   { pattern = '\((\w+\s)?#([0-9]+)\)', replace = "(#${2})" },
+  # #425 merged as refactor, and carried fixes that users see.
+  { pattern = '^refactor: no crate-wide lint allows, .*\(#425\)', replace = "fix(windows): output-saver, discover, report and upgrade find the user's folder without HOME; faster doctor (#425)" },
 ]
 commit_parsers = [
   # Landing changes are not tool features or fixes; keep them out of those groups.

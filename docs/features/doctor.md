@@ -41,7 +41,7 @@ trs doctor --context --days 30  # look further back (default 14)
   TRS Doctor: Installation Health Check
 
   ✓ trs binary
-      version: 0.14.1
+      version: 0.14.2
       path:    /Users/you/.local/bin/trs
   ✓ trs in PATH
       path: /Users/you/.local/bin/trs
