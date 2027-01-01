@@ -5,6 +5,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.14.2] - 2027-01-01
+
+### Bug Fixes
+
+- Clean/trim print only the text; --json says null when there was no answer; ingest refuses bad values (#421)
+- **release:** The Linux binaries start on any distro; doctor finds trs without which (#423)
+- **cli:** Help and docs say what the binary does; one-line --version (#424)
+- **windows:** Output-saver, discover, report and upgrade find the user's folder without HOME; faster doctor (#425)
+- **json:** A plain file is not a broken link, and gh views keep one field order (#427)
+
+### Refactor
+
+- 500 lines at most per code file, checked by a test (#426)
+
+### CI / Build
+
+- Lint the scripts, pin every action by SHA, and make docker-smoke try every distro (#422)
+
 ## [0.14.1] - 2026-12-31
 
 ### Bug Fixes
