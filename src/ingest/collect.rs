@@ -26,8 +26,7 @@ pub(super) fn collect_files(
         .git_exclude(true)
         .filter_entry(move |entry| {
             let name = entry.file_name().to_str().unwrap_or("");
-            let rel_path = entry.path().strip_prefix(&root).unwrap_or(entry.path());
-            let rel_path = rel_path.to_string_lossy();
+            let rel_path = slash_path(&root, entry.path());
             entry.depth() == 0
                 || !(SKIP_DIRS.contains(&name)
                     || exclude.iter().any(|ex| rel_path.contains(ex.as_str())))
@@ -69,11 +68,7 @@ pub(super) fn collect_files(
         }
 
         // Get relative path
-        let rel_path = path
-            .strip_prefix(&config.root)
-            .unwrap_or(path)
-            .to_string_lossy()
-            .to_string();
+        let rel_path = slash_path(&config.root, path);
 
         if only.is_some_and(|changed| !changed.contains(&rel_path)) {
             continue;
@@ -158,6 +153,16 @@ pub(super) fn collect_files(
     }
 
     (files, unread)
+}
+
+/// `path` inside `root`, with `/` on every system: git prints its paths so.
+fn slash_path(root: &Path, path: &Path) -> String {
+    let rel = path.strip_prefix(root).unwrap_or(path).to_string_lossy();
+    if cfg!(windows) {
+        rel.replace('\\', "/")
+    } else {
+        rel.into_owned()
+    }
 }
 
 /// Get list of changed files from git. An error is git's own first line: a ref
