@@ -10,8 +10,8 @@ binaries, as text and as --json; then commands from your own Claude Code session
 go through both hooks. Differences are grouped by what changed. Before a release,
 explain every group: a change made on purpose, or a regression.
 
-Needs a build: cargo build --release. What a release printed is kept in
-~/.cache/trs-bench, so the second run against it takes half the time.
+Needs a build (cargo build --release) and gh, which downloads the release to
+~/.cache/trs-bench. Takes about a minute.
 Exit 0: nothing differs. 1: something does. 2: it could not run.
 """
 import argparse
@@ -44,39 +44,17 @@ def stop(why):
     sys.exit(2)
 
 
-def digest(data):
-    return hashlib.sha256(data).hexdigest()[:24]
-
-
 class Trs:
     def __init__(self, path, home):
         self.path, self.home = path, home
         os.makedirs(home)
-        with open(path, "rb") as f:
-            self.seen_file = os.path.join(CACHE, "diff-release", hashlib.sha256(f.read()).hexdigest()[:16] + ".json")
-        self.seen = {}
-        if os.path.exists(self.seen_file):
-            with open(self.seen_file) as f:
-                self.seen = json.load(f)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("TRS_")}
         self.env["TRS_HOME"] = home
 
     def run(self, args, data):
-        p = subprocess.run([self.path, *args], input=data, capture_output=True, env=self.env, cwd=REPO, close_fds=False)
+        p = subprocess.run([self.path, *args], input=data, capture_output=True, env=self.env, close_fds=False)
         home = self.home.encode()
         return p.returncode, p.stdout.replace(home, b"$TRS_HOME"), p.stderr.replace(home, b"$TRS_HOME")
-
-    def same_as(self, args, data, answer):
-        """Whether this binary gives `answer`; one it gave before is not asked again."""
-        key = digest(repr(args).encode() + data)
-        if key not in self.seen:
-            self.seen[key] = digest(repr(self.run(args, data)).encode())
-        return self.seen[key] == digest(repr(answer).encode())
-
-    def save(self):
-        os.makedirs(os.path.dirname(self.seen_file), exist_ok=True)
-        with open(self.seen_file, "w") as f:
-            json.dump(self.seen, f)
 
     def parsers(self):
         listed = self.run(["parse", "--help"], b"")[1].decode().split("Commands:")[-1].split("Options:")[0]
@@ -183,13 +161,12 @@ def changes(old, new):
 
 def compare(old, new, case):
     name, args, data = case
-    b = new.run(args, data)
-    if old.same_as(args, data, b):
+    a, b = old.run(args, data), new.run(args, data)
+    if a == b:
         return None
-    a = old.run(args, data)
     found = changes(a, b)
     for label, trs, first in (("old", old, a), ("new", new, b)):
-        if any(trs.run(args, data) != first for _ in range(2)):
+        if any(trs.run(args, data) != first for _ in range(6)):
             found.add(f"NOT STABLE: {label} prints something else on every run")
     return " ".join(x for x in args if x != name), os.path.basename(name), found
 
@@ -241,6 +218,7 @@ def main(args):
     if not os.path.isfile(new_path):
         stop(f"no build at {args.new}: run cargo build --release")
     only = set(filter(None, args.only.split(",")))
+    os.chdir(REPO)  # not cwd= in run(): without it Python starts a process much faster
     with tempfile.TemporaryDirectory(prefix="trs-diff-") as tmp, cf.ThreadPoolExecutor(args.jobs) as pool:
         old, new = Trs(old_path, os.path.join(tmp, "old")), Trs(new_path, os.path.join(tmp, "new"))
         names = [t.run(["--version"], b"")[1].decode().split("\n")[0] for t in (old, new)]
@@ -256,7 +234,6 @@ def main(args):
 
         todo = list(cases([p for p in parsers if p in known], only))
         differ = [d for d in pool.map(lambda c: compare(old, new, c), todo) if d]
-        old.save()
         groups = collections.defaultdict(list)
         for command, name, found in differ:
             for why in found:
