@@ -14,7 +14,17 @@ the raw answer.
 
 Run from the trs repo root with a release build in target/release.
 """
-import argparse, importlib.util, json, os, shutil, statistics, subprocess, sys, tempfile, time, uuid
+import argparse
+import importlib.util
+import json
+import os
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "../../../.."))

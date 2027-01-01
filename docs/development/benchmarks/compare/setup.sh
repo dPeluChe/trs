@@ -29,4 +29,4 @@ echo "== claw-compactor"
 
 echo "== fixtures (a cargo, bun and pytest project, 2 failing tests each)"
 python3 "$(dirname "$0")/fixtures.py" "$C/fixtures"
-echo done
+echo "done"

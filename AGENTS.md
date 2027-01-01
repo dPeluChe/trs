@@ -15,8 +15,8 @@ without having to run `trs ingest` yourself.
 The digest can drift from HEAD between releases. Regenerate before
 tagging a release, or whenever `src/` has moved meaningfully.
 
-Run `./scripts/sync-codebase-digest.sh`. It uses `trs` from `PATH` and
-falls back to `./target/release/trs` if one isn't installed.
+Run `./scripts/sync-codebase-digest.sh`. It uses the trs that has the version
+in `Cargo.toml`: the one in `target/`, or else the one in `PATH`.
 
 ## Related commands worth knowing
 

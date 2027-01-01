@@ -122,7 +122,9 @@ def summarize(rows):
     for arm, rs in by.items():
         if not rs:
             continue
-        m = lambda k: statistics.fmean(float(r[k]) for r in rs)
+        def m(k):
+            return statistics.fmean(float(r[k]) for r in rs)
+
         print(f"{arm:9}{len(rs):4}{m('tokens'):8.0f}" + "".join(f"{m(d):9.2f}" for d in DIMS) + f"{m('invented'):10.2f}")
     print()
     for arm in ("invent", "shape"):
@@ -149,7 +151,7 @@ def main():
         sys.exit("this spends usage; rerun with --yes (or --dry-run)")
     resp, jud = (dry_respond, dry_judge) if args.dry_run else (respond, judge)
 
-    rows = [json.loads(l) for l in open(args.out)] if os.path.exists(args.out) else []
+    rows = [json.loads(line) for line in open(args.out)] if os.path.exists(args.out) else []
     done = {(r["case"], r["trial"]) for r in rows}
     spent = sum(r.get("cost", 0) for r in rows)
     out = open(args.out, "a")
