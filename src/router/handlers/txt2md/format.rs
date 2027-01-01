@@ -92,11 +92,7 @@ impl Txt2mdHandler {
             })
             .to_string(),
             OutputFormat::Compact | OutputFormat::Agent => {
-                format!(
-                    "---\n{}\n---\n\n{}",
-                    serde_json::to_string_pretty(metadata).unwrap(),
-                    markdown
-                )
+                format!("---\n{metadata:#}\n---\n\n{markdown}")
             }
             OutputFormat::Raw | OutputFormat::Csv | OutputFormat::Tsv => markdown.to_string(),
         }

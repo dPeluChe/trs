@@ -5,7 +5,7 @@
 // ============================================================
 
 /// Log level classification.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum LogLevel {
     /// Debug level.
     Debug,
@@ -18,13 +18,8 @@ pub(crate) enum LogLevel {
     /// Fatal/Critical level.
     Fatal,
     /// Unknown or unclassified level.
+    #[default]
     Unknown,
-}
-
-impl Default for LogLevel {
-    fn default() -> Self {
-        LogLevel::Unknown
-    }
 }
 
 /// A single parsed log line.

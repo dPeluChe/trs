@@ -91,3 +91,24 @@ fn keeps_two_months_and_leaves_other_files_alone() {
     names.sort();
     assert_eq!(names, ["2026-11.jsonl", "2026-12.jsonl", "notes.jsonl"]);
 }
+
+#[test]
+fn a_file_counts_once_per_command_and_cd_options_are_not_folders() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("sub")).unwrap();
+    for name in ["a", "b", "sub/c"] {
+        std::fs::write(dir.path().join(name), "x").unwrap();
+    }
+    let read = |cmd: &str| -> Vec<String> {
+        let base = format!("{}/", dir.path().display());
+        files_read(cmd, dir.path())
+            .into_iter()
+            .flat_map(|(_, files)| files)
+            .map(|f| f.replace('\\', "/").replace(&base.replace('\\', "/"), ""))
+            .collect()
+    };
+    assert_eq!(read("cat a b a"), ["a", "b"]);
+    for cd in ["cd sub", "cd -P sub", "cd -- sub", "cd -L -- sub"] {
+        assert_eq!(read(&format!("{cd} && cat c")), ["sub/c"], "{cd}");
+    }
+}

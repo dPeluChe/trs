@@ -8,8 +8,10 @@ use serde_json::{Map, Value};
 /// `C:/x/trs.exe rewrite`, `'/a dir/trs' rewrite`.
 pub(crate) fn is_hook_text(text: &str) -> bool {
     static HOOK: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    HOOK.get_or_init(|| regex::Regex::new(r#"\btrs(\.exe)?['"\\]*\s+rewrite\b"#).unwrap())
-        .is_match(text)
+    HOOK.get_or_init(|| {
+        regex::Regex::new(r#"\btrs(\.exe)?['"\\]*\s+rewrite\b"#).expect("valid pattern")
+    })
+    .is_match(text)
 }
 
 pub(crate) fn contains_trs_rewrite(val: &Value) -> bool {

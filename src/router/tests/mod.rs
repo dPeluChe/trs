@@ -1,17 +1,14 @@
-#![allow(unused_imports)]
 use crate::router::handlers::clean::{CleanHandler, CleanInput};
 use crate::router::handlers::common::{
     csv_row, line_table, sanitize_control_chars, strip_ansi_codes, tsv_row, CommandContext,
-    CommandError, CommandResult, CommandStats,
+    CommandError, CommandStats,
 };
 use crate::router::handlers::html2md::{Html2mdHandler, Html2mdInput};
-use crate::router::handlers::isclean::{IsCleanHandler, IsCleanInput};
 use crate::router::handlers::parse::ParseHandler;
 use crate::router::handlers::replace::{ReplaceHandler, ReplaceInput};
 use crate::router::handlers::run::{RunHandler, RunInput};
 use crate::router::handlers::search::{SearchHandler, SearchInput};
 use crate::router::handlers::tail::{TailHandler, TailInput};
-use crate::router::handlers::trim::{TrimHandler, TrimInput};
 use crate::router::handlers::txt2md::{Txt2mdHandler, Txt2mdInput};
 use crate::router::handlers::types::*;
 use crate::router::Router;

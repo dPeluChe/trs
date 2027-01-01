@@ -1,24 +1,3 @@
-#![allow(
-    clippy::redundant_closure,
-    clippy::manual_pattern_char_comparison,
-    clippy::unnecessary_owned_empty_strings,
-    clippy::useless_format,
-    clippy::collapsible_if,
-    clippy::result_large_err,
-    clippy::type_complexity,
-    clippy::double_ended_iterator_last,
-    clippy::len_zero,
-    clippy::match_like_matches_macro,
-    clippy::manual_strip,
-    clippy::manual_is_multiple_of,
-    clippy::derivable_impls,
-    clippy::if_same_then_else,
-    clippy::unnecessary_map_or,
-    clippy::needless_range_loop,
-    clippy::print_with_newline,
-    clippy::ptr_arg,
-    clippy::get_first
-)]
 use clap::Parser;
 
 mod agent_home;
@@ -110,6 +89,7 @@ mod tee_output;
 mod text_child;
 mod text_util;
 pub(crate) mod tracker;
+mod transcript;
 mod uninstall;
 mod uninstall_scrub;
 mod update_check;
@@ -484,7 +464,7 @@ fn run() {
             }
         }
         Some(
-            Commands::Parse { .. }
+            command @ (Commands::Parse { .. }
             | Commands::Search { .. }
             | Commands::Replace { .. }
             | Commands::Run { .. }
@@ -496,9 +476,9 @@ fn run() {
             | Commands::IsClean { .. }
             | Commands::Read { .. }
             | Commands::Json { .. }
-            | Commands::Err { .. },
+            | Commands::Err { .. }),
         ) => {
-            router.execute_and_print(cli.command.as_ref().unwrap(), &ctx);
+            router.execute_and_print(command, &ctx);
         }
         Some(Commands::External(ext_args)) => {
             run_external(ext_args, ctx);

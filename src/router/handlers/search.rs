@@ -26,7 +26,6 @@ impl SearchHandler {
         use grep::searcher::Searcher;
         use grep::searcher::SearcherBuilder;
         use grep::searcher::Sink;
-        use std::sync::{Arc, Mutex};
 
         check_root(&input.path)?;
 
@@ -125,10 +124,7 @@ impl SearchHandler {
             }
         }
 
-        // Shared state for collecting matches per file
-        let file_matches: Arc<Mutex<Vec<(String, Vec<MatchResult>)>>> =
-            Arc::new(Mutex::new(Vec::new()));
-
+        let mut collected = Vec::new();
         let mut failures: Vec<String> = Vec::new();
 
         // Search each file
@@ -174,15 +170,9 @@ impl SearchHandler {
             }
 
             if !sink.matches.is_empty() {
-                file_matches.lock().unwrap().push((path, sink.matches));
+                collected.push((path, sink.matches));
             }
         }
-
-        // Collect results into GrepOutput
-        let collected = Arc::try_unwrap(file_matches)
-            .expect("All references should be dropped")
-            .into_inner()
-            .expect("Mutex should not be poisoned");
 
         // Convert to GrepFile structures with excerpts
         let mut files: Vec<GrepFile> = collected

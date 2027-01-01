@@ -146,10 +146,10 @@ fn extract_python(content: &str) -> Vec<String> {
         }
 
         // Stop after class/def definitions start — imports are at top
-        if t.starts_with("def ") || t.starts_with("class ") || t.starts_with("if __name__") {
-            if !out.is_empty() {
-                break;
-            }
+        if (t.starts_with("def ") || t.starts_with("class ") || t.starts_with("if __name__"))
+            && !out.is_empty()
+        {
+            break;
         }
     }
     out

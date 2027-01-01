@@ -81,21 +81,18 @@ fn scan_text_breaks_import_cycle() {
 
 #[test]
 fn resolve_import_handles_home_and_relative() {
-    // SAFETY: mutating env in tests is awkward under parallel runs,
-    // but this is the only test that touches HOME and it's
-    // immediately read back — no cross-test leakage expected.
-    std::env::set_var("HOME", "/Users/test");
     let base = PathBuf::from("/Users/test/.claude/CLAUDE.md");
+    let home = Some(Path::new("/Users/test"));
     assert_eq!(
-        resolve_import("~/other.md", &base),
+        resolve_import("~/other.md", &base, home),
         Some(PathBuf::from("/Users/test/other.md"))
     );
     assert_eq!(
-        resolve_import("RTK.md", &base),
+        resolve_import("RTK.md", &base, home),
         Some(PathBuf::from("/Users/test/.claude/RTK.md"))
     );
     assert_eq!(
-        resolve_import("/abs/path.md", &base),
+        resolve_import("/abs/path.md", &base, home),
         Some(PathBuf::from("/abs/path.md"))
     );
 }

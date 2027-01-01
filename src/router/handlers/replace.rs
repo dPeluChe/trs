@@ -29,15 +29,15 @@ const SKIPPED_DIRS: &[&str] = &[
     ".nuxt",
 ];
 
+/// The replacements of each file, and what could not be read.
+type Replaced = (Vec<(String, Vec<Replacement>)>, Vec<String>);
+
 /// Handler for the `replace` command.
 pub(crate) struct ReplaceHandler;
 
 impl ReplaceHandler {
     /// Execute search and replace.
-    pub(crate) fn execute_replace(
-        &self,
-        input: &ReplaceInput,
-    ) -> CommandResult<(Vec<(String, Vec<Replacement>)>, Vec<String>)> {
+    pub(crate) fn execute_replace(&self, input: &ReplaceInput) -> CommandResult<Replaced> {
         check_root(&input.path)?;
 
         let invalid = |e: regex::Error| CommandError::ExecutionError {

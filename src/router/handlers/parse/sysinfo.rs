@@ -117,9 +117,9 @@ fn compress_lsof(input: &str) -> Option<String> {
     // the output should read in the order lsof reported. The map is an index
     // into that Vec, not a replacement: a linear `find` per row is quadratic,
     // and `lsof` bare is ~30k rows across ~900 processes.
-    let mut groups: Vec<((&str, &str, &str), Vec<String>)> = Vec::new();
-    let mut index: std::collections::HashMap<(&str, &str, &str), usize> =
-        std::collections::HashMap::new();
+    type Process<'a> = (&'a str, &'a str, &'a str);
+    let mut groups: Vec<(Process, Vec<String>)> = Vec::new();
+    let mut index: std::collections::HashMap<Process, usize> = std::collections::HashMap::new();
     let mut fds = 0usize;
     for line in lines {
         if line.trim().is_empty() {

@@ -101,3 +101,17 @@ fn a_stored_commit_that_is_gone_means_the_whole_project() {
         "{stdout}"
     );
 }
+
+/// On Windows `src\gen` is the usual way to type a path.
+#[test]
+fn an_excluded_path_is_typed_as_the_system_writes_it() {
+    let dir = project();
+    support::write_file(&dir.path().join("proj"), "src/gen/b.rs", "pub fn b() {}\n");
+    let typed = Path::new("src").join("gen").display().to_string();
+    for pattern in [typed.as_str(), "src/gen"] {
+        let (status, digest, stderr) = ingest(dir.path(), &["-e", pattern]);
+        assert_eq!(status, Some(0), "{stderr}");
+        assert!(digest.contains("a.rs"), "{pattern}: {digest}");
+        assert!(!digest.contains("b.rs"), "{pattern}: {digest}");
+    }
+}

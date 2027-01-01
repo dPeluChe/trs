@@ -1,5 +1,6 @@
 //! `trs stats --by-category`: what the commands were for, alone or per agent.
 
+use super::common::estimate_tokens;
 use super::stats_render::{aggregate, print_view_json, CommandAgg};
 use crate::command_category;
 use crate::tracker::{format_bytes_human, HistoryEntry};
@@ -56,7 +57,7 @@ pub(crate) fn print_by_category(entries: &[HistoryEntry]) {
             stats.count,
             share(stats.count, entries.len()),
             stats.avg_reduction_pct(),
-            format_bytes_human(stats.saved() / 4),
+            format_bytes_human(estimate_tokens(stats.saved())),
         );
     }
     print_footer();

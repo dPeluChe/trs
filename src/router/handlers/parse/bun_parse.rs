@@ -58,8 +58,8 @@ impl ParseHandler {
             if trimmed.starts_with("bun:") || trimmed.starts_with("Bun v") {
                 output.bun_version = Some(
                     trimmed
-                        .split(|c| c == ':' || c == 'v')
-                        .last()
+                        .split([':', 'v'])
+                        .next_back()
                         .map(|s| s.trim().to_string())
                         .unwrap_or_default(),
                 );
@@ -92,8 +92,8 @@ impl ParseHandler {
             // colon) or the failure-recap form "FAIL  test/file.test.js"
             // (bun re-lists failed files at the end without the colon —
             // missing it would drop the failing file + its ✗ tests).
-            let is_colon_header = trimmed.ends_with(':')
-                && !trimmed.starts_with(|c| c == '✓' || c == '✗' || c == '×' || c == '(');
+            let is_colon_header =
+                trimmed.ends_with(':') && !trimmed.starts_with(['✓', '✗', '×', '(']);
             let fail_recap_file = trimmed
                 .strip_prefix("FAIL")
                 .map(str::trim)

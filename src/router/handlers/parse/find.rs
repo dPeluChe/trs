@@ -77,7 +77,7 @@ impl ParseHandler {
             let is_directory = path.ends_with('/');
             let is_hidden = path
                 .split('/')
-                .last()
+                .next_back()
                 .map(|s| s.starts_with('.'))
                 .unwrap_or(false);
 
@@ -139,7 +139,7 @@ impl ParseHandler {
 
     /// Extract file extension from path.
     pub(crate) fn extract_extension(path: &str) -> Option<String> {
-        let filename = path.split('/').last()?;
+        let filename = path.split('/').next_back()?;
         // Skip hidden files starting with . and files with no extension
         if filename.starts_with('.') {
             return None;

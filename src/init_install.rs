@@ -64,14 +64,12 @@ const TRS_PLUGIN_MARKER: &str = "trs plugin";
 /// Embed the absolute path only for a known install channel (or a plain
 /// system/linuxbrew bin dir): a dev `target/` build keeps the bare `trs`.
 fn resolve_trs_invocation(content: &str) -> String {
-    let Ok(exe) = std::env::current_exe() else {
+    // Windows keeps the bare name: cmd.exe does not read single quotes, and
+    // install.ps1 and npm put trs on the PATH.
+    let Some(exe) = std::env::current_exe().ok().filter(|_| !cfg!(windows)) else {
         return content.to_string();
     };
-    // Forward slashes work in every Windows shell and need no JSON escape.
-    let path = match cfg!(windows) {
-        true => exe.to_string_lossy().replace('\\', "/"),
-        false => exe.to_string_lossy().into_owned(),
-    };
+    let path = exe.to_string_lossy().into_owned();
     let known = crate::upgrade::detect_install_method(Some(&exe))
         != crate::upgrade::InstallMethod::Unknown
         || ["/usr/local/bin/", "/home/linuxbrew/"]
@@ -188,13 +186,12 @@ pub(crate) fn merge_json_hook(
     let existing_hooks = root_obj
         .entry("hooks".to_string())
         .or_insert_with(|| serde_json::json!({}));
-    if !existing_hooks.is_object() {
+    let Some(existing_hooks_obj) = existing_hooks.as_object_mut() else {
         return Err(format!(
             "{} has a `hooks` key that is not an object",
             path.display()
         ));
-    }
-    let existing_hooks_obj = existing_hooks.as_object_mut().unwrap();
+    };
 
     let Some(template_hooks_obj) = template_hooks.as_object() else {
         return Err("internal: template `hooks` is not an object".into());
@@ -220,14 +217,13 @@ pub(crate) fn merge_json_hook(
         let event_arr = existing_hooks_obj
             .entry(event.clone())
             .or_insert_with(|| serde_json::json!([]));
-        if !event_arr.is_array() {
+        let Some(event_arr_mut) = event_arr.as_array_mut() else {
             return Err(format!(
                 "{} has `hooks.{}` that is not an array",
                 path.display(),
                 event
             ));
-        }
-        let event_arr_mut = event_arr.as_array_mut().unwrap();
+        };
         if let Some(tmpl_arr) = tmpl_entries.as_array() {
             let at = places.get(event).copied().unwrap_or(event_arr_mut.len());
             event_arr_mut.splice(at..at, tmpl_arr.iter().cloned());

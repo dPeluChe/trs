@@ -1,5 +1,6 @@
 //! `trs stats --by-agent`: the per-agent table and its `--json` form.
 
+use super::common::estimate_tokens;
 use super::stats_render::{aggregate, CommandAgg};
 use crate::tracker::{format_bytes_human, HistoryEntry};
 
@@ -38,7 +39,7 @@ pub(crate) fn print_by_agent(entries: &[HistoryEntry]) {
             stats.count,
             share,
             stats.avg_reduction_pct(),
-            format_bytes_human(stats.saved() / 4),
+            format_bytes_human(estimate_tokens(stats.saved())),
             bypass_cell,
         );
     }

@@ -45,12 +45,9 @@ const KNOWN_COMMANDS: &[&str] = &[
 ];
 
 pub(crate) fn run_discover(all_projects: bool, since_days: usize) {
-    let home = match std::env::var("HOME") {
-        Ok(h) => PathBuf::from(h),
-        Err(_) => {
-            eprintln!("HOME not set");
-            return;
-        }
+    let Some(home) = crate::tracker::home_dir() else {
+        eprintln!("HOME not set");
+        return;
     };
 
     let claude_dir = crate::agent_home::path(&home, ".claude");
@@ -143,7 +140,7 @@ fn scan_directory(
         let path = entry.path();
 
         // Only scan .jsonl files (conversation transcripts)
-        if path.extension().map_or(true, |e| e != "jsonl") {
+        if path.extension().is_none_or(|e| e != "jsonl") {
             continue;
         }
 

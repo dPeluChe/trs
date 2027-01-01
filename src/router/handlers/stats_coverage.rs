@@ -168,6 +168,8 @@ fn sample_of(cmd: &str) -> String {
     crate::text_util::truncate_chars(&cmd.replace(['\n', '\r'], " "), 70)
 }
 
+type SubRow<'a> = ((String, String), &'a Agg);
+
 /// Classify into three tiers:
 ///   tier_a (red):    high-volume subcommands with poor compression
 ///   tier_b (yellow): unrecognized binaries, no parser
@@ -176,11 +178,7 @@ fn classify<'a>(
     binaries: &'a AggMap,
     sub_cmds: &'a SubMap,
     limit: usize,
-) -> (
-    Vec<((String, String), &'a Agg)>,
-    Vec<(String, &'a Agg)>,
-    Vec<((String, String), &'a Agg)>,
-) {
+) -> (Vec<SubRow<'a>>, Vec<(String, &'a Agg)>, Vec<SubRow<'a>>) {
     let mut tier_a: Vec<_> = sub_cmds
         .iter()
         .filter(|(_, a)| {

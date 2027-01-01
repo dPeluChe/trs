@@ -4,14 +4,18 @@ use super::scrub;
 fn scrub_rewrites_the_home_directory() {
     // The leak that motivated this command: a coverage report off a real
     // machine carried a full `/Users/<name>/...` path in a command sample.
-    let home = std::env::var("HOME").unwrap_or_default();
-    if home.is_empty() {
+    let Some(home) = crate::tracker::home_dir() else {
         return;
+    };
+    for home in [
+        home.to_string_lossy().into_owned(),
+        crate::path_display::display_path(&home),
+    ] {
+        let line = format!("ls {home}/projects/client-work");
+        let out = scrub(&line);
+        assert!(out.starts_with("ls ~/"), "home not rewritten: {out}");
+        assert!(!out.contains(&home), "home still present: {out}");
     }
-    let line = format!("ls {}/projects/client-work", home);
-    let out = scrub(&line);
-    assert!(out.starts_with("ls ~/"), "home not rewritten: {out}");
-    assert!(!out.contains(&home), "home still present: {out}");
 }
 
 // Credential-shape coverage lives in `tracker_tests.rs`, which already has

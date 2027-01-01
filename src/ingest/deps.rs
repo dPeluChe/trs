@@ -197,7 +197,7 @@ fn resolve_by_suffix(suffix: &str, all_paths: &[&str]) -> Option<String> {
 
         if matches {
             let score = path.len(); // shorter = better match
-            if best.map_or(true, |(_, s)| score < s) {
+            if best.is_none_or(|(_, s)| score < s) {
                 best = Some((path, score));
             }
         }

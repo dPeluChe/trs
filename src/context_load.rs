@@ -2,12 +2,12 @@
 //! transcript, where Claude Code records each list it sends to the model.
 
 use std::collections::{BTreeMap, HashMap};
-use std::io::{BufRead, BufReader};
+use std::io::{Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::audit_docs::estimate_tokens;
+use crate::audit_docs::estimate_text_tokens;
 
 #[derive(Debug, Default, Clone, PartialEq)]
 pub(crate) struct Server {
@@ -69,31 +69,34 @@ struct Lists {
     skills: Vec<(String, usize)>,
 }
 
+const COMPACTION: &[u8] = br#""subtype":"compact_boundary""#;
+
 pub(crate) fn read(transcript: &Path) -> Option<SessionLoad> {
-    let file = std::fs::File::open(transcript).ok()?;
-    let mut reader = BufReader::with_capacity(1 << 20, file);
+    let mut file = std::fs::File::open(transcript).ok()?;
+    // A compaction sends every list again, so what came before it only counts
+    // when the session ends right there.
+    let from = crate::transcript::rfind(&mut file, COMPACTION, 8 << 20).unwrap_or(0);
+    lists_from(&mut file, from).or_else(|| lists_from(&mut file, 0))
+}
+
+fn lists_from(file: &mut std::fs::File, offset: u64) -> Option<SessionLoad> {
+    file.seek(SeekFrom::Start(offset)).ok()?;
     let wanted = regex::bytes::Regex::new(concat!(
         r#""type":"(?:skill_listing|mcp_instructions_delta|deferred_tools_delta|prompt_snapshot)""#,
         r#"|"subtype":"compact_boundary""#
     ))
     .expect("valid pattern");
     let (mut now, mut before) = (Lists::default(), Lists::default());
-    let mut line = Vec::new();
-    while matches!(reader.read_until(b'\n', &mut line), Ok(n) if n > 0) {
-        if wanted.is_match(&line) {
-            if let Ok(entry) = serde_json::from_slice::<Value>(&line) {
-                if entry["subtype"] == "compact_boundary" {
-                    if !now.is_empty() {
-                        before = std::mem::take(&mut now);
-                    }
-                } else {
-                    now.apply(&entry["attachment"]);
-                }
-            }
+    crate::transcript::matching_lines(file, &wanted, |line| {
+        let Ok(entry) = serde_json::from_slice::<Value>(line) else {
+            return;
+        };
+        if entry["subtype"] != "compact_boundary" {
+            now.apply(&entry["attachment"]);
+        } else if !now.is_empty() {
+            before = std::mem::take(&mut now);
         }
-        line.clear();
-    }
-    // The session can end right at a compaction, before the lists are sent again.
+    });
     let last = if now.is_empty() { before } else { now };
     (!last.is_empty()).then(|| last.summary())
 }
@@ -115,7 +118,7 @@ impl Lists {
             Some("mcp_instructions_delta") => {
                 for (name, text) in added.zip(strings(&list["addedBlocks"])) {
                     self.instructions
-                        .insert(name.to_string(), estimate_tokens(text));
+                        .insert(name.to_string(), estimate_text_tokens(text));
                 }
                 for name in strings(&list["removedNames"]) {
                     self.instructions.remove(name);
@@ -124,7 +127,8 @@ impl Lists {
             // One line per tool: its schema is loaded only when the agent asks for it.
             Some("deferred_tools_delta") => {
                 for (tool, text) in added.zip(strings(&list["addedLines"])) {
-                    self.tools.insert(tool.to_string(), estimate_tokens(text));
+                    self.tools
+                        .insert(tool.to_string(), estimate_text_tokens(text));
                 }
                 for tool in strings(&list["removedNames"]) {
                     self.tools.remove(tool);
@@ -135,7 +139,7 @@ impl Lists {
                 for tool in list["tools"].as_array().into_iter().flatten() {
                     if let Some(name) = tool["name"].as_str() {
                         self.tools
-                            .insert(name.to_string(), estimate_tokens(&tool.to_string()));
+                            .insert(name.to_string(), estimate_text_tokens(&tool.to_string()));
                     }
                 }
             }
@@ -198,7 +202,7 @@ fn skills(list: &Value) -> Vec<(String, usize)> {
         }
     }
     out.into_iter()
-        .map(|(name, text)| (name, estimate_tokens(&text)))
+        .map(|(name, text)| (name, estimate_text_tokens(&text)))
         .collect()
 }
 

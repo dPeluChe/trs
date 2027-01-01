@@ -213,7 +213,7 @@ fn format_structure(value: &serde_json::Value, buf: &mut String, depth: usize, m
         serde_json::Value::Null => buf.push_str("Null"),
         serde_json::Value::Bool(_) => buf.push_str("Bool"),
         serde_json::Value::Number(n) => {
-            if n.is_f64() && n.as_f64().map_or(false, |f| f.fract() != 0.0) {
+            if n.is_f64() && n.as_f64().is_some_and(|f| f.fract() != 0.0) {
                 buf.push_str("Float");
             } else {
                 buf.push_str("Number");

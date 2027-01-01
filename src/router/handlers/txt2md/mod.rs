@@ -86,7 +86,7 @@ impl CommandHandler for Txt2mdHandler {
                 ))
             })?;
         } else {
-            print!("{}\n", formatted);
+            println!("{}", formatted);
         }
 
         Ok(())

@@ -189,7 +189,7 @@ pub(crate) fn check_agent_docs_health() -> Check {
     for rel in DOC_PATHS {
         let path = root.join(rel);
         if let Ok(content) = std::fs::read_to_string(&path) {
-            let tokens = crate::audit_docs::estimate_tokens(&content);
+            let tokens = crate::audit_docs::estimate_text_tokens(&content);
             found.push((rel.to_string(), tokens));
         }
     }
@@ -253,7 +253,7 @@ pub(crate) fn check_path_accessible() -> Check {
     let paths = crate::process::all_in_path("trs");
     let Some(primary) = paths.first().cloned() else {
         return Check::fail("PATH", "trs not found in PATH")
-            .with_hint("curl -fsSL https://usetrs.dev/install.sh | sh");
+            .with_hint(crate::upgrade::INSTALL_COMMAND);
     };
     // Dedupe: there is one hit per PATH entry, so a directory
     // that appears N times in $PATH yields N identical lines. That's a
@@ -358,10 +358,15 @@ pub(crate) fn check_history_writable() -> Check {
     };
 
     // A new install has no folder yet; trs creates it on the first run.
-    let probe = dir.join(".doctor_probe");
-    match std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&probe, "ok")) {
-        Ok(_) => {
-            let _ = std::fs::remove_file(&probe);
+    let writable = ["", "reads"].iter().try_for_each(|sub| {
+        let dir = dir.join(sub);
+        let probe = dir.join(format!(".doctor_probe.{}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(&probe, "ok")?;
+        std::fs::remove_file(&probe)
+    });
+    match writable {
+        Ok(()) => {
             let history = dir.join("history.jsonl");
             if history.exists() {
                 let size = std::fs::metadata(&history).map(|m| m.len()).unwrap_or(0);

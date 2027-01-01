@@ -68,6 +68,10 @@ cargo test --no-fail-fast
 - `unwrap()` is fine in tests.
 - Do not assert on timing (`duration_ms > 0`): fast runners finish in under a
   millisecond.
+- Cargo sets `TRS_HOME` to `target/test-trs-home`, shared by every test. A test
+  that reads back what trs stored sets its own folder; no test changes the
+  environment of its process (`set_var`).
+- A test waits for what it expects, not for a fixed time.
 - Tests that touch the live network are `#[ignore]`d; run them with
   `cargo test -- --ignored`.
 - Tests that write trs data set `TRS_HOME` to a temp dir so they never touch
@@ -80,6 +84,10 @@ cargo test --no-fail-fast
 
 - **No `unwrap()` in production code.** Use `?` or handle the case. `expect`
   is reserved for startup invariants that cannot fail in practice.
+- **Ignoring an error** (`let _ =`, `.ok()`) is fine in three cases: a record
+  of use that must never break the user's command (history, reads, update
+  check), cleaning up a file trs wrote itself, and a write to a stream whose
+  reader is gone. Anywhere else report it, or write why it does not matter.
 - Handlers return `CommandResult` (`CommandError`: `ExecutionError`,
   `InvalidArguments`, `IoError`, `Reported`). `Reported` means the output
   already said what went wrong; exit with the code and print nothing more.

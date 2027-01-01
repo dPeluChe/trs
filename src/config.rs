@@ -19,6 +19,7 @@ pub fn config() -> &'static Config {
 /// Top-level configuration.
 #[derive(Debug, Deserialize, Clone)]
 #[serde(default)]
+#[derive(Default)]
 pub struct Config {
     pub limits: Limits,
     pub hooks: Hooks,
@@ -60,15 +61,6 @@ pub struct Limits {
     pub min_input_chars: usize,
     /// Min compression percentage required; below this, return original.
     pub min_compression_pct: usize,
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            limits: Limits::default(),
-            hooks: Hooks::default(),
-        }
-    }
 }
 
 impl Default for Limits {

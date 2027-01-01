@@ -186,6 +186,9 @@ pub fn src_files() -> Vec<(String, String)> {
 pub fn production_src_files() -> Vec<(String, String)> {
     src_files()
         .into_iter()
-        .filter(|(rel, _)| !rel.ends_with("_tests.rs") && !rel.contains("/tests/"))
+        .filter(|(rel, _)| {
+            let is_test = rel.ends_with("/tests.rs") || rel.contains("_tests");
+            !is_test && !rel.contains("/tests/")
+        })
         .collect()
 }

@@ -150,7 +150,7 @@ const HOME_NOT_SET: Target = Target::NotSupported {
 
 /// Resolve the install target for `agent_id`. `home` is injectable so
 /// parallel tests don't race on `std::env::set_var("HOME", …)`;
-/// production wrappers pass `env("HOME")` directly.
+/// production wrappers pass `tracker::home_dir()`.
 pub(crate) fn resolve_target_with_home(agent_id: &str, home: Option<&std::path::Path>) -> Target {
     let push_home = |rel: &str| home.map(|h| crate::agent_home::path(h, rel));
 
@@ -285,7 +285,7 @@ pub(crate) enum VerifyStatus {
 }
 
 pub(crate) fn verify_agent(agent_id: &str) -> VerifyStatus {
-    let home = std::env::var("HOME").ok().map(PathBuf::from);
+    let home = crate::tracker::home_dir();
     verify_agent_with_home(agent_id, home.as_deref())
 }
 
@@ -346,17 +346,18 @@ fn verify_agent_with_home(agent_id: &str, home: Option<&std::path::Path>) -> Ver
             let Ok(content) = fs::read_to_string(&path) else {
                 return VerifyStatus::Drifted;
             };
-            if !content.contains(SENTINEL_START) || !content.contains(SENTINEL_END) {
+            let after_start = content.split_once(SENTINEL_START).map(|(_, after)| after);
+            let Some(after_start) = after_start.filter(|_| content.contains(SENTINEL_END)) else {
                 return VerifyStatus::NotInstalled;
-            }
+            };
             // Pull out the sentinel-delimited slice and compare its
             // inner body with BLOCK. Whitespace between sentinel and
             // BLOCK is ignored — the install path uses `sentinel_wrapped`
             // which adds a leading newline + blank line.
-            let s = content.find(SENTINEL_START).unwrap() + SENTINEL_START.len();
-            let e = content[s..].find(SENTINEL_END).map(|p| s + p).unwrap_or(s);
-            let inner = content[s..e].trim();
-            if inner == BLOCK.trim() {
+            let inner = after_start
+                .split_once(SENTINEL_END)
+                .map_or("", |(inner, _)| inner);
+            if inner.trim() == BLOCK.trim() {
                 VerifyStatus::Ok
             } else {
                 VerifyStatus::Drifted
@@ -366,7 +367,7 @@ fn verify_agent_with_home(agent_id: &str, home: Option<&std::path::Path>) -> Ver
 }
 
 pub(crate) fn scan_agent(agent_id: &str) -> Status {
-    let home = std::env::var("HOME").ok().map(PathBuf::from);
+    let home = crate::tracker::home_dir();
     scan_agent_with_home(agent_id, home.as_deref())
 }
 

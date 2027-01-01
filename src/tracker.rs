@@ -105,14 +105,20 @@ fn dirs_path() -> Option<PathBuf> {
 pub(crate) fn trs_dir() -> Option<PathBuf> {
     match std::env::var_os("TRS_HOME") {
         Some(dir) if !dir.is_empty() => Some(PathBuf::from(dir)),
+        // Cargo sets TRS_HOME for the tests; run without cargo, they must not
+        // write in the user's folder either.
+        _ if cfg!(test) => Some(std::env::temp_dir().join("trs-unit-tests")),
         _ => home_dir().map(|h| h.join(".trs")),
     }
 }
 
-/// Cross-platform home directory lookup.
+/// `$HOME`, or `%USERPROFILE%` on Windows. An empty one is no home: joined to
+/// a path it would mean the current folder.
 pub(crate) fn home_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
+    ["HOME", "USERPROFILE"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .find(|home| !home.is_empty())
         .map(PathBuf::from)
 }
 

@@ -95,7 +95,7 @@ pub(crate) fn detect(tool: &AiTool, global: bool) -> Vec<Collision> {
 /// `_global` is kept in the signature for future extensibility (e.g.
 /// silencing project scans when running from an unrelated cwd).
 fn target_paths(tool: &AiTool, _global: bool) -> Vec<PathBuf> {
-    let home = std::env::var("HOME").ok().map(PathBuf::from);
+    let home = crate::tracker::home_dir();
     let mut v = Vec::new();
 
     let push_home = |v: &mut Vec<PathBuf>, rel: &str| {
@@ -277,17 +277,17 @@ fn extract_imports(content: &str, base_file: &Path) -> Vec<PathBuf> {
         if target.is_empty() {
             continue;
         }
-        if let Some(p) = resolve_import(target, base_file) {
+        let home = crate::tracker::home_dir();
+        if let Some(p) = resolve_import(target, base_file, home.as_deref()) {
             out.push(p);
         }
     }
     out
 }
 
-fn resolve_import(target: &str, base_file: &Path) -> Option<PathBuf> {
+fn resolve_import(target: &str, base_file: &Path, home: Option<&Path>) -> Option<PathBuf> {
     if let Some(rel) = target.strip_prefix("~/") {
-        let home = std::env::var("HOME").ok()?;
-        return Some(PathBuf::from(home).join(rel));
+        return Some(home?.join(rel));
     }
     if target.starts_with('/') {
         return Some(PathBuf::from(target));

@@ -9,8 +9,8 @@
 //! This handler parses the header to find column positions, then for
 //! each row keeps USER/PID/%CPU/%MEM/STAT + a one-token command
 //! (basename of argv[0]), sorts descending by CPU, and truncates long
-//! rosters to the top 30. Full roster + raw command lines stay
-//! available via `--raw` / `--json` if the agent actually needs them.
+//! rosters to the top 30. `--json` has every process with its whole command
+//! line; `--raw` is the original text.
 
 use super::super::common::{CommandContext, CommandResult, CommandStats};
 use super::ParseHandler;
@@ -103,7 +103,7 @@ fn parse_ps(input: &str) -> Option<Vec<Proc>> {
             cpu: get(cpu_idx),
             mem: get(mem_idx),
             stat: get(stat_idx),
-            cmd: shorten_command(tail.trim()),
+            cmd: tail.trim().to_string(),
         });
     }
     Some(procs)
@@ -222,7 +222,7 @@ fn render_compact(procs: &[Proc]) -> String {
         if known(&p.stat) {
             row.push_str(&format!("  {:<4}", p.stat));
         }
-        out.push_str(&format!("{row}  {}\n", p.cmd));
+        out.push_str(&format!("{row}  {}\n", shorten_command(&p.cmd)));
     }
     if sorted.len() > 30 {
         crate::parse_out::mark_dropped();
@@ -274,9 +274,12 @@ alice              200   0.5  1.0 500000 80000   ??  R    10:00AM   0:05.00 /App
         assert_eq!(procs[0].user, "alice");
         assert_eq!(procs[0].pid, "526");
         assert_eq!(procs[0].cpu, "96.1");
-        // Basename kept; flag-leading args are dropped so the command
-        // stays terse (--crate-name triggers the flag short-circuit).
-        assert_eq!(procs[0].cmd, "rustc");
+        // `--json` gives the whole command line, the summary only its name.
+        let whole =
+            "/Users/alice/.rustup/toolchains/stable/bin/rustc --crate-name foo --edition 2021";
+        assert_eq!(procs[0].cmd, whole);
+        assert!(render_json(&procs).contains(whole));
+        assert!(render_compact(&procs).contains("  rustc\n"));
     }
 
     #[test]

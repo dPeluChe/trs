@@ -75,7 +75,7 @@ impl TrimHandler {
                     "stats": {
                         "input_length": original.len(),
                         "output_length": trimmed.len(),
-                        "reduction": if original.len() > 0 {
+                        "reduction": if !original.is_empty() {
                             ((original.len() - trimmed.len()) as f64 / original.len() as f64 * 100.0) as i32
                         } else {
                             0

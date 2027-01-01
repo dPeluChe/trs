@@ -3,7 +3,7 @@
 //! Contains language detection, comment stripping, and aggressive filtering
 //! logic used by the read handler.
 
-use std::path::PathBuf;
+use std::path::Path;
 
 /// Detected language for comment stripping.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,7 +20,7 @@ pub(crate) enum Language {
 }
 
 /// Detect language from file extension.
-pub(crate) fn detect_language(path: &PathBuf) -> Language {
+pub(crate) fn detect_language(path: &Path) -> Language {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
     match ext.to_lowercase().as_str() {
         // Data formats — NEVER filter
@@ -147,7 +147,7 @@ pub(crate) fn filter_minimal(content: &str, lang: Language) -> String {
     }
 
     // Trim trailing blank lines
-    while result.last().map_or(false, |l| l.trim().is_empty()) {
+    while result.last().is_some_and(|l| l.trim().is_empty()) {
         result.pop();
     }
 
@@ -166,16 +166,17 @@ pub(crate) fn filter_aggressive(content: &str, lang: Language) -> String {
         let trimmed = line.trim();
 
         // Skip block comments
-        if !in_block_comment && (trimmed.starts_with("/*") || trimmed.starts_with("/**")) {
-            if matches!(
+        if !in_block_comment
+            && (trimmed.starts_with("/*") || trimmed.starts_with("/**"))
+            && matches!(
                 lang,
                 Language::Rust | Language::Go | Language::Java | Language::JavaScript
-            ) {
-                if !trimmed.contains("*/") {
-                    in_block_comment = true;
-                }
-                continue;
+            )
+        {
+            if !trimmed.contains("*/") {
+                in_block_comment = true;
             }
+            continue;
         }
         if in_block_comment {
             if trimmed.contains("*/") {
@@ -397,11 +398,12 @@ fn is_type_or_const(trimmed: &str, lang: Language) -> bool {
         }
         Language::Python => {
             // ALL_CAPS = ... pattern (constants)
-            trimmed.chars().next().map_or(false, |c| c.is_uppercase())
+            trimmed.chars().next().is_some_and(|c| c.is_uppercase())
                 && trimmed.contains(" = ")
-                && trimmed.split('=').next().map_or(false, |name| {
-                    name.trim().chars().all(|c| c.is_uppercase() || c == '_')
-                })
+                && trimmed
+                    .split('=')
+                    .next()
+                    .is_some_and(|name| name.trim().chars().all(|c| c.is_uppercase() || c == '_'))
         }
         Language::JavaScript => {
             trimmed.starts_with("const ")

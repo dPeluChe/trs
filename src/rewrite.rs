@@ -243,10 +243,7 @@ fn build_hook_response(
         return None;
     }
 
-    // Unit tests must not write to the user's folder.
-    if !cfg!(test) {
-        crate::read_log::note(cmd, json, label);
-    }
+    crate::read_log::note(cmd, json, label);
 
     let caller = crate::rewrite_decide::Caller {
         search_is_function: label == "claude",

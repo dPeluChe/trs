@@ -12,7 +12,7 @@ static NEEDLE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
         r#"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|https?://[^\s"')>]+|\b[0-9a-f]{12,64}\b"#,
     )
-    .unwrap()
+    .expect("valid pattern")
 });
 
 fn needles(line: &str) -> impl Iterator<Item = &str> {

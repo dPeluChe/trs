@@ -174,7 +174,7 @@ fn extract_references(line: &str) -> Vec<String> {
         let Some(rest) = token.strip_prefix('@') else {
             continue;
         };
-        let cleaned = rest.trim_end_matches(|c: char| matches!(c, ',' | '.' | ';' | ':' | ')'));
+        let cleaned = rest.trim_end_matches([',', '.', ';', ':', ')']);
         if looks_like_import_path(cleaned) {
             refs.push(cleaned.to_string());
         }

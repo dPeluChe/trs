@@ -105,13 +105,11 @@ impl Txt2mdHandler {
     /// Check if line is a horizontal rule.
     pub(crate) fn is_horizontal_rule(line: &str) -> bool {
         let trimmed = line.trim();
-        if trimmed.len() < 3 {
-            return false;
-        }
         // Check for patterns like ---, ***, ___
-        let first_char = trimmed.chars().next().unwrap();
-        (first_char == '-' || first_char == '*' || first_char == '_')
-            && trimmed.chars().all(|c| c == first_char)
+        trimmed.len() >= 3
+            && ['-', '*', '_']
+                .iter()
+                .any(|mark| trimmed.chars().all(|c| c == *mark))
     }
 
     /// Apply inline formatting (bold, italic, code).
@@ -137,15 +135,15 @@ impl Txt2mdHandler {
 
     /// Format URLs as Markdown links.
     pub(crate) fn format_urls(text: &str) -> String {
-        // Simple URL pattern matching
-        let url_pattern = regex::Regex::new(r"https?://[^\s]+").unwrap();
-        url_pattern
-            .replace_all(text, |caps: &regex::Captures| {
-                let url = &caps[0];
-                // Remove trailing punctuation that's likely not part of the URL
-                let url = url.trim_end_matches(|c| c == '.' || c == ',' || c == ';' || c == ':');
-                format!("<{}>", url)
-            })
-            .to_string()
+        static URL: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+            regex::Regex::new(r"https?://[^\s]+").expect("valid pattern")
+        });
+        URL.replace_all(text, |caps: &regex::Captures| {
+            let url = &caps[0];
+            // Remove trailing punctuation that's likely not part of the URL
+            let url = url.trim_end_matches(['.', ',', ';', ':']);
+            format!("<{}>", url)
+        })
+        .to_string()
     }
 }

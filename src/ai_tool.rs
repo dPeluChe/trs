@@ -2,7 +2,7 @@
 //! table (`TOOLS`): names/aliases, display name, target label, detection, and
 //! hook spec. `init.rs` re-exports `AiTool` and owns installation.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::init_templates::{
     CLAUDE_HOOKS, CURSOR_HOOKS, DEVIN_CLI_HOOKS, DROID_HOOKS, GEMINI_HOOKS, KILO_PLUGIN,
@@ -298,7 +298,7 @@ impl AiTool {
     /// Best-effort detection: is the tool installed on this system?
     /// Checks for the CLI binary and/or the common config directory.
     pub(crate) fn detect_installed(&self) -> bool {
-        let home = std::env::var("HOME").ok().map(PathBuf::from);
+        let home = crate::tracker::home_dir();
         let home_has = |rel: &str| {
             home.as_ref()
                 .is_some_and(|h| crate::agent_home::path(h, rel).exists())
@@ -313,13 +313,9 @@ impl AiTool {
                 .unwrap_or(false)
         };
         let app_exists = |name: &str| {
-            Path::new(&format!("/Applications/{}.app", name)).exists()
-                || Path::new(&format!(
-                    "{}/Applications/{}.app",
-                    std::env::var("HOME").unwrap_or_default(),
-                    name
-                ))
-                .exists()
+            let app = format!("Applications/{name}.app");
+            Path::new("/").join(&app).exists()
+                || home.as_ref().is_some_and(|h| h.join(&app).exists())
         };
         match self {
             Self::Claude => in_path("claude") || home_has(".claude"),

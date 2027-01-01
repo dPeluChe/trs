@@ -2,7 +2,6 @@
 //! days: MCP calls, skills, and the cost of resuming after a long pause.
 
 use std::collections::{HashMap, HashSet};
-use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -180,41 +179,32 @@ fn read(path: &Path, cut: i64) -> Found {
         r#""usage":\{|"name":"(?:mcp__|Skill")|"subtype":"compact_boundary""#,
     )
     .expect("valid pattern");
-    let mut reader = BufReader::with_capacity(1 << 20, file);
-    let mut line = Vec::new();
     // Time and model of the previous request; none after a compaction.
     let mut last: Option<(i64, Option<String>)> = None;
     let mut seen = HashSet::new();
-    loop {
-        line.clear();
-        if !matches!(reader.read_until(b'\n', &mut line), Ok(n) if n > 0) {
-            return found;
-        }
-        if !wanted.is_match(&line) {
-            continue;
-        }
-        let Ok(entry) = serde_json::from_slice::<Line>(&line) else {
-            continue;
+    crate::transcript::matching_lines(file, &wanted, |line| {
+        let Ok(entry) = serde_json::from_slice::<Line>(line) else {
+            return;
         };
         if entry.subtype.as_deref() == Some("compact_boundary") {
             last = None;
-            continue;
+            return;
         }
         let (Some(at), Some(msg)) = (epoch(&entry.timestamp), entry.message) else {
-            continue;
+            return;
         };
         if at >= cut {
-            calls(&line, &mut found.calls);
+            calls(line, &mut found.calls);
         }
         let (Some(id), Some(tokens)) = (msg.id, msg.usage) else {
-            continue;
+            return;
         };
         if !seen.insert(id.clone()) {
             // One line per content block: only the last has the whole output.
             if let Some(known) = found.requests.get_mut(&id) {
                 known.0 = known.0.max(tokens.cost());
             }
-            continue;
+            return;
         }
         let written = tokens.cache_creation_input_tokens;
         let paused = written > REBUILD_TOKENS
@@ -226,7 +216,8 @@ fn read(path: &Path, cut: i64) -> Found {
             found.requests.insert(id, (tokens.cost(), paused));
         }
         last = Some((at, msg.model));
-    }
+    });
+    found
 }
 
 fn calls(line: &[u8], out: &mut HashMap<String, Call>) {

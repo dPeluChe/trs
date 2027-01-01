@@ -27,10 +27,14 @@ const REPO: &str = "dPeluChe/trs";
 /// hostname or a client's project name is not a pattern anything can detect.
 pub(crate) fn scrub(text: &str) -> String {
     let masked = crate::redact::redact_secrets(text);
-    match std::env::var("HOME") {
-        Ok(home) if !home.is_empty() => masked.replace(&home, "~"),
-        _ => masked,
-    }
+    let Some(home) = crate::tracker::home_dir() else {
+        return masked;
+    };
+    // Windows writes the same folder with either separator.
+    let typed = home.to_string_lossy();
+    masked
+        .replace(typed.as_ref(), "~")
+        .replace(&crate::path_display::display_path(&home), "~")
 }
 
 fn gh_available() -> bool {

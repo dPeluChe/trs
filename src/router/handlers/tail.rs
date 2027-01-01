@@ -440,6 +440,11 @@ impl CommandHandler for TailHandler {
 
         // If follow mode is enabled, stream new lines
         if input.follow {
+            // Without the end of line the first document stays in the buffer
+            // until the next line, which then comes glued to it.
+            if !formatted.ends_with('\n') {
+                println!();
+            }
             self.stream_tail_lines(input, tail_output.total_lines, ctx)?;
         }
 

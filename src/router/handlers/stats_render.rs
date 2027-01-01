@@ -2,6 +2,7 @@
 //! (`print_json`, `print_rows_json`) views for `trs stats`. The per-agent view
 //! is in `stats_agents.rs`; the dispatcher and time helpers in `stats.rs`.
 
+use super::common::estimate_tokens;
 use super::stats::{format_date, format_timestamp, local_offset, normalize_cmd, today_date_label};
 
 use std::collections::BTreeMap;
@@ -40,7 +41,7 @@ impl CommandAgg {
             "input_bytes": self.in_bytes,
             "output_bytes": self.out_bytes,
             "saved_bytes": self.saved(),
-            "saved_tokens": self.saved() / 4,
+            "saved_tokens": estimate_tokens(self.saved()),
             "avg_reduction_pct": (self.avg_reduction_pct() * 10.0).round() / 10.0,
             "bypass_count": self.bypass_count,
         })
@@ -135,7 +136,7 @@ pub(crate) fn print_by_command(entries: &[HistoryEntry], limit: usize) {
             stats.count,
             share,
             stats.avg_reduction_pct(),
-            format_bytes_human(stats.saved() / 4)
+            format_bytes_human(estimate_tokens(stats.saved()))
         );
     }
     println!();
@@ -154,9 +155,9 @@ pub(crate) fn print_summary(entries: &[HistoryEntry], top_limit: usize, window_d
         (total_saved as f64 / total_in as f64) * 100.0
     };
 
-    let in_tokens = total_in / 4;
-    let out_tokens = total_out / 4;
-    let saved_tokens = total_saved / 4;
+    let in_tokens = estimate_tokens(total_in);
+    let out_tokens = estimate_tokens(total_out);
+    let saved_tokens = estimate_tokens(total_saved);
 
     let first_ts = entries.iter().map(|e| e.ts).min().unwrap_or(0);
     let last_ts = entries.iter().map(|e| e.ts).max().unwrap_or(0);
@@ -167,11 +168,11 @@ pub(crate) fn print_summary(entries: &[HistoryEntry], top_limit: usize, window_d
     // Today window: entries whose ts falls on the same local date as `now`.
     let offset = local_offset();
     let today_entries = today_entries(entries, offset);
-    let today_saved_tokens: usize = today_entries
+    let today_saved: usize = today_entries
         .iter()
         .map(|e| e.in_bytes.saturating_sub(e.out_bytes))
-        .sum::<usize>()
-        / 4;
+        .sum();
+    let today_saved_tokens = estimate_tokens(today_saved);
 
     println!("trs Token Savings");
     println!("{}", "=".repeat(35));
@@ -247,7 +248,7 @@ pub(crate) fn print_summary(entries: &[HistoryEntry], top_limit: usize, window_d
                 truncate_cmd(cmd, 20),
                 stats.count,
                 stats.avg_reduction_pct(),
-                format_bytes_human(stats.saved() / 4)
+                format_bytes_human(estimate_tokens(stats.saved()))
             );
         }
     }
@@ -382,7 +383,7 @@ pub(crate) fn print_json(
     let last_ts = entries.iter().map(|e| e.ts).max().unwrap_or(0);
     let span_secs = last_ts.saturating_sub(first_ts);
     let days = ((span_secs as f64 / 86400.0).ceil() as u64).max(1);
-    let saved_tokens = total_saved / 4;
+    let saved_tokens = estimate_tokens(total_saved);
 
     let bypass_count = entries.iter().filter(|e| e.bypass.unwrap_or(false)).count();
 
@@ -395,9 +396,9 @@ pub(crate) fn print_json(
         "input_bytes": total_in,
         "output_bytes": total_out,
         "saved_bytes": total_saved,
-        "input_tokens": total_in / 4,
-        "output_tokens": total_out / 4,
-        "saved_tokens": total_saved / 4,
+        "input_tokens": estimate_tokens(total_in),
+        "output_tokens": estimate_tokens(total_out),
+        "saved_tokens": estimate_tokens(total_saved),
         "avg_reduction_pct": (avg_pct * 10.0).round() / 10.0,
         "bypass_count": bypass_count,
     });

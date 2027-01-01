@@ -329,11 +329,9 @@ impl ParseHandler {
     /// Parse npm duration string (e.g., "5.123ms", "1.234s").
     pub(crate) fn parse_npm_duration(s: &str) -> Option<f64> {
         let s = s.trim();
-        if s.ends_with("ms") {
-            let num_str = &s[..s.len() - 2];
+        if let Some(num_str) = s.strip_suffix("ms") {
             num_str.parse::<f64>().ok().map(|n| n / 1000.0)
-        } else if s.ends_with('s') {
-            let num_str = &s[..s.len() - 1];
+        } else if let Some(num_str) = s.strip_suffix('s') {
             num_str.parse::<f64>().ok()
         } else {
             None
@@ -354,7 +352,7 @@ impl ParseHandler {
 
     /// Parse npm test summary for tests: "✔ tests 4 passed (4)" or "✖ tests 2 failed (4)"
     pub(crate) fn parse_npm_test_summary_tests(line: &str, summary: &mut NpmTestSummary) {
-        let line = line.trim_start_matches(|c| c == '✔' || c == '✖').trim();
+        let line = line.trim_start_matches(['✔', '✖']).trim();
         let line = line.strip_prefix("tests").unwrap_or("").trim();
         Self::parse_npm_counts(
             line,
@@ -367,7 +365,7 @@ impl ParseHandler {
 
     /// Parse npm test summary for test files: "✔ test files 2 passed (2)"
     pub(crate) fn parse_npm_test_summary_files(line: &str, summary: &mut NpmTestSummary) {
-        let line = line.trim_start_matches(|c| c == '✔' || c == '✖').trim();
+        let line = line.trim_start_matches(['✔', '✖']).trim();
         let line = line.strip_prefix("test files").unwrap_or("").trim();
         Self::parse_npm_counts(
             line,

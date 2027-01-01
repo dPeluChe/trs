@@ -339,7 +339,7 @@ impl ParseHandler {
                     let parts: Vec<&str> = path.splitn(2, " -> ").collect();
                     (
                         parts.get(1).unwrap_or(&path).to_string(),
-                        Some(parts.get(0).unwrap_or(&"").to_string()),
+                        Some(parts.first().unwrap_or(&"").to_string()),
                     )
                 } else {
                     (path.to_string(), None)
@@ -371,7 +371,7 @@ impl ParseHandler {
                 let parts: Vec<&str> = path.splitn(2, " -> ").collect();
                 (
                     parts.get(1).unwrap_or(&path).to_string(),
-                    Some(parts.get(0).unwrap_or(&"").to_string()),
+                    Some(parts.first().unwrap_or(&"").to_string()),
                 )
             } else {
                 (path.to_string(), None)

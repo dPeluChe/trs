@@ -96,7 +96,7 @@ fn platform_section() -> String {
     let _ = writeln!(
         s,
         "HOME: {}",
-        std::env::var("HOME").unwrap_or_else(|_| "(unset)".into())
+        crate::tracker::home_dir().map_or("(unset)".into(), |home| home.display().to_string())
     );
     let _ = writeln!(
         s,

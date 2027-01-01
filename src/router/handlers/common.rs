@@ -289,6 +289,14 @@ pub struct CommandStats {
     pub extra: Vec<(String, String)>,
 }
 
+/// How much smaller the output is, 0 when it did not shrink.
+fn percent_cut(input: usize, output: usize) -> f64 {
+    if output >= input {
+        return 0.0;
+    }
+    (input - output) as f64 / input as f64 * 100.0
+}
+
 impl CommandStats {
     /// Create new command stats.
     pub fn new() -> Self {
@@ -359,24 +367,12 @@ impl CommandStats {
 
     /// Calculate reduction percentage.
     pub fn reduction_percent(&self) -> f64 {
-        if self.input_bytes == 0 {
-            0.0
-        } else if self.output_bytes >= self.input_bytes {
-            0.0 // No reduction if output is larger or equal
-        } else {
-            ((self.input_bytes - self.output_bytes) as f64 / self.input_bytes as f64) * 100.0
-        }
+        percent_cut(self.input_bytes, self.output_bytes)
     }
 
     /// Calculate token reduction percentage.
     pub fn token_reduction_percent(&self) -> f64 {
-        if self.input_tokens == 0 {
-            0.0
-        } else if self.output_tokens >= self.input_tokens {
-            0.0 // No reduction if output is larger or equal
-        } else {
-            ((self.input_tokens - self.output_tokens) as f64 / self.input_tokens as f64) * 100.0
-        }
+        percent_cut(self.input_tokens, self.output_tokens)
     }
 
     /// Print stats to stderr.

@@ -186,7 +186,8 @@ impl ParseHandler {
             _ => {
                 // Group commits by author (preserving order of first appearance)
                 let mut out = String::new();
-                let mut groups: Vec<(String, Vec<(String, String, String)>)> = Vec::new(); // (author, [(hash, time, msg)])
+                type Commit = (String, String, String); // hash, time, message
+                let mut groups: Vec<(String, Vec<Commit>)> = Vec::new(); // by author
 
                 for (h, d, _a, m, body) in &commits {
                     let time = if d.is_empty() {
@@ -297,7 +298,7 @@ impl ParseHandler {
             // Adjust for timezone offset if present (e.g., "-0600")
             let tz_offset_secs: i64 = if let Some(tz) = parts.get(5) {
                 let sign = if tz.starts_with('-') { -1i64 } else { 1i64 };
-                let tz_num = tz.trim_start_matches(|c: char| c == '+' || c == '-');
+                let tz_num = tz.trim_start_matches(['+', '-']);
                 if let Ok(n) = tz_num.parse::<i64>() {
                     sign * ((n / 100) * 3600 + (n % 100) * 60)
                 } else {
