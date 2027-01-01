@@ -30,41 +30,75 @@ fn test_trim_basic() {
         .stdout(predicate::str::contains("baz"));
 }
 
-fn trim(args: &[&str], input: &str) -> String {
-    let out = Command::cargo_bin("trs")
-        .unwrap()
-        .args(args)
+#[test]
+fn test_trim_default_mode() {
+    // Test that default mode trims both leading and trailing
+    let input = "  hello  ";
+    let mut cmd = Command::cargo_bin("trs").unwrap();
+    let output = cmd.arg("trim").write_stdin(input).assert().success();
+
+    let stdout = String::from_utf8_lossy(&output.get_output().stdout);
+    // Should trim both sides
+    assert!(stdout.contains("hello"));
+    assert!(!stdout.contains("  hello"));
+    assert!(!stdout.contains("hello  "));
+    assert_eq!(stdout, "hello\n");
+}
+
+#[test]
+fn test_trim_leading_only() {
+    // Test trimming leading whitespace only
+    let input = "  hello  \n\tworld\t";
+    let mut cmd = Command::cargo_bin("trs").unwrap();
+    let output = cmd
+        .arg("trim")
+        .arg("--leading")
         .write_stdin(input)
         .assert()
         .success();
-    String::from_utf8(out.get_output().stdout.clone()).unwrap()
+
+    let stdout = String::from_utf8_lossy(&output.get_output().stdout);
+    // Should contain "hello  " (trailing preserved) and "world\t" (trailing preserved)
+    assert!(stdout.contains("hello"));
+    assert!(stdout.contains("world"));
+    assert_eq!(stdout, "hello  \nworld\t\n");
 }
 
 #[test]
-fn stdout_is_the_trimmed_text_and_nothing_else() {
-    let input = "  hello  \n\tworld\t\n";
-    for (args, text) in [
-        (&["trim"][..], "hello\nworld\n"),
-        (&["trim", "--leading"], "hello  \nworld\t\n"),
-        (&["trim", "--trailing"], "  hello\n\tworld\n"),
-        (&["trim", "--leading", "--trailing"], "hello\nworld\n"),
-    ] {
-        assert_eq!(trim(args, input), text, "{args:?}");
-    }
-    assert_eq!(trim(&["trim"], ""), "");
+fn test_trim_trailing_only() {
+    // Test trimming trailing whitespace only
+    let input = "  hello  \n\tworld\t";
+    let mut cmd = Command::cargo_bin("trs").unwrap();
+    let output = cmd
+        .arg("trim")
+        .arg("--trailing")
+        .write_stdin(input)
+        .assert()
+        .success();
+
+    let stdout = String::from_utf8_lossy(&output.get_output().stdout);
+    // Should contain "  hello" (leading preserved) and "\tworld" (leading preserved)
+    assert!(stdout.contains("hello"));
+    assert!(stdout.contains("world"));
+    assert_eq!(stdout, "  hello\n\tworld\n");
 }
 
 #[test]
-fn json_names_the_sides_that_were_trimmed() {
-    for (args, leading, trailing) in [
-        (&["--json", "trim"][..], true, true),
-        (&["--json", "trim", "--leading"], true, false),
-        (&["--json", "trim", "--trailing"], false, true),
-    ] {
-        let json: serde_json::Value = serde_json::from_str(&trim(args, "  a  \n")).unwrap();
-        assert_eq!(json["options"]["leading"], leading, "{args:?}");
-        assert_eq!(json["options"]["trailing"], trailing, "{args:?}");
-    }
+fn test_trim_both_flags() {
+    // Test with both --leading and --trailing (should be equivalent to default)
+    let input = "  hello  ";
+    let mut cmd = Command::cargo_bin("trs").unwrap();
+    let output = cmd
+        .arg("trim")
+        .arg("--leading")
+        .arg("--trailing")
+        .write_stdin(input)
+        .assert()
+        .success();
+
+    let stdout = String::from_utf8_lossy(&output.get_output().stdout);
+    assert!(stdout.contains("hello"));
+    assert_eq!(stdout, "hello\n");
 }
 
 #[test]
@@ -118,6 +152,8 @@ fn test_trim_json_output() {
     assert!(json["stats"]["input_length"].is_number());
     assert!(json["stats"]["output_length"].is_number());
     assert!(json["stats"]["reduction"].is_number());
+    assert_eq!(json["options"]["leading"], true);
+    assert_eq!(json["options"]["trailing"], true);
 }
 
 #[test]
@@ -187,7 +223,11 @@ fn test_trim_empty_input() {
     // Test with empty input
     let input = "";
     let mut cmd = Command::cargo_bin("trs").unwrap();
-    cmd.arg("trim").write_stdin(input).assert().success();
+    cmd.arg("trim")
+        .write_stdin(input)
+        .assert()
+        .success()
+        .stdout("");
 }
 
 #[test]
@@ -199,7 +239,7 @@ fn test_trim_whitespace_only() {
 
     let stdout = String::from_utf8_lossy(&output.get_output().stdout);
     // All lines should be empty after trimming
-    assert!(stdout.trim().is_empty(), "{stdout:?}");
+    assert_eq!(stdout, "\n\n\n");
 }
 
 #[test]
@@ -289,3 +329,26 @@ fn test_trim_json_with_trailing_flag() {
 }
 
 // ============================================================
+
+fn trim(args: &[&str], input: &str) -> String {
+    let out = Command::cargo_bin("trs")
+        .unwrap()
+        .args(args)
+        .write_stdin(input)
+        .assert()
+        .success();
+    String::from_utf8(out.get_output().stdout.clone()).unwrap()
+}
+
+#[test]
+fn json_names_the_sides_that_were_trimmed() {
+    for (args, leading, trailing) in [
+        (&["--json", "trim"][..], true, true),
+        (&["--json", "trim", "--leading"], true, false),
+        (&["--json", "trim", "--trailing"], false, true),
+    ] {
+        let json: serde_json::Value = serde_json::from_str(&trim(args, "  a  \n")).unwrap();
+        assert_eq!(json["options"]["leading"], leading, "{args:?}");
+        assert_eq!(json["options"]["trailing"], trailing, "{args:?}");
+    }
+}

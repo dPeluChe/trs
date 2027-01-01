@@ -139,13 +139,14 @@ acme:
 
 - `--changed`: only uncommitted files (working tree vs HEAD). Useful
   for "here's what I'm touching, help me finish it."
-- A `--level`, `--budget` or `--since` it cannot use is an error, with nothing
-  written.
 - `--since-last`: only files changed since the last ingest of this
   project. Useful for incremental context rollouts on long-running
   sessions.
 - `--deps`: dependency graph only, no file contents. Useful as a
   lightweight primer when the full digest would exceed budget.
+
+A `--level`, `--budget` or `--since` it cannot use is an error, and nothing is
+written.
 
 ## Visual HTML report (`--html`)
 
