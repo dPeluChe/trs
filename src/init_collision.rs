@@ -95,7 +95,7 @@ pub(crate) fn detect(tool: &AiTool, global: bool) -> Vec<Collision> {
 /// `_global` is kept in the signature for future extensibility (e.g.
 /// silencing project scans when running from an unrelated cwd).
 fn target_paths(tool: &AiTool, _global: bool) -> Vec<PathBuf> {
-    let home = std::env::var("HOME").ok().map(PathBuf::from);
+    let home = crate::tracker::home_dir();
     let mut v = Vec::new();
 
     let push_home = |v: &mut Vec<PathBuf>, rel: &str| {

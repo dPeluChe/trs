@@ -150,7 +150,7 @@ const HOME_NOT_SET: Target = Target::NotSupported {
 
 /// Resolve the install target for `agent_id`. `home` is injectable so
 /// parallel tests don't race on `std::env::set_var("HOME", …)`;
-/// production wrappers pass `env("HOME")` directly.
+/// production wrappers pass `tracker::home_dir()`.
 pub(crate) fn resolve_target_with_home(agent_id: &str, home: Option<&std::path::Path>) -> Target {
     let push_home = |rel: &str| home.map(|h| crate::agent_home::path(h, rel));
 
@@ -285,7 +285,7 @@ pub(crate) enum VerifyStatus {
 }
 
 pub(crate) fn verify_agent(agent_id: &str) -> VerifyStatus {
-    let home = std::env::var("HOME").ok().map(PathBuf::from);
+    let home = crate::tracker::home_dir();
     verify_agent_with_home(agent_id, home.as_deref())
 }
 
@@ -367,7 +367,7 @@ fn verify_agent_with_home(agent_id: &str, home: Option<&std::path::Path>) -> Ver
 }
 
 pub(crate) fn scan_agent(agent_id: &str) -> Status {
-    let home = std::env::var("HOME").ok().map(PathBuf::from);
+    let home = crate::tracker::home_dir();
     scan_agent_with_home(agent_id, home.as_deref())
 }
 

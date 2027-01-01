@@ -23,12 +23,9 @@ pub(crate) fn display_path(path: &Path) -> String {
 /// pure noise. No-op when the path isn't under HOME.
 pub(crate) fn tilde(s: &str) -> String {
     let s = normalize(s);
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .ok()
-        .map(|h| normalize(&h));
+    let home = crate::tracker::home_dir().map(|h| display_path(&h));
     match home {
-        Some(h) if !h.is_empty() && s.starts_with(&h) => {
+        Some(h) if s.starts_with(&h) => {
             format!("~{}", &s[h.len()..])
         }
         _ => s,
@@ -86,14 +83,9 @@ mod tests {
     #[test]
     fn tilde_collapses_home_prefix() {
         use super::tilde;
-        let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE"));
-        if let Ok(h) = home {
-            if !h.is_empty() {
-                assert_eq!(
-                    tilde(&format!("{h}/.gemini/settings.json")),
-                    "~/.gemini/settings.json"
-                );
-            }
+        if let Some(home) = crate::tracker::home_dir() {
+            let file = home.join(".gemini").join("settings.json");
+            assert_eq!(tilde(&file.to_string_lossy()), "~/.gemini/settings.json");
         }
         // A path outside HOME is returned unchanged (separator-normalized).
         assert_eq!(tilde("/etc/hosts"), "/etc/hosts");

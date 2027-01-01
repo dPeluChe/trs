@@ -74,6 +74,10 @@ locations:
 | `/opt/homebrew/**`, `/usr/local/Cellar/**` | Homebrew | **not auto-upgradable yet**, tap not published |
 | anything else | unknown | prints all manual options |
 
+On Windows `$HOME` is `%USERPROFILE%`. `trs upgrade` finds the channel there and
+prints the command (`irm https://usetrs.dev/install.ps1 | iex`, or npm's), but
+does not run it: Windows does not replace a program while it runs.
+
 Supported channels run the actual upgrade shell command for you.
 Unsupported channels print the manual command you need to run, 
 better than silently doing nothing.

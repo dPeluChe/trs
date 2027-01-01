@@ -4,7 +4,6 @@
 //! not disk versus no disk. Scanning reads files too.
 
 use std::fs;
-use std::path::PathBuf;
 
 use crate::output_saver::{
     sentinel_wrapped, standalone_file, IMPORT_FILENAME, IMPORT_FILENAME_LEGACY, SENTINEL_END,
@@ -13,7 +12,7 @@ use crate::output_saver::{
 use crate::output_saver_core::{replace_between, resolve_target_with_home, Target};
 
 pub(crate) fn install_agent(agent_id: &str) -> Result<String, String> {
-    let home = std::env::var("HOME").ok().map(PathBuf::from);
+    let home = crate::tracker::home_dir();
     install_agent_with_home(agent_id, home.as_deref())
 }
 
@@ -127,7 +126,7 @@ pub(crate) fn install_agent_with_home(
 /// import line (for Imported / RulesDir) or the sentinel block (for
 /// InlineFile). No-op when nothing was installed.
 pub(crate) fn remove_agent(agent_id: &str) -> Result<String, String> {
-    let home = std::env::var("HOME").ok().map(PathBuf::from);
+    let home = crate::tracker::home_dir();
     remove_agent_with_home(agent_id, home.as_deref())
 }
 
