@@ -328,8 +328,7 @@ if already_in_path; then
         printf '  only source %b~/.zshenv%b. They will see %bcommand not found: trs%b.\n' \
             "$C_BOLD" "$C_RESET" "$C_RED" "$C_RESET"
         printf '  Add this line to %b~/.zshenv%b to fix:\n' "$C_BOLD" "$C_RESET"
-        # shellcheck disable=SC2016  # $PATH is for the reader's shell
-        printf '    %bexport PATH="%s:$PATH"%b\n\n' "$C_CYAN" "$INSTALL_DIR" "$C_RESET"
+        printf '    %bexport PATH="%s:%s"%b\n\n' "$C_CYAN" "$INSTALL_DIR" "\$PATH" "$C_RESET"
     fi
     printf '%bDone.%b Run: %btrs doctor%b\n\n' "$C_GREEN" "$C_RESET" "$C_CYAN" "$C_RESET"
 else
