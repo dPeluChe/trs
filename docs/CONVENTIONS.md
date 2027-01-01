@@ -22,8 +22,13 @@ cargo test --no-fail-fast
 - Activate the hooks once: `git config core.hooksPath .githooks`.
 - Several agents building on one machine: cap each one with
   `CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4`. CI keeps the defaults.
-- Workflows pin third-party actions by commit SHA with the version in a
-  comment; GitHub's own (`actions/*`) stay on their major tag.
+- Workflows pin every action by commit SHA with the exact version in a comment
+  (Dependabot moves both), name their `permissions`, and build with `--locked`.
+- Shell and Python scripts pass `shellcheck` and `ruff check`; CI runs both.
+- `cargo audit` covers advisories. There is no `cargo deny`: every dependency
+  comes from crates.io, and licenses are looked at when one is added.
+- CI does not run `repokit gate`. It runs the same lint, build and tests from
+  public tools, so a contributor never needs repokit to get a green PR.
 - `allow(dead_code)` and `allow(unused)` are not allowed in shipped code:
   delete what is unused (`tests/no_dead_code_allows.rs`).
 - No fixed-byte slices of user text (`&msg[..77]`): they panic on a multibyte

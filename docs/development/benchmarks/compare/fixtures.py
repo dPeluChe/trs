@@ -1,6 +1,7 @@
 """Three small projects with two failing tests each, so test-runner output is
 part of the corpus without depending on any real project's state."""
-import os, sys
+import os
+import sys
 
 root = sys.argv[1]
 for d in ("cargofail/src", "buntest", "pyfail"):

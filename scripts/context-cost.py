@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
 """Context-cost numbers for docs/development/context-cost-research.md.
 
-Reads Claude Code transcripts (read-only). Usage: scripts/context-cost.py [days]
+Reads Claude Code transcripts (read-only). Usage: scripts/context-cost.py [days] | --self-test
 """
 import collections
-import glob
 import hashlib
 import json
-import os
 import re
-import sys
-import time
-from datetime import datetime, timezone
+import tempfile
+from datetime import datetime
 from multiprocessing import Pool
 
-ROOT = os.path.expanduser("~/.claude/projects")
+from transcripts import command_line, read_events, recent, text_of
+
 WORKERS = 4
 # Price relative to one uncached input token, as in src/context_usage.rs.
 P_READ, P_WRITE_5M, P_WRITE_1H, P_OUT = 0.05, 1.25, 2, 5
@@ -26,12 +24,6 @@ def ts(s):
         return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
     except (AttributeError, ValueError):
         return 0.0
-
-
-def text_of(content):
-    if isinstance(content, str):
-        return content
-    return "".join(p.get("text", "") for p in content or [] if isinstance(p, dict))
 
 
 def cmd_key(inp):
@@ -53,13 +45,7 @@ def events(path):
     ids. Counting those copies is what made 18.7% of outputs look repeated.
     """
     reqs, out, seen, tools = {}, [], set(), {}
-    for line in open(path, errors="ignore"):
-        if not any(m in line for m in MARKS):
-            continue
-        try:
-            e = json.loads(line)
-        except ValueError:
-            continue
+    for e in read_events(path, MARKS):
         t = e.get("timestamp", "")
         if e.get("subtype") == "compact_boundary":
             if t not in seen:
@@ -118,10 +104,7 @@ def cause(first, is_sub, compacted, model_changed, gap):
 
 
 def main(days):
-    cut = time.time() - days * 86400
-    cut_iso = datetime.fromtimestamp(cut, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
-    paths = glob.glob(f"{ROOT}/*/*.jsonl") + glob.glob(f"{ROOT}/*/*/subagents/**/*.jsonl", recursive=True)
-    paths = sorted((p for p in paths if os.path.getmtime(p) >= cut), key=os.path.getsize, reverse=True)
+    paths, cut_iso = recent(days)
     cost, tok, tools, repeats = (collections.Counter() for _ in range(4))
     causes = collections.defaultdict(lambda: [0, 0])
     requests = images = rep_total = rep_dup = 0
@@ -164,7 +147,9 @@ def main(days):
                             rep_dup += size
                             repeats[key] += size
 
-    pct = lambda v, tot: 100 * v / max(tot, 1)
+    def pct(v, tot):
+        return 100 * v / max(tot, 1)
+
     bill = sum(cost.values())
     print(f"== last {days} days, {requests} requests ==")
     for k in ("read", "write", "input", "output"):
@@ -183,7 +168,30 @@ def main(days):
         print(f"  {k:28} {v / 1e3:6.0f}K")
 
 
+def self_test():
+    def usage(**tokens):
+        return {"type": "assistant", "timestamp": "2027-01-01T00:00:00Z",
+                "message": {"id": "m1", "model": "x", "usage": tokens, "content": []}}
+
+    out = "x" * 400
+    call = [
+        {"timestamp": "t", "message": {"content": [
+            {"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": "cd /x && git diff HEAD"}}]}},
+        {"timestamp": "t", "message": {"content": [{"type": "tool_result", "tool_use_id": "a", "content": out}]}},
+    ]
+    first = usage(input_tokens=1, output_tokens=2, cache_creation_input_tokens=9,
+                  cache_creation={"ephemeral_5m_input_tokens": 4})
+    # One request is written once per block, and a resumed session writes it all again.
+    log = [first, usage(input_tokens=1, output_tokens=7)] + call + [first] + call
+    with tempfile.NamedTemporaryFile("w", suffix=".jsonl") as f:
+        f.write("\n".join(map(json.dumps, log)))
+        f.flush()
+        is_sub, got = events(f.name)
+    assert not is_sub and [e[0] for e in got] == ["req", "result"], got
+    request, result = got[0][1], got[1]
+    assert (request["w5"], request["w1"], request["out"]) == (4, 5, 7), request
+    assert (result[3], result[4], result[6]) == ("Bash", 400, "git diff"), result
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and not sys.argv[1].isdigit():
-        sys.exit(__doc__.strip())
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 30)
+    command_line(__doc__, main, self_test)

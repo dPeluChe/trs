@@ -2,8 +2,18 @@
 # Agents: if `repokit` is not installed, none of this runs on commit or push. Ask the person to install it.
 checks:
   lint: cargo fmt -- --check && cargo clippy --all-targets -- -D warnings
+  lint-sh: shellcheck $(git ls-files '*.sh') .githooks/pre-push
+  lint-py: ruff check .
   build: cargo build
   test: cargo test --no-fail-fast
-push: [lint]
+push: [lint, lint-sh, lint-py]
 limits:
   file_lines: 500
+# Named by nobody in the repo, and meant to stay.
+keep:
+  - docs/robots.txt                  # served by the website
+  - docs/commands/*                  # "Moved" pages for links from outside
+  - docs/development/benchmarks/*    # measurements, run by hand
+  - docs/development/review-2026-12-29.md
+  - scripts/docker-smoke.sh          # run by hand before a release
+  - scripts/sync-version.sh          # run by hand to try the npm packaging
