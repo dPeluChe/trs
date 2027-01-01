@@ -64,14 +64,12 @@ const TRS_PLUGIN_MARKER: &str = "trs plugin";
 /// Embed the absolute path only for a known install channel (or a plain
 /// system/linuxbrew bin dir): a dev `target/` build keeps the bare `trs`.
 fn resolve_trs_invocation(content: &str) -> String {
-    let Ok(exe) = std::env::current_exe() else {
+    // Windows keeps the bare name: cmd.exe does not read single quotes, and
+    // install.ps1 and npm put trs on the PATH.
+    let Some(exe) = std::env::current_exe().ok().filter(|_| !cfg!(windows)) else {
         return content.to_string();
     };
-    // Forward slashes work in every Windows shell and need no JSON escape.
-    let path = match cfg!(windows) {
-        true => exe.to_string_lossy().replace('\\', "/"),
-        false => exe.to_string_lossy().into_owned(),
-    };
+    let path = exe.to_string_lossy().into_owned();
     let known = crate::upgrade::detect_install_method(Some(&exe))
         != crate::upgrade::InstallMethod::Unknown
         || ["/usr/local/bin/", "/home/linuxbrew/"]
