@@ -12,9 +12,9 @@ echo "  [pre-push] cargo fmt -- --check"
 cargo fmt -- --check
 
 echo "  [pre-push] cargo clippy --all-targets -- -D warnings"
-scripts/cargo.sh clippy --all-targets -- -D warnings
+scripts/with-target.sh cargo clippy --all-targets -- -D warnings
 
 echo "  [pre-push] cargo test"
-scripts/cargo.sh test --quiet
+scripts/with-target.sh cargo test --quiet
 
 echo "  [pre-push] all checks passed"

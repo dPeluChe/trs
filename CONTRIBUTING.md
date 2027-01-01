@@ -214,7 +214,7 @@ The changelog is automated with [git-cliff](https://git-cliff.org)
 
 1. On a branch that has everything in `main`: `scripts/release.py prepare X.Y.Z`. It
    sets the version in `Cargo.toml`, `Cargo.lock` and the docs that name it
-   (`tests/docs_version_sync.rs` fails when one is left behind), regenerates
+   (`scripts/pinned-versions.json`; a test fails when one is left behind), regenerates
    `CHANGELOG.md` with git-cliff and the codebase digest, and compares the release
    build with the last published one (`scripts/diff-release.py`). It commits nothing,
    and after a fix it can run again.

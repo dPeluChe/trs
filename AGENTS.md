@@ -23,11 +23,11 @@ in `Cargo.toml`: the one in `target/`, or else the one in `PATH`.
 Reusable tools live in `scripts/` (see [`scripts/README.md`](./scripts/README.md)); extend one
 before writing a new script.
 
-In a git worktree, build and test with `scripts/cargo.sh` in place of `cargo`
-(`scripts/cargo.sh test --test cli_trim`), and in the main checkout too while there are
-worktrees. They share one `target/`, and plain `cargo` can run the tests that another
-worktree built. The pre-push hook already uses it. `repokit run` and `repokit gate` call
-plain `cargo`: run `scripts/cargo.sh build` right before them.
+In a git worktree, put `scripts/with-target.sh` before what builds or tests
+(`scripts/with-target.sh cargo test --test cli_trim`, `scripts/with-target.sh repokit gate`),
+and in the main checkout too while there are worktrees. They share the `target/` of the main
+checkout, where plain `cargo` could run the tests that a worktree built. The pre-push hook
+already uses it.
 
 ## Related commands worth knowing
 

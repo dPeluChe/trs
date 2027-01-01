@@ -6,7 +6,7 @@ The benchmarks have their own list in
 
 | Script | What it does |
 |---|---|
-| `cargo.sh` | `cargo` when the repo has several worktrees: one shared `target/`, one run at a time, and never the tests another worktree built |
+| `with-target.sh` | Runs a command (`cargo test`, `repokit gate`) in any git worktree with one shared `target/`: one command at a time, and never the tests another worktree built |
 | `release.py` | `prepare X.Y.Z` does the version, docs, changelog, digest and comparison of a release. `verify` checks what people can install after the tag |
 | `diff-release.py` | What this build prints differently from a published release: every stored output through every parser, and your own commands through the hook. Run it before a release, or with `--only ls` while you change one parser |
 | `sync-codebase-digest.sh` | Regenerates `docs/development/codebase-digest.md` |
@@ -17,6 +17,7 @@ The benchmarks have their own list in
 | `reread-overlap.py` | How much of what an agent reads it had already read |
 | `transcripts.py` | What the scripts that read those sessions share (a module, not a command) |
 | `published.py` | What the release scripts share: downloading a release and checking its sums (a module) |
+| `pinned-versions.json` | The places in the docs that name the current version. `release.py` changes them and `tests/docs_version_sync.rs` checks them |
 
 ## Not tools
 

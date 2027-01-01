@@ -1,12 +1,25 @@
-"""What the release scripts share: the published binaries of a version, each one
-checked against its SHA256SUMS."""
+"""What the release scripts share: running a command, and the published binaries of
+a version, each one checked against its SHA256SUMS."""
 import hashlib
 import os
 import platform
 import subprocess
 
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 GITHUB = "dPeluChe/trs"
-BINARIES = ["trs-darwin-arm64", "trs-darwin-x64", "trs-linux-arm64", "trs-linux-x64", "trs-windows-x64.exe"]
+
+
+def output(*command, env=None):
+    """What a command prints, without the spaces around it. Raises when it fails."""
+    p = subprocess.run(command, capture_output=True, text=True, cwd=REPO, env=env)
+    if p.returncode:
+        said = (p.stderr.strip() or p.stdout.strip() or "no message").splitlines()
+        raise RuntimeError(f"{command[0]} exited {p.returncode}: {said[-1]}")
+    return p.stdout.strip()
+
+
+def latest():
+    return output("gh", "release", "view", "-R", GITHUB, "--json", "tagName", "-q", ".tagName")
 
 
 def binary_for(system):
@@ -20,9 +33,7 @@ def download(tag, names, folder):
     paths = [os.path.join(folder, name) for name in names]
     if not all(map(os.path.exists, [*paths, os.path.join(folder, "SHA256SUMS")])):
         patterns = [arg for name in [*names, "SHA256SUMS"] for arg in ("-p", name)]
-        got = subprocess.run(["gh", "release", "download", tag, "-R", GITHUB, "-D", folder, "--clobber", *patterns], capture_output=True, text=True)
-        if got.returncode:
-            raise RuntimeError(f"could not download {tag}: {got.stderr.strip()}")
+        output("gh", "release", "download", tag, "-R", GITHUB, "-D", folder, "--clobber", *patterns)
     with open(os.path.join(folder, "SHA256SUMS")) as f:
         sums = f.read().splitlines()
     for name, path in zip(names, paths):
@@ -31,10 +42,3 @@ def download(tag, names, folder):
                 raise RuntimeError(f"{path} does not match its SHA256SUMS")
         os.chmod(path, 0o755)
     return paths
-
-
-def latest():
-    got = subprocess.run(["gh", "release", "view", "-R", GITHUB, "--json", "tagName", "-q", ".tagName"], capture_output=True, text=True)
-    if got.returncode or not got.stdout.strip():
-        raise RuntimeError(f"gh did not give the latest release: {got.stderr.strip()}")
-    return got.stdout.strip()

@@ -118,27 +118,15 @@ fn an_excluded_path_is_typed_as_the_system_writes_it() {
 
 #[test]
 fn a_digest_is_named_after_the_repo_and_not_after_its_folder() {
-    let home = tempfile::tempdir().unwrap();
-    let work = tempfile::tempdir().unwrap();
-    let root = work.path().join("wt-fix");
-    support::write_file(&root, "src/main.rs", "fn main() {}\n");
-    let title = |folder: &std::path::Path, flag: &str| {
-        let out = Command::cargo_bin("trs")
-            .unwrap()
-            .env("TRS_HOME", home.path())
-            .arg("ingest")
-            .arg(folder)
-            .arg(flag)
-            .output()
-            .unwrap();
-        let text = String::from_utf8(out.stdout).unwrap();
-        text.lines().next().unwrap_or_default().to_string()
-    };
-    assert!(title(&root, "--print").starts_with("# wt-fix ("));
+    let dir = project();
+    let title = |args: &[&str]| ingest(dir.path(), args).1.lines().next().map(String::from);
+    assert!(title(&[]).unwrap().starts_with("# proj ("));
 
-    support::git(&root, &["init", "-q"]);
     let origin = "https://github.com/acme/app.git";
-    support::git(&root, &["remote", "add", "origin", origin]);
-    assert!(title(&root, "--print").starts_with("# app ("));
-    assert_eq!(title(&root, "--deps"), "# app: import graph");
+    support::git(
+        &dir.path().join("proj"),
+        &["remote", "add", "origin", origin],
+    );
+    assert!(title(&[]).unwrap().starts_with("# app ("));
+    assert_eq!(title(&["--deps"]).unwrap(), "# app: import graph");
 }

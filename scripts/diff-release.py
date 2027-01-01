@@ -27,10 +27,9 @@ import sys
 import tempfile
 import time
 
-from published import binary_for, download, latest
+from published import REPO, binary_for, download, latest
 from transcripts import read_events, recent
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CACHE = os.environ.get("TRS_BENCH_DIR", os.path.expanduser("~/.cache/trs-bench"))
 RUNNERS = ["pytest", "jest", "vitest", "npm", "pnpm", "bun"]
 OTHER_FORMATS = ["--agent", "--csv", "--tsv", "--raw"]

@@ -1,6 +1,5 @@
 # Build artifacts
-# No slash at the end: in a worktree it is a link (scripts/cargo.sh).
-/target
+/target/
 **/*.rs.bk
 *.pdb
 
