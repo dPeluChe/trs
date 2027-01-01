@@ -241,6 +241,14 @@ pub(crate) fn tsv_row(fields: &[&str]) -> String {
     escaped.join("\t") + "\n"
 }
 
+/// `text` ending in a newline; nothing stays nothing.
+pub(crate) fn with_newline(text: &str) -> String {
+    match text {
+        "" => String::new(),
+        text => format!("{text}\n"),
+    }
+}
+
 /// `text` as a one-column `line` table, for output with no columns of its
 /// own. CSV rows are always quoted: a bare empty row is skipped by readers.
 pub(crate) fn line_table(format: OutputFormat, text: &str) -> String {

@@ -1,6 +1,6 @@
 use super::common::{
-    line_table, sanitize_control_chars, strip_ansi_codes, CommandContext, CommandError,
-    CommandResult, CommandStats,
+    line_table, sanitize_control_chars, strip_ansi_codes, with_newline, CommandContext,
+    CommandError, CommandResult, CommandStats,
 };
 use super::types::CommandHandler;
 use crate::OutputFormat;
@@ -149,18 +149,7 @@ impl CleanHandler {
                 };
                 format!("Content ({}% reduction):\n{}\n", reduction, cleaned)
             }
-            OutputFormat::Compact => {
-                let reduction = if original.is_empty() {
-                    0
-                } else {
-                    ((original.len() - cleaned.len()) as f64 / original.len() as f64 * 100.0) as i32
-                };
-                if reduction > 0 {
-                    format!("{} ({}% reduction)\n", cleaned, reduction)
-                } else {
-                    format!("{}\n", cleaned)
-                }
-            }
+            OutputFormat::Compact => with_newline(cleaned),
             OutputFormat::Raw => cleaned.to_string(),
         }
     }

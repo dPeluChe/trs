@@ -139,6 +139,8 @@ acme:
 
 - `--changed`: only uncommitted files (working tree vs HEAD). Useful
   for "here's what I'm touching, help me finish it."
+- A `--level`, `--budget` or `--since` it cannot use is an error, with nothing
+  written.
 - `--since-last`: only files changed since the last ingest of this
   project. Useful for incremental context rollouts on long-running
   sessions.

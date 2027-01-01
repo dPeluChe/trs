@@ -16,13 +16,19 @@ fn test_format_bytes() {
 }
 
 #[test]
-fn test_ingest_level_from_str() {
-    assert_eq!(IngestLevel::from_str("minimal"), IngestLevel::Minimal);
-    assert_eq!(IngestLevel::from_str("min"), IngestLevel::Minimal);
-    assert_eq!(IngestLevel::from_str("aggressive"), IngestLevel::Aggressive);
-    assert_eq!(IngestLevel::from_str("agg"), IngestLevel::Aggressive);
-    assert_eq!(IngestLevel::from_str("full"), IngestLevel::Full);
-    assert_eq!(IngestLevel::from_str("anything"), IngestLevel::Full);
+fn a_level_is_one_of_the_known_names() {
+    use clap::ValueEnum;
+    let level = |name| IngestLevel::from_str(name, false);
+    for name in ["minimal", "min"] {
+        assert_eq!(level(name), Ok(IngestLevel::Minimal));
+    }
+    for name in ["aggressive", "agg", "signatures"] {
+        assert_eq!(level(name), Ok(IngestLevel::Aggressive));
+    }
+    for name in ["full", "none"] {
+        assert_eq!(level(name), Ok(IngestLevel::Full));
+    }
+    assert!(level("agresive").is_err());
 }
 
 #[test]

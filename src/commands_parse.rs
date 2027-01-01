@@ -44,6 +44,10 @@ pub enum ParseCommands {
         /// Input file (stdin if not specified)
         #[arg(short, long)]
         file: Option<PathBuf>,
+
+        /// What the run listed, to look its symlinks up. Not a CLI argument.
+        #[arg(skip)]
+        operands: Vec<String>,
     },
 
     /// Parse grep output
