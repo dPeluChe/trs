@@ -445,5 +445,9 @@ fn tag_segments(cmd: &str, tags: &str, is_windows: bool) -> String {
 mod tests;
 
 #[cfg(test)]
+#[path = "rewrite_tests_tagging.rs"]
+mod tests_tagging;
+
+#[cfg(test)]
 #[path = "rewrite_ctx_tests.rs"]
 mod ctx_tests;

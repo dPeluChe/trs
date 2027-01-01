@@ -28,7 +28,7 @@ git config core.hooksPath .githooks
 ## Code guidelines
 
 ### File size
-- **Max 500 lines per file.** If a file grows past this, split it.
+- **Max 500 lines per code file**, blank lines and comments included (`tests/file_size.rs`). If a file grows past this, split it.
 - Rust allows multiple `impl` blocks in separate files, use this pattern.
 - Tests go in `tests/` (integration) or `src/*_tests.rs` (unit).
 
