@@ -189,7 +189,8 @@ impl ParseHandler {
 
 fn render_view(input: &str, format: OutputFormat, kind: ViewKind) -> Option<String> {
     use std::fmt::Write;
-    let mut fields: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    // Sorted, so the same view prints the same JSON every time.
+    let mut fields = std::collections::BTreeMap::<String, String>::new();
     let mut lines = input.lines();
     for line in lines.by_ref() {
         if line.trim() == "--" {
