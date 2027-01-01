@@ -50,6 +50,7 @@ mod init_show;
 mod init_templates;
 mod init_templates_plugins;
 mod init_vibe;
+mod main_commands;
 mod main_ingest;
 mod output_saver;
 mod output_saver_core;
@@ -266,31 +267,7 @@ fn run() {
                 force: *force,
                 dry_run: *dry_run,
             };
-            if *show {
-                init_show::show_status();
-            } else if *all {
-                init::install_all(opts);
-            } else if let Some(tool_name) = tool {
-                match init::AiTool::from_str(tool_name) {
-                    Some(t) => {
-                        if init::install_hook(&t, opts, false) == init_install::Outcome::Failed {
-                            std::process::exit(1);
-                        }
-                        init::install_finished(opts);
-                    }
-                    None => {
-                        eprintln!(
-                            "Unknown tool: '{}'. Supported: {}",
-                            tool_name,
-                            init::AiTool::all_names()
-                        );
-                        std::process::exit(2);
-                    }
-                }
-            } else {
-                // No args: show current status + usage hint combined.
-                init_show::show_status_and_usage();
-            }
+            main_commands::init(tool.as_deref(), *show, *all, opts);
         }
         Some(Commands::Uninstall {
             tool,
@@ -312,20 +289,7 @@ fn run() {
             context,
             days,
         }) => {
-            if *context {
-                doctor_context::run(*days, *json);
-                std::process::exit(0);
-            }
-            let checks = doctor::run_checks();
-            if *json {
-                doctor::print_report_json(&checks);
-            } else {
-                doctor::print_report(&checks);
-            }
-            let has_fail = checks.iter().any(|c| c.status == doctor::CheckStatus::Fail);
-            if has_fail {
-                std::process::exit(1);
-            }
+            main_commands::doctor(*json, *context, *days);
         }
         Some(Commands::OutputSaver(commands::OutputSaverArgs {
             tool,
@@ -390,28 +354,7 @@ fn run() {
             older_than,
             dry_run,
         }) => {
-            if !*prune {
-                // Without --prune the command currently has nothing to
-                // do — viewing history is still `trs stats --history`.
-                // Print a hint instead of failing silently.
-                eprintln!("trs history: use --prune to delete old monthly archives.");
-                eprintln!("  Example: trs history --prune --older-than 90");
-                eprintln!("  View history: trs stats --history");
-                return;
-            }
-            let (count, freed) = tracker::prune_archives(*older_than, *dry_run);
-            let verb = if *dry_run { "would remove" } else { "removed" };
-            if count == 0 {
-                println!("trs history: no archives older than {} days.", older_than);
-            } else {
-                println!(
-                    "trs history: {} {} archive{} ({} freed).",
-                    verb,
-                    count,
-                    if count == 1 { "" } else { "s" },
-                    tracker::format_bytes_human(freed as usize)
-                );
-            }
+            main_commands::history(*prune, *older_than, *dry_run);
         }
         Some(Commands::Stats(commands::StatsArgs {
             history,
@@ -441,27 +384,7 @@ fn run() {
             handle_stats(&input);
         }
         Some(Commands::Raw { args }) => {
-            // Execute command without filtering but track usage
-            let start = std::time::Instant::now();
-            let cmd = &args[0];
-            let cmd_args = &args[1..];
-            let output = crate::classifier::build_command(cmd, cmd_args).output();
-            match output {
-                Ok(out) => {
-                    let stdout = String::from_utf8_lossy(&out.stdout);
-                    let stderr = String::from_utf8_lossy(&out.stderr);
-                    print!("{}", stdout);
-                    if !stderr.is_empty() {
-                        eprint!("{}", stderr);
-                    }
-                    let total = stdout.len() + stderr.len();
-                    let full_cmd = args.join(" ");
-                    let ms = start.elapsed().as_millis() as u64;
-                    crate::tracker::log_execution(&full_cmd, total, total, ms);
-                    std::process::exit(crate::process::exit_code_of(&out.status));
-                }
-                Err(e) => crate::exec_verdict::exit_on_spawn_failure(ctx.format, cmd, &e),
-            }
+            main_commands::raw(args, &ctx);
         }
         Some(
             command @ (Commands::Parse { .. }
@@ -484,31 +407,7 @@ fn run() {
             run_external(ext_args, ctx);
         }
         None => {
-            use std::io::{self, IsTerminal, Read};
-
-            // If stdin is a terminal (no pipe), show help instead of blocking
-            if io::stdin().is_terminal() {
-                Cli::parse_from(["trs", "--help"]);
-                return;
-            }
-
-            // Read from stdin when piped
-            let mut buffer = Vec::new();
-            if let Err(e) = io::stdin().read_to_end(&mut buffer) {
-                let message = format!("Error reading from stdin: {e}");
-                crate::exec_verdict::exit_with_error(ctx.format, &message, 1)
-            }
-
-            let input = String::from_utf8_lossy(&buffer);
-
-            match router.process_stdin(&input, &ctx) {
-                Ok(output) => print!("{}", output),
-                Err(e) => crate::exec_verdict::exit_with_error(
-                    ctx.format,
-                    &e.to_string(),
-                    e.exit_code().unwrap_or(1),
-                ),
-            }
+            main_commands::stdin(&router, &ctx);
         }
     }
 }

@@ -24,6 +24,7 @@ mod parse_db;
 mod parse_git_status;
 mod parse_grep;
 mod parse_grep_limits;
+mod parse_grep_truncation;
 mod parse_jest;
 mod parse_logs;
 mod parse_logs_levels;

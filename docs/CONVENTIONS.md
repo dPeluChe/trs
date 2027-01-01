@@ -37,10 +37,11 @@ cargo test --no-fail-fast
 
 ## File size and the modular split
 
-- Target: **500 lines or fewer per file**. When a file grows past that, split
-  it. A few feature-complete modules sit at or just over the line because
-  splitting would scatter one feature; do not use that as a reason to grow
-  them.
+- **500 lines at most per code file**, all of them counted (`wc -l`), tests and
+  scripts too. `tests/file_size.rs` fails on a longer one and holds the list of
+  exceptions, each with its reason. Data, the site and generated files do not
+  count. `.repokit.yml` has the same number, but repokit leaves out blank lines
+  and comments, so the test is the strict one.
 - Split by responsibility, not by line count. The pattern is a small
   coordinator plus siblings named after the part they own:
   `rewrite.rs`, `rewrite_decide.rs`, `rewrite_guard.rs`, `rewrite_gate.rs`;

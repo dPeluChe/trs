@@ -87,7 +87,7 @@ The load-bearing entry points:
 - **Flags anywhere**: `trs git status --json` and `trs --json git status` both work. After the command, a flag the program itself takes goes to the program (`trs python3 x.py --json`, `trs gh run list --json id`)
 - **Pipe support**: `git status | trs parse git-status` also works
 - **No runtime deps**: Single binary, ~7MB, works on macOS/Linux/Windows
-- **Modular by design**: one job per file, about 500 lines at most.
+- **Modular by design**: one job per file, 500 lines at most (`tests/file_size.rs`).
 - **Token tracking**: Every execution logged to ~/.trs/history.jsonl
 - **3-tier fallback**: parser OK → raw output → truncated passthrough with `[trs:passthrough]`
 - **Generic fallback**: commands without a parser get whitespace/ANSI cleanup, which saves little (2-16% measured).
