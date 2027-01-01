@@ -5,13 +5,18 @@
 #   ./scripts/docker-smoke.sh              # Test all distros
 #   ./scripts/docker-smoke.sh ubuntu       # Test one distro
 #   ./scripts/docker-smoke.sh --build      # Rebuild binary first (cargo build --release)
+#   TRS_BINARY=./trs-linux-arm64 ./scripts/docker-smoke.sh   # Test a released binary
 #
-# Prerequisites: Docker must be running.
+# Prerequisites: Docker running, python3. The binary must match the
+# architecture of the containers (arm64 on Apple silicon).
 #
 # How it works:
 #   1. Builds a linux-x64 binary via Docker (or uses an existing one)
 #   2. Copies it into fresh containers for each distro
 #   3. Runs `trs doctor --json` and validates the output
+#
+# PASS: no check failed. FAIL: one did, or trs did not run there. SKIP: Docker
+# could not start the container (no image for this architecture, no network).
 #
 # This simulates what a real user gets after `npm install -g @dpeluche/trs`
 # or downloading a prebuilt binary from GitHub Releases.
@@ -20,7 +25,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
-BINARY="$PROJECT_DIR/target/x86_64-unknown-linux-gnu/release/trs"
+BINARY="${TRS_BINARY:-$PROJECT_DIR/target/x86_64-unknown-linux-gnu/release/trs}"
+# Docker takes a relative path in -v for a volume name.
+case "$BINARY" in /*) ;; *) BINARY="$PWD/$BINARY" ;; esac
 
 DISTROS=(
     "ubuntu:22.04"
@@ -46,11 +53,13 @@ SKIP=0
 # ============================================================
 
 build_binary() {
+    local rust
+    rust=$(sed -n 's/^channel = "\(.*\)"/\1/p' "$PROJECT_DIR/rust-toolchain.toml")
     echo "Building linux-x64 binary via Docker..."
     docker run --rm \
         -v "$PROJECT_DIR":/src \
         -w /src \
-        rust:1.82-bookworm \
+        "rust:$rust-bookworm" \
         bash -c "
             rustup target add x86_64-unknown-linux-gnu 2>/dev/null
             cargo build --release --target x86_64-unknown-linux-gnu
@@ -62,65 +71,70 @@ build_binary() {
 # Run smoke test on one distro
 # ============================================================
 
+# The counts and the failed checks of a `doctor --json` document on stdin.
+read_doctor() {
+    python3 -c '
+import json, sys
+try:
+    doc = json.load(sys.stdin)
+    s = doc["summary"]
+    print(s["pass"], s["total"], s["fail"], s["warn"])
+except (ValueError, KeyError, TypeError):
+    sys.exit(1)
+for c in doc.get("checks", []):
+    if c.get("status") == "fail":
+        print("    ! {}: {}".format(c.get("name"), c.get("detail")))
+'
+}
+
 test_distro() {
     local image="$1"
-    local label="${image//[:\/]/-}"
 
     # Pick the right package manager for installing git
-    local install_git=""
+    local install_git
     case "$image" in
-        ubuntu*|debian*)  install_git="apt-get update -qq && apt-get install -y -qq git >/dev/null 2>&1" ;;
-        alpine*)          install_git="apk add --no-cache git >/dev/null 2>&1" ;;
-        fedora*)          install_git="dnf install -y -q git >/dev/null 2>&1" ;;
-        archlinux*)       install_git="pacman -Sy --noconfirm git >/dev/null 2>&1" ;;
+        ubuntu*|debian*)  install_git="apt-get update -qq && apt-get install -y -qq git" ;;
+        alpine*)          install_git="apk add --no-cache git" ;;
+        fedora*)          install_git="dnf install -y -q git" ;;
+        archlinux*)       install_git="pacman -Sy --noconfirm git" ;;
         *)                install_git="true" ;;
     esac
 
     printf "  %-25s " "$image"
 
-    # Run trs doctor inside the container
-    local output
-    if ! output=$(docker run --rm \
+    # `doctor --json` exits 1 when a check fails, so its status is not the answer.
+    local output errors code=0
+    errors=$(mktemp)
+    output=$(docker run --rm \
         -v "$BINARY":/usr/local/bin/trs:ro \
         "$image" \
-        sh -c "
-            chmod +x /usr/local/bin/trs 2>/dev/null || true
-            $install_git
-            trs doctor --json 2>&1
-        " 2>&1); then
-        printf "${YELLOW}SKIP${NC}: container failed: %s\n" "$(echo "$output" | head -1)"
-        ((SKIP++))
-        return
-    fi
+        sh -c "{ $install_git; } >/dev/null 2>&1; trs doctor --json" 2>"$errors") || code=$?
+    local why
+    why=$(tail -1 "$errors") # before it, Docker reports the download
+    rm -f "$errors"
 
-    # Parse JSON result (handles both compact and pretty-printed output)
-    local healthy
-    healthy=$(echo "$output" | grep -o '"healthy": *[a-z]*' | head -1 | sed 's/.*: *//')
-    local total
-    total=$(echo "$output" | grep -o '"total": *[0-9]*' | head -1 | sed 's/.*: *//')
-    local pass_count
-    pass_count=$(echo "$output" | grep -o '"pass": *[0-9]*' | head -1 | sed 's/.*: *//')
-    local fail_count
-    fail_count=$(echo "$output" | grep -o '"fail": *[0-9]*' | head -1 | sed 's/.*: *//')
-    local warn_count
-    warn_count=$(echo "$output" | grep -o '"warn": *[0-9]*' | head -1 | sed 's/.*: *//')
-
-    if [ "$healthy" = "true" ]; then
-        printf "${GREEN}PASS${NC}: %s/%s checks passed\n" "$pass_count" "$total"
-        ((PASS++))
-    elif [ -n "$fail_count" ] && [ "$fail_count" = "0" ]; then
-        printf "${YELLOW}WARN${NC}: %s passed, %s warnings\n" "$pass_count" "$warn_count"
-        ((PASS++))  # Warnings are acceptable
+    local report
+    if report=$(read_doctor <<<"$output"); then
+        local pass total fail warn
+        read -r pass total fail warn <<<"$(head -1 <<<"$report")"
+        if [ "$fail" -gt 0 ]; then
+            printf '%bFAIL%b: %s/%s passed, %s failed\n' "$RED" "$NC" "$pass" "$total" "$fail"
+            tail -n +2 <<<"$report"
+            FAIL=$((FAIL + 1))
+        elif [ "$warn" -gt 0 ]; then
+            printf '%bWARN%b: %s passed, %s warnings\n' "$YELLOW" "$NC" "$pass" "$warn"
+            PASS=$((PASS + 1)) # Warnings are acceptable
+        else
+            printf '%bPASS%b: %s/%s checks passed\n' "$GREEN" "$NC" "$pass" "$total"
+            PASS=$((PASS + 1))
+        fi
+    elif [ "$code" -eq 125 ]; then
+        # Docker's own error: nothing ran.
+        printf '%bSKIP%b: no container: %s\n' "$YELLOW" "$NC" "$why"
+        SKIP=$((SKIP + 1))
     else
-        printf "${RED}FAIL${NC}: %s/%s passed, %s failed\n" "$pass_count" "$total" "$fail_count"
-        ((FAIL++))
-        # Show failing checks
-        echo "$output" | grep '"status":"fail"' | while read -r line; do
-            local name detail
-            name=$(echo "$line" | grep -o '"name":"[^"]*"' | cut -d'"' -f4)
-            detail=$(echo "$line" | grep -o '"detail":"[^"]*"' | cut -d'"' -f4)
-            printf "    ! %s: %s\n" "$name" "$detail"
-        done
+        printf '%bFAIL%b: trs did not run (exit %s): %s\n' "$RED" "$NC" "$code" "$why"
+        FAIL=$((FAIL + 1))
     fi
 }
 

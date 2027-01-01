@@ -20,7 +20,6 @@ Usage:  python3 docs/development/benchmarks/transcript_output.py [--since YYYY-M
 import argparse
 import datetime as dt
 import glob
-import json
 import os
 import statistics
 import sys

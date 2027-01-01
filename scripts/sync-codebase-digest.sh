@@ -10,26 +10,28 @@
 # Usage:
 #   ./scripts/sync-codebase-digest.sh
 #
-# Requires: the local trs binary in PATH. If you don't have it
-# installed, build from source first:
-#   cargo build --release
-#   ./target/release/trs ingest --budget 128k -o docs/development/codebase-digest.md
+# Uses the trs whose version is the one in Cargo.toml: the build in target/
+# first, then the one in PATH. An older binary would write an older digest.
 
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
 DIGEST="docs/development/codebase-digest.md"
 
-if ! command -v trs >/dev/null 2>&1; then
-  # Fall back to the release build inside the repo, if present.
-  if [[ -x "./target/release/trs" ]]; then
-    TRS="./target/release/trs"
-  else
-    echo "trs not in PATH and no ./target/release/trs build found." >&2
-    echo "Build first with: cargo build --release" >&2
-    exit 1
+WANT=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+BUILD="${CARGO_TARGET_DIR:-target}"
+TRS=""
+for candidate in "$BUILD/release/trs" "$BUILD/debug/trs" trs; do
+  command -v "$candidate" >/dev/null 2>&1 || continue
+  version=$("$candidate" --version)
+  if [[ "${version%%$'\n'*}" == "trs $WANT" ]]; then
+    TRS="$candidate"
+    break
   fi
-else
-  TRS="trs"
+done
+if [[ -z "$TRS" ]]; then
+  echo "no trs $WANT found in $BUILD/ or PATH. Build it first: cargo build" >&2
+  exit 1
 fi
 
 "$TRS" ingest --budget 128k -o "$DIGEST"

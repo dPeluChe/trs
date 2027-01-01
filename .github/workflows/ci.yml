@@ -9,6 +9,9 @@ on:
     # re-trigger, so the full matrix would never run for that PR.
     types: [opened, synchronize, reopened, ready_for_review]
 
+permissions:
+  contents: read
+
 # Opt JavaScript actions into the Node.js 24 runtime now. Node 20 is being
 # removed from runners (GitHub forces Node 24 by 2026-06-16); this silences the
 # deprecation warnings without waiting for each action to ship a node24 release.
@@ -39,13 +42,13 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Rust (rust-toolchain.toml)
         run: rustup toolchain install
 
       - name: Cache cargo
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -56,19 +59,19 @@ jobs:
       # LTO build: no test uses it, so a PR does not pay for it.
       - name: Build release
         if: github.event_name == 'push'
-        run: cargo build --release
+        run: cargo build --release --locked
 
       - name: Run tests
         # --no-fail-fast: run every test binary even if one fails, so a single
         # run surfaces the full failure set (esp. while hardening Windows).
-        run: cargo test --no-fail-fast
+        run: cargo test --locked --no-fail-fast
 
   lint:
     name: Lint
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Rust (rust-toolchain.toml)
         run: rustup toolchain install
@@ -77,4 +80,12 @@ jobs:
         run: cargo fmt -- --check
 
       - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      # The same two checks as in .repokit.yml. Both tools come with the runner.
+      - name: Shell and Python scripts
+        run: |
+          shellcheck $(git ls-files '*.sh') .githooks/pre-push
+          pipx run ruff==0.14.13 check .
+          python3 scripts/context-cost.py --self-test
+          python3 scripts/reread-overlap.py --self-test

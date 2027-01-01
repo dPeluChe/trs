@@ -1,6 +1,6 @@
-import json
 """Shared by the benchmark scripts: a seeded bootstrap CI on a difference."""
 
+import json
 import random
 import statistics
 

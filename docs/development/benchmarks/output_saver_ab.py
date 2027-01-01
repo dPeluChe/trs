@@ -152,7 +152,9 @@ def main():
     by = {a: [r for r in rows if r["arm"] == a] for a in texts}
     for arm, rs in by.items():
         fid = [r["faithful"] for r in rs if r["faithful"] is not None]
-        mean = lambda k: statistics.fmean(r[k] for r in rs)
+        def mean(k):
+            return statistics.fmean(r[k] for r in rs)
+
         print(
             f"{arm:8}{mean('tokens'):9.0f}{mean('words'):8.0f}{mean('preamble'):10.2f}"
             f"{mean('closing'):9.2f}{mean('emdash'):8.2f}{statistics.fmean(fid) * 100:9.0f}%"

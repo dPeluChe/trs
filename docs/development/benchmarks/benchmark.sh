@@ -6,7 +6,7 @@
 #   With --all: runs all tests without pausing
 # =============================================================================
 
-set -e
+set -euo pipefail
 
 # Always run from project root regardless of how the script was invoked
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -23,24 +23,27 @@ BOLD='\033[1m'
 NC='\033[0m'
 
 RUN_ALL=false
-if [ "$1" = "--all" ]; then RUN_ALL=true; fi
+if [ "${1:-}" = "--all" ]; then RUN_ALL=true; fi
 
 HAS_RTK=false
 if command -v rtk &>/dev/null; then HAS_RTK=true; fi
 
 HAS_TS=false
-TS_WRAP_CMD=""
+TS_WRAP=()
 # Look for token-saver in common locations
 for ts_dir in \
     "$HOME/dPeluCheData/PROJECTS/dPeluChe/_code_/_repos_2_learn/github.com/ppgranger/token-saver" \
     "$HOME/token-saver" \
     "$HOME/.token-saver"; do
     if [ -f "$ts_dir/scripts/wrap.py" ] && [ -d "$ts_dir/venv" ]; then
-        TS_WRAP_CMD="$ts_dir/venv/bin/python3 $ts_dir/scripts/wrap.py"
+        TS_WRAP=("$ts_dir/venv/bin/python3" "$ts_dir/scripts/wrap.py")
         HAS_TS=true
         break
     fi
 done
+
+# Set by timed_run
+RAW_T=""
 
 # Score tracking
 TRS_WINS=0
@@ -71,7 +74,6 @@ TRS_ONLY_COUNT=0
 TRS_SPEED_WINS=0
 RTK_SPEED_WINS=0
 TS_SPEED_WINS=0
-SPEED_TIES=0
 
 # Portable ms timer (macOS + Linux)
 if command -v gdate &>/dev/null; then
@@ -152,7 +154,9 @@ speed_badge() {
 compare() {
     local title="$1" raw="$2" trs_out="$3" rtk_out="$4" ts_out="$5"
     local raw_t="$6" trs_t="$7" rtk_t="$8" ts_t="$9"
-    local raw_b=$(bytes "$raw") trs_b=$(bytes "$trs_out")
+    local raw_b trs_b
+    raw_b=$(bytes "$raw")
+    trs_b=$(bytes "$trs_out")
 
     TOTAL=$((TOTAL + 1))
 
@@ -269,7 +273,9 @@ compare() {
 # For trs-only commands (no rtk equivalent)
 compare_trs_only() {
     local title="$1" raw="$2" trs_out="$3" trs_t="$4"
-    local raw_b=$(bytes "$raw") trs_b=$(bytes "$trs_out")
+    local raw_b trs_b
+    raw_b=$(bytes "$raw")
+    trs_b=$(bytes "$trs_out")
 
     TOTAL=$((TOTAL + 1))
     TRS_WINS=$((TRS_WINS + 1))
@@ -386,7 +392,7 @@ echo "  ╚═══════════════════════
 echo -e "${NC}"
 echo -e "  trs: $(trs --version 2>/dev/null || echo 'not found')"
 [ "$HAS_RTK" = true ] && echo -e "  rtk: $(rtk --version 2>/dev/null)"
-[ "$HAS_TS" = true ] && echo -e "  token-saver: $($TS_WRAP_CMD --version 2>&1 || echo 'v?.?.?')"
+[ "$HAS_TS" = true ] && echo -e "  token-saver: $("${TS_WRAP[@]}" --version 2>&1 || echo 'v?.?.?')"
 echo ""
 
 # Disable git pager for all commands
@@ -400,28 +406,28 @@ export GIT_PAGER=cat
 timed_run RAW RAW_T git status
 timed_run TRS TRS_T timeout 5 trs git status
 RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 5 rtk git status
-TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 $TS_WRAP_CMD "git status"
+TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 "${TS_WRAP[@]}" "git status"
 compare "1. git status" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 
 # 2. git diff
 timed_run RAW RAW_T git diff HEAD~1 --stat
 timed_run TRS TRS_T timeout 5 trs git diff HEAD~1 --stat
 RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 5 rtk diff HEAD~1 --stat
-TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 $TS_WRAP_CMD "git diff HEAD~1 --stat"
+TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 "${TS_WRAP[@]}" "git diff HEAD~1 --stat"
 compare "2. git diff HEAD~1 --stat" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 
 # 3. git log
 timed_run RAW RAW_T git log -10
 timed_run TRS TRS_T timeout 5 trs git log -10
 RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 5 rtk git log -10
-TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 $TS_WRAP_CMD "git log -10"
+TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 "${TS_WRAP[@]}" "git log -10"
 compare "3. git log -10" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 
 # 4. git branch
 timed_run RAW RAW_T git branch -a
 timed_run TRS TRS_T timeout 5 trs git branch -a
 RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 5 rtk git branch -a
-TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 $TS_WRAP_CMD "git branch -a"
+TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 "${TS_WRAP[@]}" "git branch -a"
 compare "4. git branch -a" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 
 # =============================================================================
@@ -432,14 +438,14 @@ compare "4. git branch -a" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T"
 timed_run RAW RAW_T ls -la
 timed_run TRS TRS_T timeout 5 trs ls -la
 RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 5 rtk ls -la
-TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 $TS_WRAP_CMD "ls -la"
+TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 "${TS_WRAP[@]}" "ls -la"
 compare "5. ls -la" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 
 # 6. find
 timed_run RAW RAW_T find src -name "*.rs"
 timed_run TRS TRS_T timeout 5 trs find src -name "*.rs"
 RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 5 rtk find src -name "*.rs"
-TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 $TS_WRAP_CMD "find src -name '*.rs'"
+TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 "${TS_WRAP[@]}" "find src -name '*.rs'"
 compare "6. find src -name '*.rs'" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 
 # 7. tree (if available)
@@ -447,7 +453,7 @@ if command -v tree &>/dev/null; then
     timed_run RAW RAW_T tree -L 2
     timed_run TRS TRS_T timeout 5 trs tree -L 2
     RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 5 rtk tree -L 2
-    TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 $TS_WRAP_CMD "tree -L 2"
+    TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 "${TS_WRAP[@]}" "tree -L 2"
     compare "7. tree -L 2" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 fi
 
@@ -459,14 +465,14 @@ fi
 timed_run RAW RAW_T env
 timed_run TRS TRS_T timeout 5 trs env
 RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 5 rtk env
-TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 $TS_WRAP_CMD "env"
+TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 "${TS_WRAP[@]}" "env"
 compare "8. env" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 
 # 9. wc
 timed_run RAW RAW_T wc src/main.rs src/cli.rs src/commands.rs
 timed_run TRS TRS_T timeout 5 trs wc src/main.rs src/cli.rs src/commands.rs
 RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 5 rtk wc src/main.rs src/cli.rs src/commands.rs
-TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 $TS_WRAP_CMD "wc src/main.rs src/cli.rs src/commands.rs"
+TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 "${TS_WRAP[@]}" "wc src/main.rs src/cli.rs src/commands.rs"
 compare "9. wc (3 files)" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 
 # =============================================================================
@@ -477,7 +483,7 @@ compare "9. wc (3 files)" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" 
 timed_run RAW RAW_T grep -rn "pub fn " src/main.rs src/cli.rs src/commands.rs
 timed_run TRS TRS_T timeout 5 trs grep -rn "pub fn " src/main.rs src/cli.rs src/commands.rs
 RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 5 rtk grep -rn "pub fn " src/main.rs src/cli.rs src/commands.rs
-TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 $TS_WRAP_CMD "grep -rn 'pub fn ' src/main.rs src/cli.rs src/commands.rs"
+TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 "${TS_WRAP[@]}" "grep -rn 'pub fn ' src/main.rs src/cli.rs src/commands.rs"
 compare "10. grep -rn 'pub fn' (3 files)" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 
 # =============================================================================
@@ -488,14 +494,14 @@ compare "10. grep -rn 'pub fn' (3 files)" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$
 timed_run RAW RAW_T env RTK_DISABLED=1 cargo test test_defaults --
 timed_run TRS TRS_T timeout 30 trs cargo test test_defaults --
 RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 30 rtk cargo test test_defaults --
-TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 30 $TS_WRAP_CMD "cargo test test_defaults --"
+TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 30 "${TS_WRAP[@]}" "cargo test test_defaults --"
 compare "11. cargo test (1 test)" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 
 # 12. cargo build (should be cached / fast)
 timed_run RAW RAW_T env RTK_DISABLED=1 cargo build
 timed_run TRS TRS_T timeout 30 trs cargo build
 RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 30 rtk cargo build
-TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 30 $TS_WRAP_CMD "cargo build"
+TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 30 "${TS_WRAP[@]}" "cargo build"
 compare "12. cargo build" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 
 # =============================================================================
@@ -508,7 +514,7 @@ if command -v gh &>/dev/null; then
     if [ "$RAW" != "(timeout)" ] && [ -n "$RAW" ]; then
         timed_run TRS TRS_T timeout 10 trs gh pr list -R cli/cli --limit 5
         RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 10 rtk gh pr list -R cli/cli --limit 5
-        TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 15 $TS_WRAP_CMD "gh pr list -R cli/cli --limit 5"
+        TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 15 "${TS_WRAP[@]}" "gh pr list -R cli/cli --limit 5"
         compare "13. gh pr list (cli/cli)" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
     fi
 
@@ -517,7 +523,7 @@ if command -v gh &>/dev/null; then
     if [ "$RAW" != "(timeout)" ] && [ -n "$RAW" ]; then
         timed_run TRS TRS_T timeout 10 trs gh run list -R cli/cli --limit 5
         RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 10 rtk gh run list -R cli/cli --limit 5
-        TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 15 $TS_WRAP_CMD "gh run list -R cli/cli --limit 5"
+        TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 15 "${TS_WRAP[@]}" "gh run list -R cli/cli --limit 5"
         compare "14. gh run list (cli/cli)" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
     fi
 fi
@@ -531,7 +537,7 @@ timed_run RAW RAW_T curl -sI https://httpbin.org/get
 if [ "$RAW" != "(timeout)" ] && [ -n "$RAW" ]; then
     timed_run TRS TRS_T timeout 10 trs curl -I https://httpbin.org/get
     RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 10 rtk curl -I https://httpbin.org/get
-    TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 15 $TS_WRAP_CMD "curl -sI https://httpbin.org/get"
+    TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 15 "${TS_WRAP[@]}" "curl -sI https://httpbin.org/get"
     compare "15. curl -I httpbin.org" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
 fi
 
@@ -579,7 +585,7 @@ if command -v docker &>/dev/null; then
     if [ "$RAW" != "(timeout)" ] && [ "$(echo "$RAW" | wc -l | tr -d ' ')" -gt 1 ]; then
         timed_run TRS TRS_T timeout 5 trs docker ps
         RTK=""; RTK_T=""; [ "$HAS_RTK" = true ] && timed_run RTK RTK_T timeout 5 rtk docker ps
-        TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 $TS_WRAP_CMD "docker ps"
+        TS=""; TS_T=""; [ "$HAS_TS" = true ] && timed_run TS TS_T timeout 10 "${TS_WRAP[@]}" "docker ps"
         compare "20. docker ps" "$RAW" "$TRS" "$RTK" "$TS" "$RAW_T" "$TRS_T" "$RTK_T" "$TS_T"
     fi
 fi

@@ -6,29 +6,19 @@ Usage: scripts/reread-overlap.py [days] | --self-test
 Method and results: docs/development/context-cost-research.md, section 2.
 """
 import collections
-import glob
 import json
-import os
 import re
-import sys
 import tempfile
-import time
-from datetime import datetime, timezone
 from multiprocessing import Pool
 
-ROOT = os.path.expanduser("~/.claude/projects")
+from transcripts import command_line, read_events, recent, text_of
+
 WORKERS = 4
 RUN = 5  # lines in a row that must match, so a lone `}` or import is not a repeat
 MARKS = ('"tool_use"', '"tool_result"', "compact_boundary")
 LINE_NO = re.compile(r"^\s*\d+(?:\t|[:\-|]\s?|→|\s{2,})")
 PROGRAM = re.compile(r"(?:^|[;&|(\n]|\bdo\b|\bthen\b)\s*(?:trs\s+(?:read\s+)?)?"
                      r"(cat|sed|head|tail|awk|nl|bat|git show|git diff|grep|rg|find|ls)\b")
-
-
-def text_of(content):
-    if isinstance(content, str):
-        return content
-    return "".join(p.get("text", "") for p in content or [] if isinstance(p, dict))
 
 
 def kind(name, command):
@@ -56,13 +46,7 @@ def runs(text):
 def results(path):
     """(id, time, kind, size, still in context, lost to a compaction) per call."""
     out, done, tools, shown, era = [], set(), {}, {}, 0
-    for line in open(path, errors="ignore"):
-        if not any(m in line for m in MARKS):
-            continue
-        try:
-            e = json.loads(line)
-        except ValueError:
-            continue
+    for e in read_events(path, MARKS):
         t = e.get("timestamp", "")
         if e.get("subtype") == "compact_boundary":
             if t not in done:
@@ -97,10 +81,7 @@ def results(path):
 
 
 def main(days):
-    cut = time.time() - days * 86400
-    cut_iso = datetime.fromtimestamp(cut, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
-    paths = glob.glob(f"{ROOT}/*/*.jsonl") + glob.glob(f"{ROOT}/*/*/subagents/**/*.jsonl", recursive=True)
-    paths = sorted((p for p in paths if os.path.getmtime(p) >= cut), key=os.path.getsize, reverse=True)
+    paths, cut_iso = recent(days)
     rows, counted = collections.defaultdict(lambda: [0, 0, 0]), set()
     with Pool(WORKERS) as pool:
         for calls in pool.imap_unordered(results, paths):
@@ -138,14 +119,7 @@ def self_test():
     # By size, not by lines: 101-150 have one digit more.
     want = [("a", 0, 0), ("b", 0.48, 0), ("c", 0.74, 0), ("d", 0, 1)]
     assert got == want, got
-    print("ok")
 
 
 if __name__ == "__main__":
-    arg = sys.argv[1] if len(sys.argv) > 1 else "30"
-    if arg == "--self-test":
-        self_test()
-    elif arg.isdigit():
-        main(int(arg))
-    else:
-        sys.exit(__doc__.strip())
+    command_line(__doc__, main, self_test)

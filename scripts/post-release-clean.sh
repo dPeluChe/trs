@@ -58,6 +58,17 @@ gb() { awk -v k="$1" 'BEGIN {printf "%.1f GB", k / 1048576}'; }
 grep -q '^name = "trs-cli"' Cargo.toml 2>/dev/null || fail "run it from the trs repo"
 [ -d target ] || { echo "no target/ here: nothing to do"; exit 0; }
 
+# TRS_BENCH_DIR goes to `rm -rf`: only a folder inside a cache or temp folder.
+if [ "$BENCH" -eq 1 ]; then
+  BENCH_DIR="${TRS_BENCH_DIR:-$HOME/.cache/trs-bench}"
+  TMP="${TMPDIR:-/tmp}"
+  case "$BENCH_DIR" in
+    *..*) fail "TRS_BENCH_DIR must not contain '..': $BENCH_DIR" ;;
+    "$HOME/.cache/"[!/]* | "${TMP%/}/"[!/]* | "$PWD/target/"[!/]*) ;;
+    *) fail "TRS_BENCH_DIR must be inside ~/.cache, \$TMPDIR or target/: $BENCH_DIR" ;;
+  esac
+fi
+
 before=$(kb target)
 if [ -n "$OVER" ]; then
   if awk -v k="$before" -v g="$OVER" 'BEGIN {exit !(k / 1048576 <= g)}'; then
@@ -112,7 +123,6 @@ echo "- target/test-trs-home, target/tmp"
 [ "$YES" -eq 1 ] && rm -rf target/test-trs-home target/tmp
 
 if [ "$BENCH" -eq 1 ]; then
-  BENCH_DIR="${TRS_BENCH_DIR:-$HOME/.cache/trs-bench}"
   echo "- benchmark cache $BENCH_DIR"
   [ "$YES" -eq 1 ] && rm -rf "$BENCH_DIR"
 fi
