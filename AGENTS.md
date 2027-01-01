@@ -26,7 +26,8 @@ before writing a new script.
 In a git worktree, build and test with `scripts/cargo.sh` in place of `cargo`
 (`scripts/cargo.sh test --test cli_trim`), and in the main checkout too while there are
 worktrees. They share one `target/`, and plain `cargo` can run the tests that another
-worktree built. The pre-push hook and `.repokit.yml` already use it.
+worktree built. The pre-push hook already uses it. `repokit run` and `repokit gate` call
+plain `cargo`: run `scripts/cargo.sh build` right before them.
 
 ## Related commands worth knowing
 
