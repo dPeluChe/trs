@@ -21,10 +21,44 @@ fn test_version() {
     cmd.arg("--version")
         .assert()
         .success()
-        .stdout(predicate::str::starts_with(format!(
-            "trs {}\n",
-            env!("CARGO_PKG_VERSION")
-        )));
+        .stdout(format!("trs {}\n", env!("CARGO_PKG_VERSION")));
+}
+
+/// `is-clean` told people to use `--no-check-untracked`, which never existed.
+#[test]
+fn a_help_text_only_names_flags_the_command_has() {
+    for name in [
+        "ingest",
+        "json",
+        "read",
+        "search",
+        "replace",
+        "tail",
+        "clean",
+        "trim",
+        "html2md",
+        "txt2md",
+        "is-clean",
+        "output-saver",
+    ] {
+        let mut cmd = Command::cargo_bin("trs").unwrap();
+        let out = cmd.args(["--raw", name, "--help"]).output().unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let (_, options) = text.split_once("\nOptions:\n").expect(name);
+        let flags = |text: &str| -> std::collections::BTreeSet<String> {
+            text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+                .filter(|word| word.starts_with("--") && word.len() > 2)
+                .map(String::from)
+                .collect()
+        };
+        let listed: std::collections::BTreeSet<String> = options
+            .lines()
+            .filter(|line| line.trim_start().starts_with(['-', '[']))
+            .flat_map(flags)
+            .collect();
+        let invented: Vec<_> = flags(&text).difference(&listed).cloned().collect();
+        assert!(invented.is_empty(), "trs {name} --help: {invented:?}");
+    }
 }
 
 // ============================================================

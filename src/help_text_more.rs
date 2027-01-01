@@ -39,12 +39,6 @@ Data files (JSON, YAML, TOML, XML) are always passed through unmodified.
 USAGE:
     trs read <FILE> [OPTIONS]
 
-OPTIONS:
-    -l, --level <LEVEL>    Filter level: none, minimal, aggressive
-    -n, --lines <NUM>      Max lines from start
-    -t, --tail <NUM>       Last N lines from end
-    -N, --line-numbers     Show line numbers
-
 EXAMPLES:
     trs read src/main.rs                      # Raw content
     trs read src/main.rs -l minimal           # Strip comments
@@ -61,11 +55,7 @@ Reads JSON from a file or stdin and displays the structure: keys, types,
 and array lengths. Reduces large API responses to a compact schema overview.
 
 USAGE:
-    trs json [OPTIONS] [-f <FILE>]
-
-OPTIONS:
-    -f, --file <FILE>    Input JSON file (stdin if not specified)
-    -d, --depth <NUM>    Maximum depth to display
+    trs json [OPTIONS] [FILE]           # stdin without a file
 
 OUTPUT:
     Shows keys with their value types: String, Number, Bool, Null,
@@ -76,7 +66,7 @@ EXAMPLES:
     cat response.json | trs json
 
     # Inspect with depth limit
-    trs json -f config.json --depth 2
+    trs json config.json --depth 2
 
     # From curl output
     curl -s https://api.github.com/users/octocat | trs json
@@ -93,10 +83,6 @@ byte reduction, estimated token savings, and execution time.
 
 USAGE:
     trs benchmark <COMMAND> [ARGS]...
-
-OPTIONS:
-    --repeat <N>    Number of iterations to average over (default: 1)
-    --json          Output metrics in JSON format
 
 OUTPUT:
     Raw output      Original byte count from the command
@@ -122,9 +108,6 @@ collapsed, so you can trust what the agent actually sees.
 USAGE:
     trs diff <COMMAND> [ARGS]...
 
-OPTIONS:
-    --json          Output the diff + metrics as JSON
-
 OUTPUT:
     Header          raw vs compact bytes + estimated tokens saved
     Compact         the output the agent receives
@@ -140,24 +123,16 @@ pub const INGEST_HELP: &str = "\
 Generate an LLM-ready digest of a project.
 
 Walks the project directory, reads files with optional compression,
-and produces a structured markdown digest optimized for AI context windows.
+and writes a structured markdown digest optimized for AI context windows.
+The digest is saved in ~/.trs/ingest/ and only its path is printed: add
+--print to get the digest itself on stdout.
 
 USAGE:
     trs ingest [PATH|URL|owner/repo] [OPTIONS]
 
-OPTIONS:
-    -l, --level <LEVEL>    Compression: full, minimal, aggressive (default: minimal)
-    -b, --budget <TOKENS>  Token budget (e.g. 128k, 64000). Auto-truncates to fit.
-    --changed              Only include files with uncommitted changes
-    --since <REF>          Only include files changed since git ref (e.g. HEAD~5)
-    -e, --exclude <PAT>    Exclude paths matching pattern (repeatable)
-    -o, --output <FILE>    Write to file instead of stdout
-    --ollama <MODEL>       Format digest with local Ollama model (e.g. llama3)
-    --deps                 Output only the dependency graph (no file content)
-    --tmp                  For URL input: shallow-clone into a tempdir (not saved)
-
 EXAMPLES:
-    trs ingest                              # full project digest (cwd)
+    trs ingest                              # save a digest of the cwd, print its path
+    trs ingest --print                      # the digest on stdout
     trs ingest owner/repo                   # clone via spark, then digest
     trs ingest github.com/o/r               # same, host-prefixed shorthand
     trs ingest https://github.com/o/r --tmp # ephemeral clone, auto-cleanup
@@ -166,7 +141,7 @@ EXAMPLES:
     trs ingest --changed -l aggressive      # signatures of changed files
     trs ingest --since HEAD~5               # last 5 commits
     trs ingest src/ -e tests -e fixtures    # src/ only, exclude tests
-    trs ingest -o digest.md                 # write to file
+    trs ingest -o digest.md                 # save it in this file instead
     trs ingest --ollama llama3              # LLM-formatted summary
     trs ingest --deps                       # import graph only, no file content
     trs ingest --budget 64k -l minimal      # compressed, budget-fitted

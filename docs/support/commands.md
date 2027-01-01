@@ -229,7 +229,7 @@ ship inside the single-binary install.
 
 | Command | Purpose |
 |---|---|
-| `trs json` | jq-lite query engine (`-q '.users[].name'`) |
+| `trs json` | structure of a JSON file or stdin, and a jq-lite query engine (`trs json data.json -q '.users[].name'`) |
 | `trs read` | file reader with `-l minimal` (strip comments) / `-l aggressive` (signatures only) |
 | `trs search` | ripgrep-powered content search |
 | `trs replace` | ripgrep-powered replace with `--dry-run` |
@@ -237,8 +237,8 @@ ship inside the single-binary install.
 | `trs tail` | log tail with `--errors` filter |
 | `trs clean` | `--no-ansi`, `--collapse-blanks`, `--collapse-repeats`, `--trim` |
 | `trs html2md` | HTML → Markdown |
-| `trs find` | gitignore-aware walker |
-| `trs is-clean` | repo clean check (exit 0 if clean, 1 otherwise) |
+| `trs find` | the system's `find` with compact output; `--gitignore` uses trs's own walker, which skips ignored files |
+| `trs is-clean` | repo clean check (exit 0 if clean, 1 if it has changes, 2 if it is not a repo) |
 | `trs raw` | passthrough that still tracks stats |
 | `trs stats` | token-savings dashboard |
 | `trs ingest` | whole-repo digest for agent context |

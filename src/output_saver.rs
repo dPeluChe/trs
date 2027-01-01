@@ -149,6 +149,11 @@ pub(crate) fn run(
     }
 
     let targets: Vec<&str> = match agent {
+        Some(a) if !AGENTS.iter().any(|known| known.id == a) => {
+            let ids: Vec<&str> = AGENTS.iter().map(|known| known.id).collect();
+            eprintln!("Unknown agent: '{a}'. Supported: {}", ids.join(", "));
+            std::process::exit(2);
+        }
         Some(a) => vec![a],
         None => AGENTS.iter().map(|a| a.id).collect(),
     };

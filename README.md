@@ -187,7 +187,7 @@ trs err               # error filter (only errors/warnings)
 trs tail              # log tail with --errors
 trs clean             # ANSI / whitespace / dedup cleanup
 trs html2md           # HTML → Markdown
-trs find              # gitignore-aware walker
+trs find              # compact find (--gitignore skips ignored files)
 trs is-clean          # repo clean check (exit code)
 trs raw               # passthrough, still tracked in stats
 trs stats             # savings dashboard

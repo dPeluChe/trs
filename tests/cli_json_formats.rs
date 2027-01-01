@@ -411,3 +411,24 @@ fn a_file_with_a_byte_order_mark_is_json() {
     assert!(out.status.success());
     assert!(String::from_utf8_lossy(&out.stdout).contains("\"a\": Number"));
 }
+
+#[test]
+fn json_takes_the_file_with_or_without_the_flag() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("data.json");
+    std::fs::write(&file, r#"{"a":1}"#).unwrap();
+    let file = file.to_str().unwrap();
+    let json = |args: &[&str]| {
+        let mut cmd = Command::cargo_bin("trs").unwrap();
+        let out = cmd.arg("json").args(args).output().unwrap();
+        (
+            out.status.code(),
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+        )
+    };
+    let with_flag = json(&["-f", file]);
+    assert!(with_flag.0 == Some(0) && with_flag.1.contains("\"a\": Number"));
+    assert_eq!(json(&[file]), with_flag);
+    assert_eq!(json(&[file, "-q", ".a"]), json(&["-f", file, "-q", ".a"]));
+    assert_eq!(json(&[file, "-f", file]).0, Some(2), "two files");
+}

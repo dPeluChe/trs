@@ -15,12 +15,6 @@ ARGUMENTS:
     <PATH>    Directory or file to search in
     <QUERY>   Search pattern (supports regular expressions)
 
-OPTIONS:
-    -e, --extension <EXT>    Filter by file extension (e.g., \"rs\", \"ts\")
-    -i, --ignore-case        Case-insensitive search
-    -C, --context <NUM>      Number of context lines around matches
-    --limit <NUM>            Maximum number of results to return
-
 EXAMPLES:
     # Search for \"TODO\" in all Rust files
     trs search . \"TODO\" -e rs
@@ -48,11 +42,6 @@ ARGUMENTS:
     <PATH>     Directory or file to search in
     <SEARCH>   Pattern to search for (supports regular expressions)
     <REPLACE>  Replacement string
-
-OPTIONS:
-    -e, --extension <EXT>    Filter by file extension
-    --dry-run, --preview     Preview changes without modifying files
-    --count                  Output only the total replacement count
 
 OUTPUT:
     Shows affected file count and replacement count in all formats.
@@ -87,12 +76,6 @@ USAGE:
 ARGUMENTS:
     <FILE>    File to tail
 
-OPTIONS:
-    -n, --lines <NUM>    Number of lines to show (default: 10)
-                         Supports -N shorthand (e.g., -5 for last 5 lines)
-    -e, --errors         Filter for error lines only
-    -f, --follow         Follow the file for new lines (streaming mode)
-
 EXAMPLES:
     # Show last 20 lines of a log file
     trs tail /var/log/app.log -n 20
@@ -118,13 +101,6 @@ It reads from stdin by default.
 
 USAGE:
     trs clean [OPTIONS]
-
-OPTIONS:
-    -f, --file <FILE>           Input file (stdin if not specified)
-    --no-ansi                   Remove ANSI escape codes
-    --collapse-blanks           Collapse repeated blank lines
-    --collapse-repeats          Collapse repeated lines
-    --trim                      Trim whitespace from lines
 
 EXAMPLES:
     # Clean output from a command
@@ -185,10 +161,6 @@ USAGE:
 ARGUMENTS:
     <INPUT>    Input HTML file or URL
 
-OPTIONS:
-    -o, --output <FILE>    Output file (stdout if not specified)
-    --metadata             Include metadata in JSON format
-
 EXAMPLES:
     # Convert a URL to Markdown
     trs html2md https://example.com
@@ -212,10 +184,6 @@ like headings and lists.
 USAGE:
     trs txt2md [OPTIONS]
 
-OPTIONS:
-    -i, --input <FILE>     Input text file (stdin if not specified)
-    -o, --output <FILE>    Output file (stdout if not specified)
-
 EXAMPLES:
     # Convert from stdin
     cat notes.txt | trs txt2md
@@ -235,11 +203,6 @@ It reads from stdin by default.
 
 USAGE:
     trs trim [OPTIONS]
-
-OPTIONS:
-    -f, --file <FILE>      Input file (stdin if not specified)
-    --leading              Trim leading whitespace only
-    --trailing             Trim trailing whitespace only (default when no flags)
 
 EXAMPLES:
     # Trim all whitespace from stdin

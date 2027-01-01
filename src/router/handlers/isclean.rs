@@ -158,7 +158,9 @@ impl IsCleanHandler {
     }
 
     pub(crate) fn format_raw(state: &RepositoryState) -> String {
-        if state.is_clean {
+        if !state.is_git_repo {
+            "not a git repository\n".to_string()
+        } else if state.is_clean {
             "clean\n".to_string()
         } else {
             "dirty\n".to_string()
@@ -202,33 +204,11 @@ impl CommandHandler for IsCleanHandler {
         // 0 - clean
         // 1 - dirty (has changes)
         // 2 - not a git repository
-        if ctx.format == OutputFormat::Json && !(state.is_git_repo && state.is_clean) {
-            return Err(CommandError::Reported {
-                exit_code: if state.is_git_repo { 1 } else { 2 },
-            });
+        match (state.is_git_repo, state.is_clean) {
+            (false, _) => Err(CommandError::Reported { exit_code: 2 }),
+            (true, false) => Err(CommandError::Reported { exit_code: 1 }),
+            (true, true) => Ok(()),
         }
-
-        if !state.is_git_repo {
-            return Err(CommandError::ExecutionError {
-                message: "not a git repository".to_string(),
-                exit_code: Some(2),
-            });
-        }
-
-        if !state.is_clean {
-            return Err(CommandError::ExecutionError {
-                message: format!(
-                    "repository has changes (staged={} unstaged={} untracked={} unmerged={})",
-                    state.staged_count,
-                    state.unstaged_count,
-                    state.untracked_count,
-                    state.unmerged_count
-                ),
-                exit_code: Some(1),
-            });
-        }
-
-        Ok(())
     }
 }
 

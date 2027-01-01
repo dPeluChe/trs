@@ -22,3 +22,19 @@ fn audit_docs_reads_cursor_mdc_rules() {
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(text.contains("style.mdc"), "{text}");
 }
+
+#[test]
+fn a_folder_that_does_not_exist_is_an_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let audit = |path: &std::path::Path| {
+        let mut cmd = Command::cargo_bin("trs").unwrap();
+        let out = cmd.arg("audit-docs").arg(path).output().unwrap();
+        (out.status.code(), out.stdout.is_empty())
+    };
+    assert_eq!(audit(&dir.path().join("missing")), (Some(1), true));
+    assert_eq!(
+        audit(dir.path()),
+        (Some(0), false),
+        "no docs is not an error"
+    );
+}

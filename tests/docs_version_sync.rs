@@ -27,3 +27,32 @@ fn pinned_versions_in_the_docs_are_the_current_release() {
         );
     }
 }
+
+/// The figure is public and also goes into the rules trs writes on the user's
+/// machine, where it said 70% while the site said 60%.
+#[test]
+fn every_page_claims_the_same_savings() {
+    for file in [
+        "AGENTS.md",
+        "Cargo.toml",
+        "README.es.md",
+        "README.md",
+        "docs/index.html",
+        "docs/llms.txt",
+        "npm/README.md",
+        "npm/package.json",
+        "src/help.rs",
+        "src/init_templates.rs",
+    ] {
+        let text = read(file).split_whitespace().collect::<Vec<_>>().join(" ");
+        let claims: Vec<&str> = ["% of the tokens", "% fewer tokens"]
+            .iter()
+            .flat_map(|claim| text.match_indices(claim))
+            .map(|(at, _)| text[..at].rsplit(' ').next().unwrap())
+            .collect();
+        // The READMEs show examples instead, and may add the figure later.
+        let required = !file.starts_with("README");
+        assert!(!(required && claims.is_empty()), "{file} makes no claim");
+        assert!(claims.iter().all(|c| *c == "60"), "{file}: {claims:?}");
+    }
+}

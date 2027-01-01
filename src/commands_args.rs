@@ -6,8 +6,8 @@ use std::path::PathBuf;
 
 #[derive(Args)]
 pub struct OutputSaverArgs {
-    /// Target a specific agent (claude, gemini, cursor, codex, devin).
-    /// Omit to act on every supported agent that's detected.
+    /// Act on one agent, such as claude or codex. Omit to act on every one
+    /// that is detected: `trs output-saver` alone lists them all.
     #[arg(value_name = "AGENT")]
     pub tool: Option<String>,
 
@@ -74,7 +74,7 @@ pub struct IngestArgs {
     #[arg(short, long)]
     pub exclude: Vec<String>,
 
-    /// Write output to file instead of stdout
+    /// Save the digest in this file instead of ~/.trs/ingest/
     #[arg(short, long)]
     pub output: Option<String>,
 

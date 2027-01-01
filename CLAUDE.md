@@ -21,9 +21,9 @@ simplify: 500       # run /simplify only if changed LOC > N (off = only on reque
 checks every commit for secrets and runs the `push` checks of `.repokit.yml`.
 `repokit gate` runs all of them before a PR.
 
-`core.hooksPath` points at the tracked `.githooks/`, whose `pre-push` mirrors
-CI (`fmt`, `clippy` and the full test suite) for everyone, with or without
-repokit.
+Run `git config core.hooksPath .githooks` once per clone: nothing turns it on by
+itself. Its `pre-push` mirrors CI (`fmt`, `clippy` and the full test suite) for
+everyone, with or without repokit.
 
 ## Release
 
