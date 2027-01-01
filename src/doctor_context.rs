@@ -10,6 +10,7 @@ use serde_json::Value;
 use crate::context_load::{newest_session, read, server_key, SessionLoad};
 use crate::context_usage::{scan, Usage};
 use crate::doctor::Check;
+use crate::exec_verdict::{exit_with_error, format_of};
 
 const NAMES_SHOWN: usize = 12;
 
@@ -41,16 +42,16 @@ pub(crate) fn check() -> Option<Check> {
     )
 }
 
-pub(crate) fn run(days: u64, json: bool) -> i32 {
-    let (Some(claude), Ok(cwd)) = (claude_dir(), std::env::current_dir()) else {
-        eprintln!("trs: no home folder");
-        return 1;
+pub(crate) fn run(days: u64, json: bool) {
+    let fail = |message: &str| exit_with_error(format_of(json), message, 1);
+    let Some(claude) = claude_dir() else {
+        fail("trs: no home folder")
+    };
+    let Ok(cwd) = std::env::current_dir() else {
+        fail("trs: the current folder does not exist")
     };
     let Some(load) = newest_session(&claude, &cwd).and_then(|s| read(&s)) else {
-        eprintln!(
-            "trs: no Claude Code session found for this folder; run it where you use Claude Code"
-        );
-        return 1;
+        fail("trs: no Claude Code session found for this folder; run it where you use Claude Code")
     };
     let since = SystemTime::now()
         .checked_sub(Duration::from_secs(days.saturating_mul(86_400)))
@@ -65,7 +66,6 @@ pub(crate) fn run(days: u64, json: bool) -> i32 {
     } else {
         print!("{}", report.text());
     }
-    0
 }
 
 /// `/name` typed by the user never shows as a call in the transcript; Claude Code dates it here.

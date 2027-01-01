@@ -59,6 +59,12 @@ On failure `success` is `false`, `exit_code` holds the real status and
 `full_output`. Objects trs changes are re-serialized with their keys in the same
 order. The exit status of `trs` matches in every case.
 
+A program that failed and printed only an error gave no answer, so the answers
+of the summary are `null`: `trs --json git status` outside a repository has
+`"is_clean": null`, not `true`. A search with no match did answer, and keeps
+its empty lists. In a listing, `is_broken_symlink` is `null` when trs could not
+look the link up, such as text piped to `trs parse ls`.
+
 Stderr the summary did not read goes in a `stderr` key, cleaned and cut like
 any passthrough, so `2>&1` still parses. A cut adds `full_output`. A JSON array
 the program printed, or an object with its own `stderr` key, leaves that stderr

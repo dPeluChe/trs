@@ -29,6 +29,34 @@ fn an_edit_in_place_is_a_write() {
     assert_eq!(of("sed -i.bak s/a/b/ f"), "write");
     assert_eq!(of("perl -i -pe s/a/b/ f"), "write");
     assert_eq!(of("perl -ne print f"), "script");
+    for cmd in [
+        "sed -Ei s/a/b/ f",
+        "sed -ni.bak 1p f",
+        "sed -si s/a/b/ f",
+        "sed -E -i '' s/a/b/ f",
+        "sed --in-place=.bak s/a/b/ f",
+        "perl -pi -e s/a/b/ f",
+        "perl -0pi -e s/a/b/ f",
+        "perl -i.bak -ne print f",
+    ] {
+        assert_eq!(of(cmd), "write", "{cmd}");
+    }
+}
+
+#[test]
+fn an_i_that_is_not_the_flag_is_not_a_write() {
+    for (cmd, category) in [
+        ("sed -n 1p f", "read"),
+        ("sed -e 's/i//' f", "read"),
+        ("sed -es/i/o/ f", "read"),
+        ("sed -f edit.sed f", "read"),
+        ("sed -fi.sed f", "read"),
+        ("perl -ne 'print if /i/' f", "script"),
+        ("perl -Ilib run.pl", "script"),
+        ("perl -MList::Util -e 1", "script"),
+    ] {
+        assert_eq!(of(cmd), category, "{cmd}");
+    }
 }
 
 #[test]

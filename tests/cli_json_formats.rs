@@ -112,7 +112,7 @@ fn test_clean_compact_output() {
         .success()
         .stdout(predicate::str::contains("hello"))
         .stdout(predicate::str::contains("world"))
-        .stdout(predicate::str::contains("reduction"));
+        .stdout("hello\n\n\n  world\n");
 }
 
 #[test]

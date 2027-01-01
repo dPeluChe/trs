@@ -15,7 +15,10 @@ impl ParseCommands {
                 truncate,
             },
             Self::GitBranch { .. } => Self::GitBranch { file: Some(path) },
-            Self::Ls { .. } => Self::Ls { file: Some(path) },
+            Self::Ls { operands, .. } => Self::Ls {
+                file: Some(path),
+                operands,
+            },
             Self::Grep { .. } => Self::Grep { file: Some(path) },
             Self::Find { .. } => Self::Find { file: Some(path) },
             Self::Test { runner, .. } => Self::Test {

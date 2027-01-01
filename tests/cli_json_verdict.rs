@@ -213,3 +213,69 @@ fn tsv_keeps_every_field_on_its_row_and_column() {
     assert_eq!(rows[1][1], "-c printf 'a\\nb\\tc\\r\\n'");
     assert_eq!(rows[1][2], "a\\nb\\tc\\r\\n");
 }
+
+/// "clean", "0 files": a run that printed only an error gave no such answer.
+#[test]
+fn a_run_that_only_printed_an_error_answers_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    for (args, answers) in [
+        (
+            &["git", "status"][..],
+            &["is_clean", "branch", "staged"][..],
+        ),
+        (&["git", "log"], &["commits", "count"]),
+        (&["git", "branch"], &["current", "local"]),
+        (&["ls", "nofile"], &["is_empty", "entries"]),
+        (&["grep", "x", "nofile"], &["is_empty", "files"]),
+    ] {
+        let out = Command::cargo_bin("trs")
+            .unwrap()
+            .current_dir(dir.path())
+            .arg("--json")
+            .args(args)
+            .output()
+            .unwrap();
+        let json = support::document(&out);
+        assert_eq!(json["success"], false, "{json}");
+        assert!(!json["stderr"].as_str().unwrap().is_empty(), "{json}");
+        for key in answers {
+            assert_eq!(
+                json.get(key),
+                Some(&serde_json::Value::Null),
+                "{key}: {json}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_search_with_no_match_is_an_answer() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("a.txt"), "hello\n").unwrap();
+    let out = Command::cargo_bin("trs")
+        .unwrap()
+        .current_dir(dir.path())
+        .args(["--json", "grep", "zzz", "a.txt"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(support::document(&out)["is_empty"], true);
+}
+
+#[test]
+fn doctor_context_without_a_session_is_a_document() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut cmd = Command::cargo_bin("trs").unwrap();
+    let out = support::clear_agent_homes(&mut cmd)
+        .env("HOME", dir.path())
+        .current_dir(dir.path())
+        .args(["--json", "doctor", "--context"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let json = support::document(&out);
+    assert_eq!(json["success"], false);
+    let message = json["message"].as_str().unwrap();
+    assert!(message.contains("no Claude Code session"), "{message}");
+    assert!(out.stderr.is_empty());
+}

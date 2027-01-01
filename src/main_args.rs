@@ -70,21 +70,40 @@ pub(crate) fn is_closed_pipe_panic(msg: &str) -> bool {
         && (msg.contains("Broken pipe") || msg.contains("pipe is being closed"))
 }
 
-/// Parse token budget string: "128k" -> 128000, "64000" -> 64000
-pub(crate) fn parse_token_budget(s: &str) -> usize {
-    let s = s.trim().to_lowercase();
-    if let Some(num) = s.strip_suffix('k') {
-        num.parse::<f64>().unwrap_or(0.0) as usize * 1000
-    } else if let Some(num) = s.strip_suffix('m') {
-        num.parse::<f64>().unwrap_or(0.0) as usize * 1_000_000
-    } else {
-        s.parse::<usize>().unwrap_or(128_000)
+/// Parse token budget string: "128k" -> 128000, "1.5m" -> 1500000, "64000" -> 64000
+pub(crate) fn parse_token_budget(s: &str) -> Result<usize, String> {
+    let text = s.trim().to_lowercase();
+    let (number, unit) = match (text.strip_suffix('k'), text.strip_suffix('m')) {
+        (Some(n), _) => (n, 1e3),
+        (_, Some(n)) => (n, 1e6),
+        _ => (text.as_str(), 1.0),
+    };
+    let digits = number.bytes().all(|b| b.is_ascii_digit() || b == b'.');
+    match number.parse::<f64>() {
+        Ok(n) if digits => Ok((n * unit) as usize),
+        _ => Err("expected a number of tokens, such as 64000 or 128k".to_string()),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_token_budget_is_a_number_or_an_error() {
+        for (text, tokens) in [
+            ("64000", 64_000),
+            ("128k", 128_000),
+            ("1.5K", 1_500),
+            ("2m", 2_000_000),
+            ("0", 0),
+        ] {
+            assert_eq!(parse_token_budget(text), Ok(tokens), "{text}");
+        }
+        for text in ["", "k", "xyz", "12q", "-5k", "inf", "nank", "1e3"] {
+            assert!(parse_token_budget(text).is_err(), "{text}");
+        }
+    }
 
     #[test]
     fn only_a_closed_output_pipe_is_quiet() {

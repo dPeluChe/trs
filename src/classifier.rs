@@ -121,7 +121,14 @@ pub(crate) fn classify_command(cmd: &str, args: &[String]) -> Option<ParseComman
         },
 
         // File listing
-        "ls" | "lsd" | "exa" | "eza" => Some(ParseCommands::Ls { file: None }),
+        "ls" | "lsd" | "exa" | "eza" => Some(ParseCommands::Ls {
+            file: None,
+            operands: args_ref
+                .iter()
+                .filter(|a| !a.starts_with('-'))
+                .map(|a| a.to_string())
+                .collect(),
+        }),
         "tree" => Some(ParseCommands::Tree { file: None }),
 
         // Search

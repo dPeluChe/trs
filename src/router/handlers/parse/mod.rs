@@ -43,6 +43,7 @@ pub(crate) mod logs_helpers;
 pub(crate) mod logs_json;
 pub(crate) mod ls;
 pub(crate) mod ls_format;
+mod ls_links;
 pub(crate) mod maven;
 pub(crate) mod node_test;
 pub(crate) mod npm_format;
@@ -229,7 +230,7 @@ impl CommandHandler for ParseHandler {
             ParseCommands::GitLog { file, truncate } => Self::handle_git_log(file, *truncate, ctx),
             ParseCommands::Aws { file } => Self::handle_aws(file, ctx),
             ParseCommands::GitBranch { file } => Self::handle_git_branch(file, ctx),
-            ParseCommands::Ls { file } => Self::handle_ls(file, ctx),
+            ParseCommands::Ls { file, operands } => Self::handle_ls(file, operands, ctx),
             ParseCommands::Grep { file } => Self::handle_grep(file, ctx),
             ParseCommands::Find { file } => Self::handle_find(file, ctx),
             ParseCommands::Test { runner, file } => Self::handle_test(runner, file, ctx),

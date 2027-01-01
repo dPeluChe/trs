@@ -120,129 +120,68 @@ fn test_parse_ls_symlink_no_target() {
 // LS Parser: Broken Symlink Tests
 // ============================================================
 
+/// A listing that did not come from this machine's disk.
 #[test]
-fn test_parse_ls_broken_symlink_compact() {
-    // Test that broken symlinks are marked in compact output
-    let ls_input = "lrwxrwxrwx  1 user  group    10 Jan  1 12:34 broken_link -> /nonexistent\n";
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    cmd.arg("parse")
-        .arg("ls")
-        .write_stdin(ls_input)
-        .assert()
-        .success()
-        .stdout(predicate::str::contains(
-            "broken_link -> /nonexistent [broken]",
-        ));
+fn a_link_that_cannot_be_looked_up_is_neither_broken_nor_fine() {
+    let row = "lrwxrwxrwx  1 user  group    10 Jan  1 12:34 far -> /nonexistent/path\n";
+    let parse = |args: &[&str]| {
+        let mut cmd = Command::cargo_bin("trs").unwrap();
+        let out = cmd.args(args).write_stdin(row).assert().success();
+        String::from_utf8(out.get_output().stdout.clone()).unwrap()
+    };
+    let text = parse(&["parse", "ls"]);
+    assert!(text.contains("far -> /nonexistent/path"), "{text}");
+    assert!(!text.contains("[broken]"), "{text}");
+    let json: serde_json::Value = serde_json::from_str(&parse(&["--json", "parse", "ls"])).unwrap();
+    assert!(json["entries"][0]["is_broken_symlink"].is_null(), "{json}");
+    assert_eq!(json["broken_symlinks"], serde_json::json!([]));
 }
 
+#[cfg(unix)]
 #[test]
-fn test_parse_ls_broken_symlink_json() {
-    // Test that JSON output includes is_broken_symlink field
-    let ls_input = "lrwxrwxrwx  1 user  group    10 Jan  1 12:34 broken -> /nonexistent/path\n";
+fn a_symlink_is_broken_when_its_target_is_not_there() {
+    use std::os::unix::fs::symlink;
+    let dir = tempfile::tempdir().unwrap();
+    let sub = dir.path().join("sub");
+    std::fs::create_dir(&sub).unwrap();
+    std::fs::write(sub.join("real"), "x").unwrap();
+    for (target, link) in [
+        ("/no/such/thing", "gone"),
+        ("nonexistent", "gone_too"),
+        ("loop", "loop"),
+        ("real", "fine"),
+    ] {
+        symlink(target, sub.join(link)).unwrap();
+    }
+    // The name alone says nothing: a real file called `nonexistent` is fine.
+    std::fs::write(dir.path().join("nonexistent"), "x").unwrap();
+    symlink("nonexistent", dir.path().join("named")).unwrap();
+
+    let broken = |cwd: &std::path::Path, args: &[&str]| {
+        let mut cmd = Command::cargo_bin("trs").unwrap();
+        let out = cmd.current_dir(cwd).args(["--json", "ls"]).args(args);
+        let out = out.assert().success().get_output().stdout.clone();
+        let json: serde_json::Value = serde_json::from_slice(&out).unwrap();
+        for entry in json["entries"].as_array().unwrap() {
+            let checked = entry["is_broken_symlink"].is_boolean();
+            assert_eq!(checked, entry["type"] == "symlink", "{entry}");
+        }
+        let mut names: Vec<String> =
+            serde_json::from_value(json["broken_symlinks"].clone()).unwrap();
+        names.sort();
+        names
+    };
+    let gone = ["gone", "gone_too", "loop"];
+    assert_eq!(broken(&sub, &["-l"]), gone);
+    assert_eq!(broken(dir.path(), &["-l", "sub"]), gone);
+    assert_eq!(broken(dir.path(), &["-lR"]), gone);
+    assert_eq!(broken(&sub, &["-l", "gone", "fine"]), ["gone"]);
 
     let mut cmd = Command::cargo_bin("trs").unwrap();
-    cmd.arg("--json")
-        .arg("parse")
-        .arg("ls")
-        .write_stdin(ls_input)
-        .assert()
-        .success()
-        .stdout(predicate::str::contains("\"is_broken_symlink\": true"))
-        .stdout(predicate::str::contains(
-            "\"symlink_target\": \"/nonexistent/path\"",
-        ));
-}
-
-#[test]
-fn test_parse_ls_circular_symlink() {
-    // Test circular symlinks (self-referencing)
-    let ls_input = "lrwxrwxrwx  1 user  group    10 Jan  1 12:34 circular -> circular\n";
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    cmd.arg("parse")
-        .arg("ls")
-        .write_stdin(ls_input)
-        .assert()
-        .success()
-        .stdout(predicate::str::contains("circular -> circular [broken]"));
-}
-
-#[test]
-fn test_parse_ls_circular_symlink_json() {
-    // Test circular symlinks in JSON
-    let ls_input = "lrwxrwxrwx  1 user  group    10 Jan  1 12:34 loop -> loop\n";
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    cmd.arg("--json")
-        .arg("parse")
-        .arg("ls")
-        .write_stdin(ls_input)
-        .assert()
-        .success()
-        .stdout(predicate::str::contains("\"is_broken_symlink\": true"))
-        .stdout(predicate::str::contains("\"symlink_target\": \"loop\""));
-}
-
-#[test]
-fn test_parse_ls_mixed_broken_and_valid_symlinks() {
-    // Test mix of broken and valid symlinks
-    let ls_input = "lrwxrwxrwx  1 user  group    10 Jan  1 12:34 good_link -> existing_file\nlrwxrwxrwx  1 user  group    10 Jan  1 12:34 bad_link -> /nonexistent\n-rw-r--r--  1 user  group   42 Jan  1 12:34 existing_file\n";
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    cmd.arg("parse")
-        .arg("ls")
-        .write_stdin(ls_input)
-        .assert()
-        .success()
-        .stdout(predicate::str::contains("good_link -> existing_file"))
-        .stdout(predicate::str::contains(
-            "bad_link -> /nonexistent [broken]",
-        ))
-        .stdout(predicate::function(|x: &str| {
-            // Check that good_link line does NOT contain [broken]
-            let lines: Vec<&str> = x.lines().collect();
-            let good_link_line = lines
-                .iter()
-                .find(|l| l.contains("good_link") && l.contains("->"));
-            match good_link_line {
-                Some(line) => !line.contains("[broken]"),
-                None => false,
-            }
-        }));
-}
-
-#[test]
-fn test_parse_ls_broken_symlink_json_has_broken_array() {
-    // Test that broken symlinks are detected and marked with is_broken_symlink
-    let ls_input = "lrwxrwxrwx  1 user  group    10 Jan  1 12:34 broken1 -> /nonexistent\nlrwxrwxrwx  1 user  group    10 Jan  1 12:34 broken2 -> nonexistent\n";
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    cmd.arg("--json")
-        .arg("parse")
-        .arg("ls")
-        .write_stdin(ls_input)
-        .assert()
-        .success()
-        .stdout(predicate::str::contains("\"is_broken_symlink\": true"))
-        .stdout(predicate::str::contains("broken1"))
-        .stdout(predicate::str::contains("broken2"));
-}
-
-#[test]
-fn test_parse_ls_valid_symlink_not_marked_broken() {
-    // Test that valid symlinks are NOT marked as broken
-    let ls_input = "lrwxrwxrwx  1 user  group    10 Jan  1 12:34 valid_link -> some_file\n";
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    cmd.arg("--json")
-        .arg("parse")
-        .arg("ls")
-        .write_stdin(ls_input)
-        .assert()
-        .success()
-        .stdout(predicate::str::contains("\"is_broken_symlink\": false"))
-        .stdout(predicate::function(|x: &str| !x.contains("[broken]")));
+    let out = cmd.current_dir(&sub).args(["ls", "-l"]).assert().success();
+    let text = String::from_utf8(out.get_output().stdout.clone()).unwrap();
+    assert!(text.contains("gone -> /no/such/thing [broken]"), "{text}");
+    assert!(!text.contains("fine -> real [broken]"), "{text}");
 }
 
 #[test]

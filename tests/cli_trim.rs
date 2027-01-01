@@ -42,7 +42,7 @@ fn test_trim_default_mode() {
     assert!(stdout.contains("hello"));
     assert!(!stdout.contains("  hello"));
     assert!(!stdout.contains("hello  "));
-    assert!(stdout.contains("mode: both"));
+    assert_eq!(stdout, "hello\n");
 }
 
 #[test]
@@ -61,7 +61,7 @@ fn test_trim_leading_only() {
     // Should contain "hello  " (trailing preserved) and "world\t" (trailing preserved)
     assert!(stdout.contains("hello"));
     assert!(stdout.contains("world"));
-    assert!(stdout.contains("mode: leading"));
+    assert_eq!(stdout, "hello  \nworld\t\n");
 }
 
 #[test]
@@ -80,7 +80,7 @@ fn test_trim_trailing_only() {
     // Should contain "  hello" (leading preserved) and "\tworld" (leading preserved)
     assert!(stdout.contains("hello"));
     assert!(stdout.contains("world"));
-    assert!(stdout.contains("mode: trailing"));
+    assert_eq!(stdout, "  hello\n\tworld\n");
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn test_trim_both_flags() {
 
     let stdout = String::from_utf8_lossy(&output.get_output().stdout);
     assert!(stdout.contains("hello"));
-    assert!(stdout.contains("mode: both"));
+    assert_eq!(stdout, "hello\n");
 }
 
 #[test]
@@ -152,8 +152,8 @@ fn test_trim_json_output() {
     assert!(json["stats"]["input_length"].is_number());
     assert!(json["stats"]["output_length"].is_number());
     assert!(json["stats"]["reduction"].is_number());
-    assert_eq!(json["options"]["leading"], false);
-    assert_eq!(json["options"]["trailing"], false);
+    assert_eq!(json["options"]["leading"], true);
+    assert_eq!(json["options"]["trailing"], true);
 }
 
 #[test]
@@ -223,7 +223,11 @@ fn test_trim_empty_input() {
     // Test with empty input
     let input = "";
     let mut cmd = Command::cargo_bin("trs").unwrap();
-    cmd.arg("trim").write_stdin(input).assert().success();
+    cmd.arg("trim")
+        .write_stdin(input)
+        .assert()
+        .success()
+        .stdout("");
 }
 
 #[test]
@@ -235,11 +239,7 @@ fn test_trim_whitespace_only() {
 
     let stdout = String::from_utf8_lossy(&output.get_output().stdout);
     // All lines should be empty after trimming
-    for line in stdout.lines() {
-        if !line.contains("% reduction") && !line.contains("mode:") {
-            assert!(line.trim().is_empty());
-        }
-    }
+    assert_eq!(stdout, "\n\n\n");
 }
 
 #[test]
@@ -329,3 +329,26 @@ fn test_trim_json_with_trailing_flag() {
 }
 
 // ============================================================
+
+fn trim(args: &[&str], input: &str) -> String {
+    let out = Command::cargo_bin("trs")
+        .unwrap()
+        .args(args)
+        .write_stdin(input)
+        .assert()
+        .success();
+    String::from_utf8(out.get_output().stdout.clone()).unwrap()
+}
+
+#[test]
+fn json_names_the_sides_that_were_trimmed() {
+    for (args, leading, trailing) in [
+        (&["--json", "trim"][..], true, true),
+        (&["--json", "trim", "--leading"], true, false),
+        (&["--json", "trim", "--trailing"], false, true),
+    ] {
+        let json: serde_json::Value = serde_json::from_str(&trim(args, "  a  \n")).unwrap();
+        assert_eq!(json["options"]["leading"], leading, "{args:?}");
+        assert_eq!(json["options"]["trailing"], trailing, "{args:?}");
+    }
+}

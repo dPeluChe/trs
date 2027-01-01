@@ -55,12 +55,12 @@ pub struct IngestArgs {
     pub read: Option<Option<String>>,
 
     /// Compression level: full, minimal, aggressive
-    #[arg(short, long, default_value = "minimal")]
-    pub level: String,
+    #[arg(short, long, default_value = "minimal", hide_possible_values = true)]
+    pub level: crate::ingest::IngestLevel,
 
     /// Token budget (e.g. 128k, 64000)
-    #[arg(short, long)]
-    pub budget: Option<String>,
+    #[arg(short, long, value_parser = crate::main_args::parse_token_budget)]
+    pub budget: Option<usize>,
 
     /// Only include files with uncommitted changes
     #[arg(long)]
@@ -103,8 +103,8 @@ pub struct IngestArgs {
     pub print: bool,
 
     /// Warn on stderr when digest exceeds N tokens (accepts "40k", "200k"). 0 disables.
-    #[arg(long, default_value = "40k")]
-    pub warn_at: String,
+    #[arg(long, default_value = "40k", value_parser = crate::main_args::parse_token_budget)]
+    pub warn_at: usize,
 
     /// Emit a flat symbol → file index after the Structure tree
     #[arg(long)]

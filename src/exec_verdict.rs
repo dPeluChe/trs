@@ -2,6 +2,7 @@
 //! the verdict, and a parser only describes the output.
 
 use serde_json::Value;
+use std::borrow::Cow;
 
 /// `parsed` with the child's verdict, plus `full_output` when `raw` yields a
 /// path. These live in the object because a text footer after it would break
@@ -59,6 +60,18 @@ pub(crate) fn json_document(text: &str, code: i32, raw: impl Fn() -> Option<Stri
     reconcile_json(&wrapped, code, || path.clone()).unwrap_or(wrapped)
 }
 
+/// The summary with every answer as `null`; its keys stay, so a reader sees
+/// "unknown" and not "none". None when `text` is not a JSON object.
+fn without_answers(text: &str) -> Option<String> {
+    let mut value: Value = serde_json::from_str(text.trim()).ok()?;
+    for (key, answer) in value.as_object_mut()? {
+        if key != "schema" {
+            *answer = Value::Null;
+        }
+    }
+    Some(value.to_string())
+}
+
 /// `document` with the child's stderr, where `2>&1` cannot split it from the
 /// JSON. An array or a `stderr` key the child printed is its data, so that
 /// stderr stays on stderr.
@@ -93,6 +106,15 @@ pub(crate) struct JsonRun<'a> {
 }
 
 impl JsonRun<'_> {
+    /// The program failed with nothing but an error the summary did not read,
+    /// so what the summary says ("clean", "0 files") describes no answer.
+    fn read_only_an_error(&self) -> bool {
+        self.code != 0
+            && self.stdout.trim().is_empty()
+            && !self.stderr.trim().is_empty()
+            && self.unread_stderr == self.stderr
+    }
+
     /// The unread stderr at the size of a passthrough, and whether it lost text.
     fn trimmed_stderr(&self) -> (String, bool) {
         let max = crate::config::config().limits.passthrough_max_chars;
@@ -112,7 +134,9 @@ impl JsonRun<'_> {
                 .then(|| crate::tee_output::save_tee_output(&self.fcmd, self.stdout, self.stderr))
                 .flatten()
         };
-        let json = with_stderr(json_document(text, self.code, raw), &unread);
+        let blank = self.read_only_an_error().then(|| without_answers(text));
+        let text = blank.flatten().map_or(Cow::Borrowed(text), Cow::Owned);
+        let json = with_stderr(json_document(&text, self.code, raw), &unread);
         println!("{json}");
         crate::exec_pipeline::track(
             &self.fcmd,
