@@ -17,11 +17,20 @@ fn log(lines: &[&str]) -> tempfile::NamedTempFile {
 /// Follows `file` until the output has `expected`, then stops it. It waits for
 /// the text and not for a fixed time, so a busy machine only makes it slower.
 fn follow(flags: &[&str], file: &tempfile::NamedTempFile, expected: &str) -> String {
+    follow_with("--follow", flags, file, expected)
+}
+
+fn follow_with(
+    follow: &str,
+    flags: &[&str],
+    file: &tempfile::NamedTempFile,
+    expected: &str,
+) -> String {
     let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("trs"))
         .arg("tail")
         .arg(file.path())
         .args(flags)
-        .arg("-f")
+        .arg(follow)
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
@@ -84,29 +93,76 @@ fn test_tail_follow_prints_a_line_added_later() {
 }
 
 #[test]
-fn test_tail_follow_in_every_format() {
-    let file = log(&["INFO: fine", "ERROR: bad"]);
-    for (flag, expected) in [
-        ("--compact", "lines (of 2)"),
-        ("--agent", "Lines: 2 of 2 total"),
-        ("--csv", "2,ERROR: bad,true"),
-        ("--json", "}\n"),
-    ] {
-        let out = follow(&[flag], &file, expected);
-        assert!(out.contains("ERROR: bad"), "{flag}: {out}");
-    }
+fn test_tail_follow_flag_accepted() {
+    let file = log(&["line 1", "line 2"]);
+    let out = follow(&[], &file, "line 2\n");
+    assert_eq!(out, "2 lines (of 2):\n\nline 1\nline 2\n");
 }
 
 #[test]
-fn test_tail_follow_with_its_own_flags() {
+fn test_tail_follow_with_errors_filter() {
     let file = log(&["INFO: starting", "ERROR: failed", "FATAL: crash"]);
-    let errors = follow(&["--errors"], &file, "FATAL: crash");
-    assert!(!errors.contains("INFO"), "{errors}");
-    let last = follow(&["--lines", "1"], &file, "FATAL: crash");
-    assert!(!last.contains("ERROR: failed"), "{last}");
+    let out = follow(&["--errors"], &file, "FATAL: crash");
+    assert!(out.contains("Errors (2/3)"), "{out}");
+    assert!(out.contains("ERR ERROR: failed"), "{out}");
+    assert!(!out.contains("INFO: starting"), "{out}");
+}
+
+/// The first document was held back until the next line, and came glued to it.
+#[test]
+fn test_tail_follow_json_output() {
+    let file = log(&["line 1", "ERROR: test"]);
+    let out = follow(&["--json"], &file, "}\n");
+    let doc: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(doc["lines"][0]["line"], "line 1");
+    assert_eq!(doc["lines"][0]["is_error"], false);
+    assert_eq!(doc["lines"][1]["line"], "ERROR: test");
+    assert_eq!(doc["lines"][1]["is_error"], true);
+}
+
+#[test]
+fn test_tail_follow_csv_output() {
+    let file = log(&["line 1", "line 2"]);
+    let out = follow(&["--csv"], &file, "2,line 2,false\n");
+    assert!(out.starts_with("line_number,line,is_error\n"), "{out}");
+    assert!(out.contains("1,line 1,false\n"), "{out}");
+}
+
+#[test]
+fn test_tail_follow_compact_output() {
+    let file = log(&["line 1", "ERROR: test"]);
+    let out = follow(&["--compact"], &file, "ERR ERROR: test\n");
+    assert!(out.starts_with("2 lines (of 2):"), "{out}");
+    assert!(out.contains("\nline 1\n"), "{out}");
+}
+
+#[test]
+fn test_tail_follow_agent_output() {
+    let file = log(&["INFO: normal log", "ERROR: error log"]);
+    let out = follow(&["--agent"], &file, "ERR ERROR: error log\n");
+    assert!(out.starts_with("File: "), "{out}");
+    assert!(out.contains("Lines: 2 of 2 total"), "{out}");
+    assert!(out.contains("INFO: normal log"), "{out}");
+}
+
+#[test]
+fn test_tail_follow_with_custom_line_count() {
+    let lines: Vec<String> = (1..=20).map(|i| format!("line {i}")).collect();
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let out = follow(&["--lines", "5"], &log(&lines), "line 20\n");
+    assert!(out.contains("line 16\n"), "{out}");
+    assert!(!out.contains("line 15\n"), "{out}");
+}
+
+#[test]
+fn test_tail_follow_shorthand_f() {
+    let file = log(&["line 1"]);
+    let long = follow_with("--follow", &[], &file, "line 1\n");
+    assert_eq!(follow_with("-f", &[], &file, "line 1\n"), long);
 }
 
 #[test]
 fn test_tail_follow_empty_file() {
-    follow(&[], &log(&[]), "File is empty");
+    let out = follow(&[], &log(&[]), "File is empty");
+    assert!(!out.contains("lines (of"), "{out}");
 }
