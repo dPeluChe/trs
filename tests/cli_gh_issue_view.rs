@@ -62,3 +62,11 @@ fn a_dash_line_inside_a_comment_does_not_split_it() {
     assert!(json.contains(r#""body":"before\n--\nafter""#), "{json}");
     assert!(json.contains(r#""status":"approved""#), "{json}");
 }
+
+#[test]
+fn the_json_of_a_view_has_its_fields_in_one_order() {
+    let json = parse("gh-issue-view", &fixture("gh_issue_view_real.txt"), true);
+    let at = |key: &str| json.find(&format!("\"{key}\":")).expect(key);
+    let order = ["author", "comments", "number", "state", "title", "body"].map(at);
+    assert!(order.is_sorted(), "{order:?} in {json}");
+}

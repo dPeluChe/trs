@@ -123,7 +123,8 @@ fn test_parse_ls_symlink_no_target() {
 /// A listing that did not come from this machine's disk.
 #[test]
 fn a_link_that_cannot_be_looked_up_is_neither_broken_nor_fine() {
-    let row = "lrwxrwxrwx  1 user  group    10 Jan  1 12:34 far -> /nonexistent/path\n";
+    let row = "lrwxrwxrwx  1 user  group    10 Jan  1 12:34 far -> /nonexistent/path\n\
+               -rw-r--r--  1 user  group    10 Jan  1 12:34 file\n";
     let parse = |args: &[&str]| {
         let mut cmd = Command::cargo_bin("trs").unwrap();
         let out = cmd.args(args).write_stdin(row).assert().success();
@@ -134,6 +135,7 @@ fn a_link_that_cannot_be_looked_up_is_neither_broken_nor_fine() {
     assert!(!text.contains("[broken]"), "{text}");
     let json: serde_json::Value = serde_json::from_str(&parse(&["--json", "parse", "ls"])).unwrap();
     assert!(json["entries"][0]["is_broken_symlink"].is_null(), "{json}");
+    assert_eq!(json["entries"][1]["is_broken_symlink"], false);
     assert_eq!(json["broken_symlinks"], serde_json::json!([]));
 }
 
@@ -163,8 +165,8 @@ fn a_symlink_is_broken_when_its_target_is_not_there() {
         let out = out.assert().success().get_output().stdout.clone();
         let json: serde_json::Value = serde_json::from_slice(&out).unwrap();
         for entry in json["entries"].as_array().unwrap() {
-            let checked = entry["is_broken_symlink"].is_boolean();
-            assert_eq!(checked, entry["type"] == "symlink", "{entry}");
+            let broken = entry["is_broken_symlink"].as_bool().expect("looked up");
+            assert!(!broken || entry["type"] == "symlink", "{entry}");
         }
         let mut names: Vec<String> =
             serde_json::from_value(json["broken_symlinks"].clone()).unwrap();
