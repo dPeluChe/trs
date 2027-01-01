@@ -17,9 +17,11 @@ const SCAN_BYTES: usize = 256 * 1024;
 
 /// Paths, with an optional `:line`, so `file:line` counts as the one anchor it is.
 static PATH: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"[\w./-]+\.(?:rs|ts|tsx|js|py|go|md|json|toml|sh|swift|lock)\b(?::\d+)?").unwrap()
+    Regex::new(r"[\w./-]+\.(?:rs|ts|tsx|js|py|go|md|json|toml|sh|swift|lock)\b(?::\d+)?")
+        .expect("valid pattern")
 });
-static HASH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b[0-9a-f]{7,40}\b").unwrap());
+static HASH: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\b[0-9a-f]{7,40}\b").expect("valid pattern"));
 
 /// A hex run is a commit hash only if it mixes digits and letters.
 pub(crate) fn looks_like_hash(h: &str) -> bool {

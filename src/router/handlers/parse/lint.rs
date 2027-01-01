@@ -86,7 +86,7 @@ fn parse_lint_issues(input: &str) -> Vec<LintIssue> {
             let message = line
                 .trim_start_matches("error[")
                 .split(']')
-                .last()
+                .next_back()
                 .unwrap_or(line)
                 .trim_start_matches("warning: ")
                 .trim_start_matches("error: ")
@@ -200,14 +200,12 @@ fn parse_lint_issues(input: &str) -> Vec<LintIssue> {
 
 /// Extract clippy lint rule name from surrounding lines (look for "= help: ... visit .../index.html#rule_name").
 fn extract_clippy_rule(lines: &[&str], start: usize) -> String {
-    for j in start..lines.len().min(start + 10) {
-        let l = lines[j].trim();
+    for (j, line) in lines.iter().enumerate().skip(start).take(10) {
+        let l = line.trim();
         if l.contains("clippy::") || l.contains("#[warn(") || l.contains("#[deny(") {
             if let Some(pos) = l.find("clippy::") {
                 let rule = &l[pos..];
-                let end = rule
-                    .find(|c: char| c == ')' || c == ']' || c == '`')
-                    .unwrap_or(rule.len());
+                let end = rule.find([')', ']', '`']).unwrap_or(rule.len());
                 return rule[..end].to_string();
             }
         }
@@ -251,12 +249,10 @@ fn parse_tsc_format(line: &str) -> Option<LintIssue> {
 
     // After "): " comes "error TS6133: message" or "warning TS1234: message"
     let after_paren = rest[close + 1..].trim_start_matches(": ").trim();
-    let (level, after_level) = if after_paren.starts_with("error ") {
-        (LintLevel::Error, &after_paren["error ".len()..])
-    } else if after_paren.starts_with("warning ") {
-        (LintLevel::Warning, &after_paren["warning ".len()..])
-    } else {
-        return None;
+    let (level, after_level) = match after_paren.split_once(' ')? {
+        ("error", rest) => (LintLevel::Error, rest),
+        ("warning", rest) => (LintLevel::Warning, rest),
+        _ => return None,
     };
 
     // "TS6133: message" — extract code and message

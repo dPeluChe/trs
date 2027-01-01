@@ -136,9 +136,8 @@ impl Txt2mdHandler {
             }
 
             // Detect blockquotes (> prefix)
-            if trimmed.starts_with('>') {
-                let rest = trimmed[1..].trim();
-                result.push(format!("> {}", Self::format_inline(rest)));
+            if let Some(quote) = trimmed.strip_prefix('>') {
+                result.push(format!("> {}", Self::format_inline(quote.trim())));
                 i += 1;
                 continue;
             }

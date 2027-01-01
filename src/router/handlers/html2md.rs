@@ -109,16 +109,12 @@ impl Html2mdHandler {
                 if let Some(meta) = metadata {
                     result["metadata"] = meta.clone();
                 }
-                format!("{}\n", serde_json::to_string_pretty(&result).unwrap())
+                format!("{result:#}\n")
             }
             OutputFormat::Compact | OutputFormat::Agent => {
                 let mut output = markdown.to_string();
                 if let Some(meta) = metadata {
-                    output = format!(
-                        "---\n{}\n---\n\n{}",
-                        serde_json::to_string_pretty(meta).unwrap(),
-                        output
-                    );
+                    output = format!("---\n{meta:#}\n---\n\n{output}");
                 }
                 format!("{}\n", output)
             }

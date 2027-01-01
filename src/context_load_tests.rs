@@ -47,7 +47,7 @@ fn a_server_is_one_row_whatever_name_each_list_uses() {
     ]);
     assert_eq!(names(&l), ["claude.ai Docs"]);
     assert_eq!(l.servers[0].tools, 2);
-    assert!(l.servers[0].tokens > estimate_tokens("Read the guide before you write a doc."));
+    assert!(l.servers[0].tokens > estimate_text_tokens("Read the guide before you write a doc."));
 }
 
 #[test]

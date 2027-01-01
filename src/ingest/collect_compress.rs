@@ -117,26 +117,25 @@ fn compress(path: &Path, content: String, level: IngestLevel) -> Option<Compress
     };
     let symbols = extract_symbols(&content, &ext);
 
-    // Wrap the compressed content in a CompressResult carrying the
-    // already-extracted metadata. Each early-return branch calls `ok` exactly
-    // once, so the metadata is moved (not cloned) into the result via
-    // interior mutability on an Option.
-    let loc = content.lines().count();
-    let mut meta = Some((raw_imports, module_doc, symbols));
-    let mut ok = |s: String| {
-        let (imports, doc, syms) = meta.take().expect("CompressResult built twice");
-        Some(CompressResult {
-            content: s,
-            raw_imports: imports,
-            module_doc: doc,
-            symbols: syms,
-            loc,
-        })
-    };
+    Some(CompressResult {
+        loc: content.lines().count(),
+        content: compressed_text(path, content, &ext, &lower_name, level),
+        raw_imports,
+        module_doc,
+        symbols,
+    })
+}
 
+fn compressed_text(
+    path: &Path,
+    content: String,
+    ext: &str,
+    lower_name: &str,
+    level: IngestLevel,
+) -> String {
     // Jupyter notebooks: parse JSON, show code + markdown cells.
     if ext == "ipynb" {
-        return ok(compress_jupyter_notebook(&content));
+        return compress_jupyter_notebook(&content);
     }
 
     // All markdown files: treat as docs, never extract signatures
@@ -144,15 +143,15 @@ fn compress(path: &Path, content: String, level: IngestLevel) -> Option<Compress
         // Translated READMEs (README_es.md, README_fr.md, etc.): skip content
         // They're variants of README.md -- just mention they exist
         if lower_name.starts_with("readme_") || lower_name.starts_with("readme-") {
-            return ok(format!(
+            return format!(
                 "(translation of README.md, {} lines)",
                 content.lines().count()
-            ));
+            );
         }
 
         let cleaned = super::format::strip_html_from_markdown(&content);
         let is_key = matches!(
-            lower_name.as_str(),
+            lower_name,
             "readme.md" | "claude.md" | "agents.md" | "contributing.md" | "changelog.md"
         );
         let max_lines = if is_key { 40 } else { 20 };
@@ -180,9 +179,9 @@ fn compress(path: &Path, content: String, level: IngestLevel) -> Option<Compress
                     tail_headings.join(" · ")
                 )
             };
-            return ok(format!("{}{}", preview, suffix));
+            return format!("{}{}", preview, suffix);
         }
-        return ok(cleaned);
+        return cleaned;
     }
 
     // SKILL files and similar: cap at ~1KB
@@ -195,32 +194,32 @@ fn compress(path: &Path, content: String, level: IngestLevel) -> Option<Compress
             if let Some(nl) = content[..cut].rfind('\n') {
                 cut = nl;
             }
-            return ok(format!(
+            return format!(
                 "{}\n... ({} lines)",
                 &content[..cut],
                 content.lines().count()
-            ));
+            );
         }
-        return ok(content);
+        return content;
     }
 
     // Manifest files: compact + dependency-complete view. Never truncate the
     // dep list — it's the most informative part of the manifest for an LLM.
     if lower_name == "package.json" {
-        return ok(compress_package_json(&content));
+        return compress_package_json(&content);
     }
     if lower_name == "pyproject.toml" || lower_name == "cargo.toml" {
-        return ok(compress_toml_manifest(&content));
+        return compress_toml_manifest(&content);
     }
     if lower_name == "requirements.txt" {
         // requirements are already a list — pass through unchanged, it's small.
-        return ok(content);
+        return content;
     }
 
     // JSON/YAML: extract schema (keys + 1 sample), not all data
-    let lang = detect_language(&path.to_path_buf());
+    let lang = detect_language(path);
     if lang == Language::Data {
-        return ok(extract_data_schema(&content, &ext));
+        return extract_data_schema(&content, ext);
     }
 
     // Source code compression ladder:
@@ -228,8 +227,8 @@ fn compress(path: &Path, content: String, level: IngestLevel) -> Option<Compress
     //   Minimal    — strip comments + normalize blank lines (shared with `trs read`)
     //   Aggressive — signatures only (imports + defs), no function bodies
     match level {
-        IngestLevel::Full => ok(content),
-        IngestLevel::Minimal => ok(filter_minimal(&content, lang)),
-        IngestLevel::Aggressive => ok(extract_signatures(&content, &ext)),
+        IngestLevel::Full => content,
+        IngestLevel::Minimal => filter_minimal(&content, lang),
+        IngestLevel::Aggressive => extract_signatures(&content, ext),
     }
 }

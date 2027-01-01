@@ -78,6 +78,8 @@ pub(crate) fn note(cmd: &str, envelope: &serde_json::Value, agent: &str) {
     }
 }
 
+/// Silent like the history: a hook that complains breaks the agent's command.
+/// `trs doctor` checks that the folder can be written.
 fn append(dir: &Path, now: u64, lines: &str) {
     let path = dir.join(format!("{}.jsonl", crate::tracker::month_key_from_ts(now)));
     if !path.exists() {
@@ -142,7 +144,9 @@ fn files_read(cmd: &str, cwd: &Path) -> Vec<(String, Vec<String>)> {
         let Some(prog) = words.first().map(|w| cmd_basename(w)) else {
             continue;
         };
-        let to = words.get(1).map_or("~", String::as_str);
+        // `cd -P dir`, `cd -- dir`: the folder is the first word that is no option.
+        let to = words[1..].iter().find(|w| *w == "-" || !w.starts_with('-'));
+        let to = to.map_or("~", String::as_str);
         match prog {
             // From here on the folder is unknown.
             "pushd" | "popd" => break,
@@ -157,12 +161,13 @@ fn files_read(cmd: &str, cwd: &Path) -> Vec<(String, Vec<String>)> {
         if crate::command_category::edits_in_place(prog, &args) {
             continue;
         }
-        let mut files: Vec<String> = crate::rewrite_paths::file_args(words)
-            .map(|word| absolute(&dir, word))
-            .filter(|p| p.is_file())
-            .map(|p| p.to_string_lossy().into_owned())
-            .collect();
-        files.dedup();
+        let mut files: Vec<String> = Vec::new();
+        for path in crate::rewrite_paths::file_args(words).map(|word| absolute(&dir, word)) {
+            let name = path.to_string_lossy().into_owned();
+            if path.is_file() && !files.contains(&name) {
+                files.push(name);
+            }
+        }
         if !files.is_empty() {
             out.push((prog.to_string(), files));
         }

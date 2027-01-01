@@ -495,8 +495,5 @@ fn has_any_trs_marker_at_path(path: &Path) -> bool {
 }
 
 pub(crate) fn home_dir() -> Result<PathBuf, String> {
-    std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .map(PathBuf::from)
-        .map_err(|_| "HOME not set".to_string())
+    crate::tracker::home_dir().ok_or_else(|| "HOME not set".to_string())
 }

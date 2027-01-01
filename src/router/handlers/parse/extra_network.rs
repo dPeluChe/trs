@@ -111,12 +111,8 @@ impl ParseHandler {
             .to_string(),
             _ => format_ping_compact(
                 &host,
-                transmitted,
-                received,
-                loss_pct,
-                rtt_min,
-                rtt_avg,
-                rtt_max,
+                (transmitted, received, loss_pct),
+                [rtt_min, rtt_avg, rtt_max],
                 &error_lines,
                 &input,
             ),
@@ -134,15 +130,10 @@ impl ParseHandler {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn format_ping_compact(
     host: &str,
-    transmitted: Option<u32>,
-    received: Option<u32>,
-    loss_pct: Option<f64>,
-    rtt_min: Option<f64>,
-    rtt_avg: Option<f64>,
-    rtt_max: Option<f64>,
+    (transmitted, received, loss_pct): (Option<u32>, Option<u32>, Option<f64>),
+    [rtt_min, rtt_avg, rtt_max]: [Option<f64>; 3],
     errors: &[String],
     raw: &str,
 ) -> String {
@@ -158,7 +149,7 @@ fn format_ping_compact(
         if tx == 0 {
             0.0
         } else {
-            ((tx - rx) as f64 / tx as f64) * 100.0
+            (tx.saturating_sub(rx) as f64 / tx as f64) * 100.0
         }
     });
     let host_label = if host.is_empty() { "?" } else { host };

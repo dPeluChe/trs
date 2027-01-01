@@ -22,7 +22,7 @@ static STAMP: LazyLock<Regex> = LazyLock::new(|| {
           \s*:?\s*(\d{4}-\d{2}|[a-z]+\s+\d{4}|\d{1,2}\s+[a-z]+\s+\d{4})
         | \btoday(\x27s\s+date)?\s+is\b",
     )
-    .unwrap()
+    .expect("valid pattern")
 });
 
 pub(crate) fn find_volatile(docs: &[DocFile]) -> Vec<VolatileLine> {

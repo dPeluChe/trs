@@ -9,7 +9,7 @@ use std::path::Path;
 use crate::hook_json::drop_trs;
 use crate::init::{file_has_any_trs_marker, AiTool};
 use crate::init_install_rules::{is_own_rules_file, plain_rules_range};
-use crate::output_saver_core::{scan_agent, Status, AGENTS};
+use crate::output_saver_core::{scan_agent, Status, Target, AGENTS};
 
 /// Filter `hooks.*[]` arrays in a JSON config to drop entries whose
 /// `command` contains `trs rewrite`. Empty arrays are kept (they're
@@ -144,12 +144,11 @@ pub(crate) fn has_output_saver_installed(agent_id: &str) -> bool {
         return true;
     }
     // A `trs.md` whose import line is gone is still ours to delete.
-    let sidecar = match agent_id {
-        "claude" => ".claude/trs.md",
-        "gemini" => ".gemini/trs.md",
-        _ => return false,
-    };
-    crate::init::home_dir().is_ok_and(|home| crate::agent_home::path(&home, sidecar).exists())
+    let home = crate::tracker::home_dir();
+    match crate::output_saver_core::resolve_target_with_home(agent_id, home.as_deref()) {
+        Target::Imported { dir, .. } => dir.join(crate::output_saver::IMPORT_FILENAME).exists(),
+        _ => false,
+    }
 }
 
 /// Remove the block from every agent that has it, except those in `skip`.

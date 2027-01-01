@@ -188,13 +188,12 @@ pub(crate) fn merge_json_hook(
     let existing_hooks = root_obj
         .entry("hooks".to_string())
         .or_insert_with(|| serde_json::json!({}));
-    if !existing_hooks.is_object() {
+    let Some(existing_hooks_obj) = existing_hooks.as_object_mut() else {
         return Err(format!(
             "{} has a `hooks` key that is not an object",
             path.display()
         ));
-    }
-    let existing_hooks_obj = existing_hooks.as_object_mut().unwrap();
+    };
 
     let Some(template_hooks_obj) = template_hooks.as_object() else {
         return Err("internal: template `hooks` is not an object".into());
@@ -220,14 +219,13 @@ pub(crate) fn merge_json_hook(
         let event_arr = existing_hooks_obj
             .entry(event.clone())
             .or_insert_with(|| serde_json::json!([]));
-        if !event_arr.is_array() {
+        let Some(event_arr_mut) = event_arr.as_array_mut() else {
             return Err(format!(
                 "{} has `hooks.{}` that is not an array",
                 path.display(),
                 event
             ));
-        }
-        let event_arr_mut = event_arr.as_array_mut().unwrap();
+        };
         if let Some(tmpl_arr) = tmpl_entries.as_array() {
             let at = places.get(event).copied().unwrap_or(event_arr_mut.len());
             event_arr_mut.splice(at..at, tmpl_arr.iter().cloned());

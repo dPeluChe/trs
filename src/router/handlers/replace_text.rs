@@ -90,7 +90,7 @@ impl Pattern {
         let mut reps = Vec::new();
         let (mut line, mut copied) = (1, 0);
         for caps in self.re.captures_iter(content) {
-            let m = caps.get(0).unwrap();
+            let Some(m) = caps.get(0) else { continue };
             line += content[copied..m.start()].matches('\n').count();
             let start = content[..m.start()].rfind('\n').map_or(0, |i| i + 1);
             let end = if m.as_str().ends_with('\n') {

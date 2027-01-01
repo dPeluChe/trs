@@ -91,7 +91,7 @@ fn plain_script(words: &[String]) -> bool {
         let one = format!(
             r"({address}(,[+~]?{address})?!?)?\s*([pdq=]|s/[^/]*/[^/]*/[gpiI0-9]*|s\|[^|]*\|[^|]*\|[gpiI0-9]*|s#[^#]*#[^#]*#[gpiI0-9]*)?"
         );
-        regex::Regex::new(&format!(r"^\s*{one}(\s*;\s*{one})*\s*$")).unwrap()
+        regex::Regex::new(&format!(r"^\s*{one}(\s*;\s*{one})*\s*$")).expect("valid pattern")
     });
     if program(&words[0]) == "awk" {
         // `-F :` puts a word before the script, so every word is looked at.

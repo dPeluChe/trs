@@ -327,8 +327,7 @@ impl ParseHandler {
         }
 
         // Check if line starts with level followed by space or colon
-        if line_upper.starts_with(level) {
-            let after_level = &line_upper[level.len()..];
+        if let Some(after_level) = line_upper.strip_prefix(level) {
             if after_level.starts_with(':')
                 || after_level.starts_with(' ')
                 || after_level.is_empty()

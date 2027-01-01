@@ -131,14 +131,10 @@ pub(super) fn build_digest(
                 let is_readme = file.rel_path.to_lowercase().contains("readme");
                 // Docs projects: README is the index, show more
                 // Code projects: README truncated (setup/install not needed)
-                let max_lines = if is_docs_project && is_readme {
-                    80
-                } else if is_readme {
-                    40
-                } else if is_docs_project {
-                    40
-                } else {
-                    60
+                let max_lines = match (is_readme, is_docs_project) {
+                    (true, true) => 80,
+                    (true, false) | (false, true) => 40,
+                    (false, false) => 60,
                 };
 
                 out.push_str(&format!("## {}\n\n", file.rel_path));
@@ -285,12 +281,11 @@ pub(crate) fn detect_primary_language(files: &[DigestFile]) -> String {
         };
         *counts.entry(lang).or_insert(0) += 1;
     }
-    if counts.is_empty() {
-        return "code".to_string();
-    }
     // Pick the language with the most files.
     let total: usize = counts.values().sum();
-    let (&primary, &primary_count) = counts.iter().max_by_key(|(_, c)| *c).unwrap();
+    let Some((&primary, &primary_count)) = counts.iter().max_by_key(|(_, c)| *c) else {
+        return "code".to_string();
+    };
     // If the winner has <50%, also mention the second one.
     if primary_count * 100 / total < 60 {
         let mut ranked: Vec<(&&str, &usize)> = counts.iter().collect();

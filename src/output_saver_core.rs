@@ -346,17 +346,18 @@ fn verify_agent_with_home(agent_id: &str, home: Option<&std::path::Path>) -> Ver
             let Ok(content) = fs::read_to_string(&path) else {
                 return VerifyStatus::Drifted;
             };
-            if !content.contains(SENTINEL_START) || !content.contains(SENTINEL_END) {
+            let after_start = content.split_once(SENTINEL_START).map(|(_, after)| after);
+            let Some(after_start) = after_start.filter(|_| content.contains(SENTINEL_END)) else {
                 return VerifyStatus::NotInstalled;
-            }
+            };
             // Pull out the sentinel-delimited slice and compare its
             // inner body with BLOCK. Whitespace between sentinel and
             // BLOCK is ignored — the install path uses `sentinel_wrapped`
             // which adds a leading newline + blank line.
-            let s = content.find(SENTINEL_START).unwrap() + SENTINEL_START.len();
-            let e = content[s..].find(SENTINEL_END).map(|p| s + p).unwrap_or(s);
-            let inner = content[s..e].trim();
-            if inner == BLOCK.trim() {
+            let inner = after_start
+                .split_once(SENTINEL_END)
+                .map_or("", |(inner, _)| inner);
+            if inner.trim() == BLOCK.trim() {
                 VerifyStatus::Ok
             } else {
                 VerifyStatus::Drifted

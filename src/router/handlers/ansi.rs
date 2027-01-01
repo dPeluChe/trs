@@ -78,9 +78,7 @@ pub(crate) fn strip_emojis(s: &str) -> String {
     while let Some(c) = chars.next() {
         if is_emoji(c) {
             while let Some(&next) = chars.peek() {
-                if next == '\u{FE0F}' || next == '\u{FE0E}' || next == '\u{200D}' {
-                    chars.next();
-                } else if is_emoji(next) {
+                if matches!(next, '\u{FE0F}' | '\u{FE0E}' | '\u{200D}') || is_emoji(next) {
                     chars.next();
                 } else {
                     break;

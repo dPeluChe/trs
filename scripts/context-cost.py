@@ -16,7 +16,7 @@ from multiprocessing import Pool
 
 ROOT = os.path.expanduser("~/.claude/projects")
 WORKERS = 4
-# Price relative to one uncached input token.
+# Price relative to one uncached input token, as in src/context_usage.rs.
 P_READ, P_WRITE_5M, P_WRITE_1H, P_OUT = 0.05, 1.25, 2, 5
 MARKS = ('"usage"', '"tool_use"', '"tool_result"', "compact_boundary")
 

@@ -235,7 +235,7 @@ fn get_repo_identity(root: &Path) -> (String, String) {
 
     if let Some(url) = remote {
         // Parse SSH: "git@github.com:owner/repo.git"
-        if let Some(path) = url.split(':').last() {
+        if let Some(path) = url.split(':').next_back() {
             let clean = path.trim_end_matches(".git");
             let parts: Vec<&str> = clean.split('/').collect();
             if parts.len() >= 2 {
@@ -299,7 +299,10 @@ pub(super) fn save_to_store(content: &str, config: &IngestConfig) -> std::io::Re
                     "trs ingest: migrating {}/{} -> {}/{}",
                     old_owner_name, repo, owner, repo
                 );
-                let _ = std::fs::remove_file(&old_path);
+                // The new digest is written anyway, so a copy left behind is only old.
+                if let Err(e) = std::fs::remove_file(&old_path) {
+                    eprintln!("trs ingest: {} stays: {e}", old_path.display());
+                }
                 let _ = std::fs::remove_file(meta::meta_path_for(&old_path));
                 // Remove empty owner dir
                 if std::fs::read_dir(old_owner.path())

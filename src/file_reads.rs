@@ -2,7 +2,6 @@
 //! for Claude Code, the Read tool calls in its transcripts.
 
 use std::collections::{HashMap, HashSet};
-use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -115,21 +114,16 @@ fn read_calls(transcript: &Path, wanted: &Regex, since: u64) -> Vec<(String, Fil
         return out;
     };
     let ctx = context_of(transcript);
-    let mut reader = BufReader::with_capacity(1 << 20, file);
-    let mut line = Vec::new();
-    while matches!(reader.read_until(b'\n', &mut line), Ok(n) if n > 0) {
-        if wanted.is_match(&line) {
-            // Without a date it is a stored copy of an API request, not the call.
-            let stamp = serde_json::from_slice::<Stamp>(&line).ok();
-            let ts = stamp
-                .and_then(|s| crate::context_usage::epoch(&s.timestamp?))
-                .map_or(0, |t| t.max(0) as u64);
-            if ts > 0 && ts >= since {
-                collect(&line, ts, ctx.as_deref(), &mut out);
-            }
+    crate::transcript::matching_lines(file, wanted, |line| {
+        // Without a date it is a stored copy of an API request, not the call.
+        let stamp = serde_json::from_slice::<Stamp>(line).ok();
+        let ts = stamp
+            .and_then(|s| crate::context_usage::epoch(&s.timestamp?))
+            .map_or(0, |t| t.max(0) as u64);
+        if ts > 0 && ts >= since {
+            collect(line, ts, ctx.as_deref(), &mut out);
         }
-        line.clear();
-    }
+    });
     out
 }
 

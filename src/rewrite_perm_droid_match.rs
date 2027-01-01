@@ -159,12 +159,14 @@ pub(super) fn keys(text: &str) -> Vec<String> {
 }
 
 static FD_REDIRECT: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"[0-9]*>&[0-9]+|[0-9]*>>?\s*/dev/null").unwrap());
-static FUNC_DEF: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^\s*[A-Za-z_][A-Za-z0-9_-]*\s*\(\s*\)\s*\{").unwrap());
-static CHAIN_SEP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*(?:&&|\|\|?|;)\s*").unwrap());
+    LazyLock::new(|| Regex::new(r"[0-9]*>&[0-9]+|[0-9]*>>?\s*/dev/null").expect("valid pattern"));
+static FUNC_DEF: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^\s*[A-Za-z_][A-Za-z0-9_-]*\s*\(\s*\)\s*\{").expect("valid pattern")
+});
+static CHAIN_SEP: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\s*(?:&&|\|\|?|;)\s*").expect("valid pattern"));
 static RM_ARGS: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)(?:^|\s)(?:sudo\s+)?rm\s+(.*)").unwrap());
+    LazyLock::new(|| Regex::new(r"(?i)(?:^|\s)(?:sudo\s+)?rm\s+(.*)").expect("valid pattern"));
 
 fn has_file_redirect(seg: &str) -> bool {
     FD_REDIRECT.replace_all(seg, " ").contains('>')
@@ -261,7 +263,9 @@ fn substitutions(text: &str) -> (String, Vec<String>) {
             outer.push(' ');
             i = j + 1;
         } else {
-            let ch = text[i..].chars().next().unwrap();
+            let Some(ch) = text[i..].chars().next() else {
+                break;
+            };
             outer.push(ch);
             i += ch.len_utf8();
         }

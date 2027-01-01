@@ -62,8 +62,7 @@ impl ParseHandler {
                 && !trimmed.starts_with("Fast-forward")
                 && !trimmed.starts_with("Merge")
             {
-                let clean = trimmed
-                    .trim_start_matches(|c: char| c == ' ' || c == '*' || c == '+' || c == '-');
+                let clean = trimmed.trim_start_matches([' ', '*', '+', '-']);
                 if !clean.is_empty() {
                     branch_updates.push(clean.to_string());
                 }

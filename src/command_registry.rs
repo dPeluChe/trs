@@ -362,7 +362,7 @@ pub(crate) use crate::command_verbatim::{
 /// Binaries trs knows how to handle (compresses output beyond ANSI stripping).
 /// Used by coverage stats to separate handled traffic from passthrough.
 pub(crate) fn is_known_binary(cmd: &str) -> bool {
-    spec(cmd).map_or(false, |s| s.known)
+    spec(cmd).is_some_and(|s| s.known)
 }
 
 #[cfg(test)]

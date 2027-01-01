@@ -4,6 +4,7 @@
 //! because it answers a different question: the lifetime mean says how trs has
 //! done overall, this says how it is doing now.
 
+use super::common::estimate_tokens;
 use crate::tracker::HistoryEntry;
 
 /// Print efficiency over the last 7 and 30 days, when those windows hold data.
@@ -17,7 +18,7 @@ pub(crate) fn print_recent(entries: &[HistoryEntry]) -> Option<f64> {
             println!(
                 "Last {:<2} days:      {} saved \u{00b7} {:.0}%",
                 days,
-                crate::tracker::format_bytes_human(saved / 4),
+                crate::tracker::format_bytes_human(estimate_tokens(saved)),
                 pct
             );
         }

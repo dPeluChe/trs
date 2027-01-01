@@ -1,12 +1,57 @@
+//! `trs tail --follow`: what it prints at the start, and that it stays open.
+
 use assert_cmd::Command;
 use predicates::prelude::*;
+use std::io::{Read, Write};
+use std::process::Stdio;
+use std::time::{Duration, Instant};
 
-// Tail Streaming Mode Tests
-// ============================================================
+fn log(lines: &[&str]) -> tempfile::NamedTempFile {
+    let mut file = tempfile::NamedTempFile::new().unwrap();
+    for line in lines {
+        writeln!(file, "{line}").unwrap();
+    }
+    file
+}
+
+/// Follows `file` until the output has `expected`, then stops it. It waits for
+/// the text and not for a fixed time, so a busy machine only makes it slower.
+fn follow(flags: &[&str], file: &tempfile::NamedTempFile, expected: &str) -> String {
+    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("trs"))
+        .arg("tail")
+        .arg(file.path())
+        .args(flags)
+        .arg("-f")
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdout = child.stdout.take().unwrap();
+    let (send, receive) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut block = [0; 4096];
+        while let Ok(n @ 1..) = stdout.read(&mut block) {
+            if send.send(block[..n].to_vec()).is_err() {
+                return;
+            }
+        }
+    });
+    let mut out = String::new();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !out.contains(expected) && Instant::now() < deadline {
+        if let Ok(block) = receive.recv_timeout(Duration::from_millis(200)) {
+            out.push_str(&String::from_utf8_lossy(&block));
+        }
+    }
+    let ended = child.try_wait().unwrap();
+    child.kill().ok();
+    child.wait().unwrap();
+    assert!(out.contains(expected), "no {expected:?} in {out:?}");
+    assert!(ended.is_none(), "it stopped following: {ended:?}");
+    out
+}
 
 #[test]
 fn test_tail_follow_flag_in_help() {
-    // Test that --follow flag is documented in help
     let mut cmd = Command::cargo_bin("trs").unwrap();
     cmd.arg("tail")
         .arg("--help")
@@ -17,270 +62,51 @@ fn test_tail_follow_flag_in_help() {
 }
 
 #[test]
-fn test_tail_follow_flag_accepted() {
-    // Test that --follow flag is accepted and parsed correctly
-    use std::io::Write;
-    let temp_file = tempfile::NamedTempFile::new().unwrap();
-    let path = temp_file.path();
-
-    let mut file = std::fs::File::create(path).unwrap();
-    writeln!(file, "line 1").unwrap();
-    writeln!(file, "line 2").unwrap();
-
-    // Run with --follow but with a timeout to avoid infinite loop in tests
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    let assert = cmd
-        .arg("tail")
-        .arg(path)
-        .arg("--follow")
-        .timeout(std::time::Duration::from_millis(500))
-        .assert();
-    // Unix: the timeout kills it via signal → interrupted(). Windows has no
-    // POSIX signals (a timed-out process exits with a code), so just confirm
-    // it ran into streaming mode rather than erroring out immediately.
-    #[cfg(not(windows))]
-    assert.interrupted();
-    #[cfg(windows)]
-    let _ = assert;
-}
-
-#[test]
 fn test_tail_follow_shows_initial_output() {
-    // Test that --follow shows initial output before streaming
-    use std::io::Write;
-    let temp_file = tempfile::NamedTempFile::new().unwrap();
-    let path = temp_file.path();
-
-    let mut file = std::fs::File::create(path).unwrap();
-    writeln!(file, "initial line 1").unwrap();
-    writeln!(file, "initial line 2").unwrap();
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    let _output = cmd
-        .arg("tail")
-        .arg(path)
-        .arg("--follow")
-        .timeout(std::time::Duration::from_millis(500))
-        .output()
-        .expect("Failed to execute command");
-
-    let stdout = String::from_utf8_lossy(&_output.stdout);
-
-    // Should show initial lines
-    assert!(stdout.contains("initial line 1") || stdout.contains("initial line 2"));
+    let file = log(&["initial line 1", "initial line 2"]);
+    let out = follow(&[], &file, "initial line 2");
+    assert!(out.contains("initial line 1"), "{out}");
 }
 
 #[test]
-fn test_tail_follow_with_errors_filter() {
-    // Test that --follow works with --errors flag
-    use std::io::Write;
-    let temp_file = tempfile::NamedTempFile::new().unwrap();
-    let path = temp_file.path();
-
-    let mut file = std::fs::File::create(path).unwrap();
-    writeln!(file, "INFO: starting").unwrap();
-    writeln!(file, "ERROR: failed").unwrap();
-    writeln!(file, "FATAL: crash").unwrap();
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    let output = cmd
-        .arg("tail")
-        .arg(path)
-        .arg("--errors")
-        .arg("--follow")
-        .timeout(std::time::Duration::from_millis(500))
-        .output()
-        .expect("Failed to execute command");
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-
-    // Should show error lines
-    assert!(stdout.contains("ERROR") || stdout.contains("FATAL"));
-    // Should not show INFO lines
-    assert!(!stdout.contains("INFO: starting"));
+fn test_tail_follow_prints_a_line_added_later() {
+    let file = log(&["first"]);
+    let mut writer = file.reopen().unwrap();
+    std::io::Seek::seek(&mut writer, std::io::SeekFrom::End(0)).unwrap();
+    let late = std::thread::spawn(move || {
+        // Long enough for trs to start; if it is late, the line is part of the
+        // first output and the test still holds.
+        std::thread::sleep(Duration::from_millis(500));
+        writeln!(writer, "added later").unwrap();
+    });
+    follow(&[], &file, "added later");
+    late.join().unwrap();
 }
 
 #[test]
-fn test_tail_follow_json_output() {
-    // Test that --follow works with JSON output format
-    use std::io::Write;
-    let temp_file = tempfile::NamedTempFile::new().unwrap();
-    let path = temp_file.path();
-
-    let mut file = std::fs::File::create(path).unwrap();
-    writeln!(file, "line 1").unwrap();
-    writeln!(file, "ERROR: test").unwrap();
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    let result = cmd
-        .arg("--json")
-        .arg("tail")
-        .arg(path)
-        .arg("--follow")
-        .timeout(std::time::Duration::from_millis(500))
-        .assert();
-
-    // Interrupted by timeout (Unix signal); Windows has no signals, so just
-    // confirm it started streaming rather than erroring.
-    #[cfg(not(windows))]
-    result.interrupted();
-    #[cfg(windows)]
-    let _ = result;
-}
-
-#[test]
-fn test_tail_follow_csv_output() {
-    // Test that --follow works with CSV output format
-    use std::io::Write;
-    let temp_file = tempfile::NamedTempFile::new().unwrap();
-    let path = temp_file.path();
-
-    let mut file = std::fs::File::create(path).unwrap();
-    writeln!(file, "line 1").unwrap();
-    writeln!(file, "line 2").unwrap();
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    let output = cmd
-        .arg("--csv")
-        .arg("tail")
-        .arg(path)
-        .arg("--follow")
-        .timeout(std::time::Duration::from_millis(500))
-        .output()
-        .expect("Failed to execute command");
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-
-    // Should output CSV format for initial lines
-    assert!(stdout.contains("line_number,line,is_error") || stdout.contains("line 1"));
-}
-
-#[test]
-fn test_tail_follow_compact_output() {
-    // Test that --follow works with compact output format (default)
-    use std::io::Write;
-    let temp_file = tempfile::NamedTempFile::new().unwrap();
-    let path = temp_file.path();
-
-    let mut file = std::fs::File::create(path).unwrap();
-    writeln!(file, "line 1").unwrap();
-    writeln!(file, "ERROR: test").unwrap();
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    let output = cmd
-        .arg("--compact")
-        .arg("tail")
-        .arg(path)
-        .arg("--follow")
-        .timeout(std::time::Duration::from_millis(500))
-        .output()
-        .expect("Failed to execute command");
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-
-    // Should show compact format header
-    assert!(stdout.contains("lines"));
-}
-
-#[test]
-fn test_tail_follow_with_custom_line_count() {
-    // Test that --follow respects custom line count for initial output
-    use std::io::Write;
-    let temp_file = tempfile::NamedTempFile::new().unwrap();
-    let path = temp_file.path();
-
-    let mut file = std::fs::File::create(path).unwrap();
-    for i in 1..=20 {
-        writeln!(file, "line {}", i).unwrap();
+fn test_tail_follow_in_every_format() {
+    let file = log(&["INFO: fine", "ERROR: bad"]);
+    for (flag, expected) in [
+        ("--compact", "lines (of 2)"),
+        ("--agent", "Lines: 2 of 2 total"),
+        ("--csv", "2,ERROR: bad,true"),
+        ("--json", "}\n"),
+    ] {
+        let out = follow(&[flag], &file, expected);
+        assert!(out.contains("ERROR: bad"), "{flag}: {out}");
     }
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    let output = cmd
-        .arg("tail")
-        .arg(path)
-        .arg("--lines")
-        .arg("5")
-        .arg("--follow")
-        .timeout(std::time::Duration::from_millis(500))
-        .output()
-        .expect("Failed to execute command");
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-
-    // Should show only last 5 lines initially
-    assert!(stdout.contains("line 20") || stdout.contains("line 16"));
 }
 
 #[test]
-fn test_tail_follow_shorthand_f() {
-    // Test that -f shorthand works as alias for --follow
-    use std::io::Write;
-    let temp_file = tempfile::NamedTempFile::new().unwrap();
-    let path = temp_file.path();
-
-    let mut file = std::fs::File::create(path).unwrap();
-    writeln!(file, "line 1").unwrap();
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    let assert = cmd
-        .arg("tail")
-        .arg(path)
-        .arg("-f") // Use shorthand
-        .timeout(std::time::Duration::from_millis(500))
-        .assert();
-    // Unix signal-kill → interrupted(); Windows has no signals.
-    #[cfg(not(windows))]
-    assert.interrupted();
-    #[cfg(windows)]
-    let _ = assert;
+fn test_tail_follow_with_its_own_flags() {
+    let file = log(&["INFO: starting", "ERROR: failed", "FATAL: crash"]);
+    let errors = follow(&["--errors"], &file, "FATAL: crash");
+    assert!(!errors.contains("INFO"), "{errors}");
+    let last = follow(&["--lines", "1"], &file, "FATAL: crash");
+    assert!(!last.contains("ERROR: failed"), "{last}");
 }
 
 #[test]
 fn test_tail_follow_empty_file() {
-    // Test that --follow works with empty file
-    let temp_file = tempfile::NamedTempFile::new().unwrap();
-    let path = temp_file.path();
-
-    let _file = std::fs::File::create(path).unwrap();
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    let _output = cmd
-        .arg("tail")
-        .arg(path)
-        .arg("--follow")
-        .timeout(std::time::Duration::from_millis(500))
-        .output()
-        .expect("Failed to execute command");
-
-    // Should not crash even with empty file
-    // Empty file should show "File is empty" or similar message
+    follow(&[], &log(&[]), "File is empty");
 }
-
-#[test]
-fn test_tail_follow_agent_output() {
-    // Test that --follow works with agent-optimized output
-    use std::io::Write;
-    let temp_file = tempfile::NamedTempFile::new().unwrap();
-    let path = temp_file.path();
-
-    let mut file = std::fs::File::create(path).unwrap();
-    writeln!(file, "INFO: normal log").unwrap();
-    writeln!(file, "ERROR: error log").unwrap();
-
-    let mut cmd = Command::cargo_bin("trs").unwrap();
-    let output = cmd
-        .arg("--agent")
-        .arg("tail")
-        .arg(path)
-        .arg("--follow")
-        .timeout(std::time::Duration::from_millis(500))
-        .output()
-        .expect("Failed to execute command");
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-
-    // Should show agent format
-    assert!(stdout.contains("File:") || stdout.contains("ERR") || stdout.contains("ERROR"));
-}
-
-// ============================================================

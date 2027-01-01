@@ -51,8 +51,8 @@ pub(crate) fn compact_git_transfer(combined: &str, subcmd: &str, failed: bool) -
             return format!("{} (up to date)\n", verb);
         }
         // remote: progress lines — keep only errors, drop counting/compressing/writing
-        if line.starts_with("remote:") {
-            let after = line["remote:".len()..].trim();
+        if let Some(after) = line.strip_prefix("remote:") {
+            let after = after.trim();
             let is_error = after.starts_with("error:") || after.starts_with("fatal:");
             if !is_error {
                 continue;
@@ -67,7 +67,7 @@ pub(crate) fn compact_git_transfer(combined: &str, subcmd: &str, failed: bool) -
         }
         // New branch/tag: "* [new branch]  feature -> origin/feature"
         if line.contains("[new branch]") || line.contains("[new tag]") {
-            let clean = line.trim_start_matches(|c: char| c == '*' || c == ' ');
+            let clean = line.trim_start_matches(['*', ' ']);
             parts.push(clean.to_string());
             continue;
         }

@@ -7,9 +7,10 @@ use std::collections::BTreeMap;
 // ============================================================
 
 /// Entry type for ls output.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum LsEntryType {
     /// Regular file.
+    #[default]
     File,
     /// Directory.
     Directory,
@@ -25,12 +26,6 @@ pub(crate) enum LsEntryType {
     Pipe,
     /// Unknown or other type.
     Other,
-}
-
-impl Default for LsEntryType {
-    fn default() -> Self {
-        LsEntryType::File
-    }
 }
 
 /// A single entry in ls output.

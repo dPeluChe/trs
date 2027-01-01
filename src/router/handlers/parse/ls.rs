@@ -263,14 +263,12 @@ impl ParseHandler {
         let months = [
             "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
         ];
-        let mut name_start_idx = if iso { date_at + 2 } else { 8 };
-        for i in 5..parts.len().saturating_sub(2) {
-            if !iso && months.contains(&parts[i]) {
-                // parts[i] = month, parts[i+1] = day, parts[i+2] = time/year
-                name_start_idx = i + 3;
-                break;
-            }
-        }
+        let month = (5..parts.len().saturating_sub(2)).find(|&i| months.contains(&parts[i]));
+        let name_start_idx = match month {
+            _ if iso => date_at + 2,
+            Some(month) => month + 3, // after the month, the day and the time or year
+            None => 8,
+        };
         let date_start = name_start_idx - if iso { 2 } else { 3 };
         let size = parts[4..date_start.max(5)].join(" ");
         let name_part = if name_start_idx < parts.len() {

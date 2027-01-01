@@ -143,7 +143,7 @@ fn scan_directory(
         let path = entry.path();
 
         // Only scan .jsonl files (conversation transcripts)
-        if path.extension().map_or(true, |e| e != "jsonl") {
+        if path.extension().is_none_or(|e| e != "jsonl") {
             continue;
         }
 

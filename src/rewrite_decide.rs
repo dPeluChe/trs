@@ -242,18 +242,11 @@ pub(super) fn split_env_prefix(cmd: &str) -> Option<(String, &str)> {
 /// `NAME=value`. Used by both `split_env_prefix` here and `cmd_bypasses_trs`
 /// in `rewrite.rs`.
 pub(crate) fn looks_like_env_assignment(token: &str) -> bool {
-    let Some(eq_at) = token.find('=') else {
+    let Some((name, _)) = token.split_once('=') else {
         return false;
     };
-    if eq_at == 0 {
-        return false;
-    }
-    let name = &token[..eq_at];
-    let first = name.chars().next().unwrap();
-    if !(first.is_ascii_alphabetic() || first == '_') {
-        return false;
-    }
-    name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
 pub(crate) fn strip_transparent_prefix(cmd: &str) -> Option<(&str, &str)> {
@@ -318,7 +311,7 @@ fn is_simple_command(cmd: &str) -> bool {
     if first.ends_with("()") {
         return false;
     }
-    let first = first.trim_end_matches(|c: char| c == '{' || c == '(');
+    let first = first.trim_end_matches(['{', '(']);
     !SHELL_KEYWORDS.contains(&first)
 }
 

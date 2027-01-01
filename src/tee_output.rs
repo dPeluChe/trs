@@ -18,7 +18,7 @@ pub(crate) fn save_tee_output(cmd: &str, stdout: &str, stderr: &str) -> Option<S
     if let Ok(entries) = std::fs::read_dir(&tee_dir) {
         let mut files: Vec<std::path::PathBuf> = entries
             .filter_map(|e| e.ok().map(|e| e.path()))
-            .filter(|p| p.extension().map_or(false, |e| e == "log"))
+            .filter(|p| p.extension().is_some_and(|e| e == "log"))
             .collect();
         files.sort();
         if files.len() > max_files {

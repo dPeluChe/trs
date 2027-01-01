@@ -19,3 +19,25 @@ fn production_code_does_not_silence_unused_lints() {
     }
     assert!(hits.is_empty(), "unused lints silenced in: {hits:#?}");
 }
+
+/// docs/CONVENTIONS.md: `?`, a handled case, or an `expect` that says why it
+/// cannot fail.
+#[test]
+fn production_code_does_not_unwrap() {
+    let mut hits = Vec::new();
+    for (rel, text) in support::production_src_files() {
+        let shipped = text.split("#[cfg(test)]\nmod ").next().unwrap();
+        let lines = shipped.lines().enumerate();
+        for (n, _) in lines.filter(|(_, line)| line.contains(".unwrap()")) {
+            hits.push(format!("{rel}:{}", n + 1));
+        }
+    }
+    assert!(hits.is_empty(), "unwrap() in production code: {hits:#?}");
+}
+
+/// A lint is silenced where it happens, with its reason, never for the crate.
+#[test]
+fn no_lint_is_silenced_for_the_whole_crate() {
+    let main = std::fs::read_to_string("src/main.rs").unwrap();
+    assert!(!main.contains("#![allow") && !main.contains("#![expect"));
+}

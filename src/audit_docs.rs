@@ -191,7 +191,7 @@ fn collect_markdown_dir(dir: &Path, out: &mut Vec<DocFile>, root: &Path) {
 
 fn load_doc(path: &Path, root: &Path) -> Option<DocFile> {
     let content = std::fs::read_to_string(path).ok()?;
-    let tokens = estimate_tokens(&content);
+    let tokens = estimate_text_tokens(&content);
     let blocks = split_into_blocks(&content);
     let last_touch_days = last_commit_days_ago(path, root);
     Some(DocFile {
@@ -210,7 +210,7 @@ fn load_doc(path: &Path, root: &Path) -> Option<DocFile> {
 /// Estimate tokens without shipping a BPE tokenizer. Per-char weights come
 /// from the OpenAI cookbook rule-of-thumb (4 chars ≈ 1 token for English)
 /// tuned per script so CJK doesn't get massively under-counted.
-pub(crate) fn estimate_tokens(text: &str) -> usize {
+pub(crate) fn estimate_text_tokens(text: &str) -> usize {
     let mut sum: f64 = 0.0;
     for c in text.chars() {
         sum += if c.is_ascii_alphanumeric() {

@@ -61,10 +61,10 @@ impl ParseHandler {
                 continue;
             }
             // Skip curl progress lines (e.g., "  0  1234    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0")
-            if trimmed.starts_with("0 ") || trimmed.starts_with("100 ") {
-                if trimmed.contains("--:--:--") || trimmed.contains("0:00:") {
-                    continue;
-                }
+            if (trimmed.starts_with("0 ") || trimmed.starts_with("100 "))
+                && (trimmed.contains("--:--:--") || trimmed.contains("0:00:"))
+            {
+                continue;
             }
 
             // Skip repeated connection info
@@ -85,8 +85,7 @@ impl ParseHandler {
             }
 
             // curl verbose: "> GET /path" or "> HEAD /path"
-            if trimmed.starts_with("> ") {
-                let req_line = &trimmed[2..];
+            if let Some(req_line) = trimmed.strip_prefix("> ") {
                 if req_line.starts_with("HEAD ") {
                     is_head_request = true;
                 }
@@ -94,8 +93,8 @@ impl ParseHandler {
             }
 
             // curl verbose response headers: "< HTTP/1.1 200 OK"
-            if trimmed.starts_with("< ") {
-                let header_line = trimmed[2..].trim();
+            if let Some(header_line) = trimmed.strip_prefix("< ") {
+                let header_line = header_line.trim();
                 if header_line.starts_with("HTTP/") {
                     // Parse status line: "HTTP/1.1 200 OK"
                     let parts: Vec<&str> = header_line.splitn(3, ' ').collect();
@@ -170,8 +169,7 @@ impl ParseHandler {
             }
 
             // wget: "Length: 12345 (12K) [text/html]"
-            if trimmed.starts_with("Length:") {
-                let rest = &trimmed[7..].trim();
+            if let Some(rest) = trimmed.strip_prefix("Length:") {
                 let parts: Vec<&str> = rest.split_whitespace().collect();
                 if !parts.is_empty() {
                     content_length = parts[0].to_string();
@@ -191,8 +189,8 @@ impl ParseHandler {
             }
 
             // wget: "Location: <url>"
-            if trimmed.starts_with("Location:") {
-                redirect_url = trimmed[9..].trim().to_string();
+            if let Some(target) = trimmed.strip_prefix("Location:") {
+                redirect_url = target.trim().to_string();
                 continue;
             }
         }

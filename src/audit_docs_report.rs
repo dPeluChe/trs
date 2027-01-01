@@ -2,7 +2,7 @@
 //! dead refs, and inline bloat. Detection lives in the sibling modules.
 
 use super::audit_docs::{
-    estimate_tokens, BloatKind, Block, DeadRef, DocFile, DupPair, InlineBloat,
+    estimate_text_tokens, BloatKind, Block, DeadRef, DocFile, DupPair, InlineBloat,
 };
 
 // ================================================================
@@ -256,7 +256,7 @@ pub(crate) fn render_report(
             let potential: usize = duplicates
                 .iter()
                 .take(10)
-                .map(|p| estimate_tokens(&all_blocks[p.b].text))
+                .map(|p| estimate_text_tokens(&all_blocks[p.b].text))
                 .sum();
             println!(
                 "  - Dedup the flagged block pairs, ~{} tokens saved per session",

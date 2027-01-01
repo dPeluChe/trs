@@ -377,10 +377,11 @@ impl ParseHandler {
             return true;
         }
         // Rust backtrace: "  0: ..." or "  1: ..."
-        if trimmed.len() > 3 && trimmed.chars().next().map_or(false, |c| c.is_ascii_digit()) {
-            if trimmed.chars().nth(1) == Some(':') || trimmed.chars().nth(2) == Some(':') {
-                return true;
-            }
+        if trimmed.len() > 3
+            && trimmed.chars().next().is_some_and(|c| c.is_ascii_digit())
+            && (trimmed.chars().nth(1) == Some(':') || trimmed.chars().nth(2) == Some(':'))
+        {
+            return true;
         }
         false
     }

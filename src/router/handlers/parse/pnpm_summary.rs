@@ -17,7 +17,7 @@ impl ParseHandler {
 
     /// Parse pnpm test summary for tests: "✔ tests 4 passed (4)" or "✖ tests 2 failed (4)"
     pub(crate) fn parse_pnpm_test_summary_tests(line: &str, summary: &mut PnpmTestSummary) {
-        let line = line.trim_start_matches(|c| c == '✔' || c == '✖').trim();
+        let line = line.trim_start_matches(['✔', '✖']).trim();
         let line = line.strip_prefix("tests").unwrap_or("").trim();
         Self::parse_pnpm_counts(
             line,
@@ -30,7 +30,7 @@ impl ParseHandler {
 
     /// Parse pnpm test summary for test files: "✔ test files 2 passed (2)"
     pub(crate) fn parse_pnpm_test_summary_files(line: &str, summary: &mut PnpmTestSummary) {
-        let line = line.trim_start_matches(|c| c == '✔' || c == '✖').trim();
+        let line = line.trim_start_matches(['✔', '✖']).trim();
         let line = line.strip_prefix("test files").unwrap_or("").trim();
         Self::parse_pnpm_counts(
             line,
