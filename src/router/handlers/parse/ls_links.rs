@@ -9,6 +9,7 @@ pub(super) fn mark_broken(listing: &mut LsOutput, operands: &[String]) {
     let folders = &listing.folders;
     for entry in &mut listing.entries {
         if entry.entry_type != LsEntryType::Symlink {
+            entry.is_broken_symlink = Some(false);
             continue;
         }
         let mut places: Vec<PathBuf> = match entry.folder {
