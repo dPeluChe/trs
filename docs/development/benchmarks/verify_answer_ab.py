@@ -148,7 +148,9 @@ def summarize(rows):
     print(f"\n{'arm':11}{'n':>4}{'correct':>9}{'invented':>10}{'cost':>9}{'turns':>7}")
     for arm, rs in by.items():
         if rs:
-            m = lambda k: statistics.fmean(float(r[k]) for r in rs)
+            def m(k):
+                return statistics.fmean(float(r[k]) for r in rs)
+
             print(f"{arm:11}{len(rs):4}{m('correct'):9.2f}{m('invented'):10.2f}{m('cost'):9.4f}{m('turns'):7.1f}")
     print()
     for arm in ("analyze", "check-refs"):
@@ -174,7 +176,7 @@ def main():
     if not (args.yes or args.dry_run):
         sys.exit("this spends usage; rerun with --yes (or --dry-run)")
     call = dry if args.dry_run else run
-    rows = [json.loads(l) for l in open(args.out)] if os.path.exists(args.out) else []
+    rows = [json.loads(line) for line in open(args.out)] if os.path.exists(args.out) else []
     done = {(r["case"], r["trial"], r["arm"]) for r in rows}
     spent = sum(r["cost"] for r in rows)
     with open(args.out, "a") as out:

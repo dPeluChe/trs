@@ -321,3 +321,34 @@ fn it_refuses_to_run_outside_the_trs_repo() {
     assert!(!out.status.success());
     assert!(f.calls().is_empty(), "{:?}", f.calls());
 }
+
+/// The refused folders go without `--yes`: if the guard broke, nothing is deleted.
+#[test]
+fn the_bench_cache_must_be_inside_a_cache_or_temp_folder() {
+    let f = fixture(true);
+    let (home, tmp) = (f.path("home"), f.path("tmp"));
+    let dry_run = |dir: &str| {
+        let env = [("TRS_BENCH_DIR", dir), ("TMPDIR", tmp.to_str().unwrap())];
+        let out = f.run_with("completed success", &env, &["--bench-cache"]);
+        (out.status.success(), text(&out))
+    };
+    let home = home.display();
+    for dir in [
+        format!("{home}"),
+        format!("{home}/docs"),
+        format!("{home}/.cache"),
+        format!("{home}/.cache/"),
+        format!("{home}/.cache/../docs"),
+        "docs".to_string(),
+    ] {
+        let (ok, said) = dry_run(&dir);
+        assert!(!ok && said.contains("TRS_BENCH_DIR"), "{dir}: {said}");
+    }
+    for dir in [
+        format!("{home}/.cache/other-bench"),
+        format!("{}/bench", tmp.display()),
+    ] {
+        let (ok, said) = dry_run(&dir);
+        assert!(ok && said.contains(&dir), "{dir}: {said}");
+    }
+}

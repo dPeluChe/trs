@@ -196,7 +196,6 @@ check_existing_install() {
     if [ -z "$existing" ]; then
         return 0
     fi
-    target="$INSTALL_DIR/$BIN_NAME"
     # Resolve symlinks to compare real paths
     existing_real=$(cd "$(dirname "$existing")" 2>/dev/null && pwd -P)/$(basename "$existing")
     target_dir_real=$(mkdir -p "$INSTALL_DIR" && cd "$INSTALL_DIR" && pwd -P)
@@ -329,6 +328,7 @@ if already_in_path; then
         printf '  only source %b~/.zshenv%b. They will see %bcommand not found: trs%b.\n' \
             "$C_BOLD" "$C_RESET" "$C_RED" "$C_RESET"
         printf '  Add this line to %b~/.zshenv%b to fix:\n' "$C_BOLD" "$C_RESET"
+        # shellcheck disable=SC2016  # $PATH is for the reader's shell
         printf '    %bexport PATH="%s:$PATH"%b\n\n' "$C_CYAN" "$INSTALL_DIR" "$C_RESET"
     fi
     printf '%bDone.%b Run: %btrs doctor%b\n\n' "$C_GREEN" "$C_RESET" "$C_CYAN" "$C_RESET"

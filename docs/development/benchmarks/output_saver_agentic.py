@@ -172,7 +172,9 @@ def summarize(rows, arms):
     by = {a: [r for r in rows if r["arm"] == a] for a in arms}
     for a, rs in by.items():
         if rs:
-            m = lambda k: statistics.fmean(r[k] for r in rs)
+            def m(k):
+                return statistics.fmean(r[k] for r in rs)
+
             print(f"{a:9}{len(rs):5}{m('cost'):9.3f}{m('turns'):7.1f}{m('out_tok'):9.0f}{m('ok') * 100:8.0f}%{m('denied'):8.2f}")
     print("\nper task, mean cost$ / turns:")
     for t in sorted({r["task"] for r in rows}):

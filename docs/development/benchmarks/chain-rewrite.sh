@@ -103,8 +103,8 @@ pass=0
 fail=0
 total=0
 
-printf "${BOLD}trs chain-rewrite benchmark${NC}\n"
-printf "${GRAY}────────────────────────────────────────────────${NC}\n\n"
+printf '%b' "${BOLD}trs chain-rewrite benchmark${NC}\n"
+printf '%b' "${GRAY}────────────────────────────────────────────────${NC}\n\n"
 
 for case in "${CASES[@]}"; do
     IFS='¦' read -r desc input expected <<< "$case"
@@ -141,7 +141,7 @@ for case in "${CASES[@]}"; do
     fi
 done
 
-printf "\n${GRAY}────────────────────────────────────────────────${NC}\n"
+printf '%b' "\n${GRAY}────────────────────────────────────────────────${NC}\n"
 if [ $fail -eq 0 ]; then
     printf "${GREEN}%d/%d passed${NC}\n" "$pass" "$total"
     exit 0

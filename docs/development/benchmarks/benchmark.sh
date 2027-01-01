@@ -6,7 +6,9 @@
 #   With --all: runs all tests without pausing
 # =============================================================================
 
-set -e
+# TS_WRAP_CMD holds a program and its argument, and RAW_T is set by timed_run.
+# shellcheck disable=SC2086,SC2153
+set -euo pipefail
 
 # Always run from project root regardless of how the script was invoked
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -23,7 +25,7 @@ BOLD='\033[1m'
 NC='\033[0m'
 
 RUN_ALL=false
-if [ "$1" = "--all" ]; then RUN_ALL=true; fi
+if [ "${1:-}" = "--all" ]; then RUN_ALL=true; fi
 
 HAS_RTK=false
 if command -v rtk &>/dev/null; then HAS_RTK=true; fi
@@ -71,7 +73,6 @@ TRS_ONLY_COUNT=0
 TRS_SPEED_WINS=0
 RTK_SPEED_WINS=0
 TS_SPEED_WINS=0
-SPEED_TIES=0
 
 # Portable ms timer (macOS + Linux)
 if command -v gdate &>/dev/null; then
@@ -152,7 +153,9 @@ speed_badge() {
 compare() {
     local title="$1" raw="$2" trs_out="$3" rtk_out="$4" ts_out="$5"
     local raw_t="$6" trs_t="$7" rtk_t="$8" ts_t="$9"
-    local raw_b=$(bytes "$raw") trs_b=$(bytes "$trs_out")
+    local raw_b trs_b
+    raw_b=$(bytes "$raw")
+    trs_b=$(bytes "$trs_out")
 
     TOTAL=$((TOTAL + 1))
 
@@ -269,7 +272,9 @@ compare() {
 # For trs-only commands (no rtk equivalent)
 compare_trs_only() {
     local title="$1" raw="$2" trs_out="$3" trs_t="$4"
-    local raw_b=$(bytes "$raw") trs_b=$(bytes "$trs_out")
+    local raw_b trs_b
+    raw_b=$(bytes "$raw")
+    trs_b=$(bytes "$trs_out")
 
     TOTAL=$((TOTAL + 1))
     TRS_WINS=$((TRS_WINS + 1))
