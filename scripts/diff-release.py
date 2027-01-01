@@ -176,6 +176,12 @@ def bare(command):
     return re.sub(r"(?:TRS_(?:AGENT|CTX)=\S+ )+trs ", "", command)
 
 
+def program(command):
+    """The first word, when it can only be a program: `KEY=value cmd` holds a secret."""
+    word = os.path.basename((command.split() or [""])[0])
+    return word if re.fullmatch(r"[a-z][a-z0-9._-]{0,20}", word) else "(other)"
+
+
 def session_commands(wanted):
     seen = {}
     for path in recent(30)[0]:
@@ -253,7 +259,7 @@ def main(args):
         moved = collections.defaultdict(list)
         for command, (_, why, _) in zip(commands, answers):
             if why:
-                moved[why].append((command if args.show else os.path.basename((command.split() or ["?"])[0])[:30], "the hook"))
+                moved[why].append((command if args.show else program(command), "the hook"))
         if commands:
             total = sum(len(rows) for rows in moved.values())
             print(f"\nhook: {len(commands)} commands from your sessions, {sum(a[0] for a in answers)} rewritten, {total} differ")
@@ -272,6 +278,8 @@ def self_test():
     assert changes((0, b"a\n(41% less)\n", b""), (1, b"a\n", b"bad\n")) == {
         "exit 0 -> 1", "text line gone '(#% less)'", "stderr new line 'bad'"}
     assert changes((0, b"ok (41% less)\n", b""), (0, b"ok\n", b"")) == {"text ' (#% less)' -> ''"}
+    words = ["/usr/bin/git status", "API_KEY=abc curl x", "'a b' c", ""]
+    assert [program(c) for c in words] == ["git", "(other)", "(other)", "(other)"]
     assert bare("cd x && TRS_AGENT=claude TRS_CTX=1 trs git status") == "cd x && git status"
 
 
