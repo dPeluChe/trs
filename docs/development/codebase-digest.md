@@ -1,4 +1,4 @@
-# trs (384 files, 60.4k tokens, rust)
+# rel (390 files, 62.2k tokens, rust)
 
 > Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands
 
@@ -66,7 +66,7 @@ docs/roadmap/
   TASK_TODO.md
 
 docs/roadmap/completed/
-  2603.md  2604.md  2605.md  2608.md  2612.md  README.md
+  2603.md  2604.md  2605.md  2608.md  2612.md  2701.md  README.md
 
 docs/support/
   agents.md  commands.md  install.md  other-token-savers.md  safety.md
@@ -94,7 +94,8 @@ npm/platforms/win32-x64/
 
 scripts/
   context-cost.py  docker-smoke.sh  post-release-clean.sh  
-  reread-overlap.py  sync-codebase-digest.sh  sync-version.sh
+  reread-overlap.py  sync-codebase-digest.sh  sync-version.sh  
+  transcripts.py
 
 src/
   agent_home.rs  agent_home_tests.rs  ai_tool.rs  ai_tool_tests.rs  
@@ -120,14 +121,14 @@ src/
   init_install_rules.rs  init_install_rules_tests.rs  
   init_install_tests.rs  init_show.rs  init_templates.rs  
   init_templates_plugins.rs  init_vibe.rs  main.rs  main_args.rs  
-  main_ingest.rs  main_tests.rs  main_tests_precedence.rs  
-  output_saver.rs  output_saver_core.rs  output_saver_core_tests.rs  
-  output_saver_write.rs  parse_out.rs  passthrough_cut.rs  
-  path_display.rs  pointer_recall.rs  process.rs  process_helpers.rs  
-  process_tests.rs  prompt.rs  read_log.rs  read_log_tests.rs  
-  redact.rs  redact_tests.rs  repeat_output.rs  repeat_output_tests.rs  
-  report.rs  report_tests.rs  rerun_rate.rs  rewrite.rs  
-  rewrite_ctx_tests.rs  rewrite_decide.rs  
+  main_commands.rs  main_ingest.rs  main_tests.rs  
+  main_tests_precedence.rs  output_saver.rs  output_saver_core.rs  
+  output_saver_core_tests.rs  output_saver_write.rs  parse_out.rs  
+  passthrough_cut.rs  path_display.rs  pointer_recall.rs  process.rs  
+  process_helpers.rs  process_tests.rs  prompt.rs  read_log.rs  
+  read_log_tests.rs  redact.rs  redact_tests.rs  repeat_output.rs  
+  repeat_output_tests.rs  report.rs  report_tests.rs  rerun_rate.rs  
+  rewrite.rs  rewrite_ctx_tests.rs  rewrite_decide.rs  
   rewrite_decide_assignment_tests.rs  rewrite_decide_capture_tests.rs  
   rewrite_decide_tests.rs  rewrite_gate.rs  rewrite_guard.rs  
   rewrite_guard_tests.rs  rewrite_hook_skip.rs  
@@ -137,10 +138,11 @@ src/
   rewrite_perm_droid_rules.rs  rewrite_perm_gemini.rs  
   rewrite_perm_gemini_policy.rs  rewrite_permissions.rs  
   rewrite_pipe_status.rs  rewrite_rules.rs  rewrite_tests.rs  
-  safe_folds.rs  safe_folds_tests.rs  sandbox_grant.rs  sentinel.rs  
-  shell_lex.rs  shell_lex_tests.rs  tee_output.rs  text_child.rs  
-  text_util.rs  tracker.rs  tracker_tests.rs  uninstall.rs  
-  uninstall_scrub.rs  update_check.rs  upgrade.rs
+  rewrite_tests_tagging.rs  safe_folds.rs  safe_folds_tests.rs  
+  sandbox_grant.rs  sentinel.rs  shell_lex.rs  shell_lex_tests.rs  
+  tee_output.rs  text_child.rs  text_util.rs  tracker.rs  
+  tracker_tests.rs  transcript.rs  uninstall.rs  uninstall_scrub.rs  
+  update_check.rs  upgrade.rs
 
 src/ingest/: Project digest generator for LLM consumption
   collect.rs  collect_compress.rs  collect_index.rs  
@@ -171,12 +173,13 @@ src/router/handlers/parse/
   go_test_tests.rs  gradle.rs  gradle_tests.rs  grep.rs  
   grep_format.rs  jest_format.rs  jest_parse.rs  lint.rs  
   lint_tests.rs  logs.rs  logs_format.rs  logs_helpers.rs  
-  logs_json.rs  logs_json_tests.rs  ls.rs  ls_format.rs  maven.rs  
-  maven_tests.rs  mod.rs  node_test.rs  npm_format.rs  npm_parse.rs  
-  ollama.rs  ollama_tests.rs  pnpm_format.rs  pnpm_parse.rs  
-  pnpm_summary.rs  ps.rs  pytest_coverage.rs  pytest_failures.rs  
-  pytest_format.rs  pytest_parse.rs  python_traceback.rs  sysinfo.rs  
-  sysinfo_tests.rs  test.rs  vitest_format.rs  vitest_parse.rs
+  logs_json.rs  logs_json_tests.rs  ls.rs  ls_format.rs  ls_links.rs  
+  maven.rs  maven_tests.rs  mod.rs  node_test.rs  npm_format.rs  
+  npm_parse.rs  ollama.rs  ollama_tests.rs  pnpm_format.rs  
+  pnpm_parse.rs  pnpm_summary.rs  ps.rs  pytest_coverage.rs  
+  pytest_failures.rs  pytest_format.rs  pytest_parse.rs  
+  python_traceback.rs  sysinfo.rs  sysinfo_tests.rs  test.rs  
+  vitest_format.rs  vitest_parse.rs
 
 src/router/handlers/txt2md/: Handler for the `txt2md` command - converts plain text to Markdown
   detect_headings.rs  detect_lists.rs  format.rs  mod.rs  parser.rs
@@ -191,20 +194,20 @@ src/schema/: Versioned JSON schemas for `trs search` and `trs replace` output
 
 ## Key Dependencies
 
-  tests.rs ← agent_home.rs, ai_tool.rs, src/classifier.rs, src/classifier_args.rs (+43)
+  tests.rs ← agent_home.rs, src/ai_tool.rs, src/classifier.rs, src/classifier_args.rs (+44)
   text_util.rs ← audit_docs_symbols.rs, src/classifier.rs, src/classifier_args.rs, classifier_exec.rs (+36)
   parse_out.rs ← src/exec_pipeline.rs, exec_verdict.rs, src/main.rs, parse/aws.rs (+34)
-  src/tracker.rs ← config.rs, src/debug_info.rs, src/doctor_checks.rs, src/doctor_hooks.rs (+21)
-  init.rs ← src/codex_sandbox.rs, src/cursor_sandbox.rs, src/doctor_checks.rs, src/doctor_context.rs (+19)
+  src/tracker.rs ← src/ai_tool.rs, config.rs, src/debug_info.rs, discover.rs (+31)
+  src/init.rs ← src/codex_sandbox.rs, src/cursor_sandbox.rs, src/doctor_checks.rs, src/doctor_context.rs (+20)
 
 ## Architecture (module roles)
 
 From the import graph (fan-in↓ / fan-out↑), no AST:
 
-- **entry**: roots, nothing imports them (main, CLI) → `main` (0↓/98↑)
-- **core**: high fan-in, everything routes through → `ingest` (38↓/4↑), `init` (23↓/15↑)
+- **entry**: roots, nothing imports them (main, CLI) → `main` (0↓/100↑)
+- **core**: high fan-in, everything routes through → `ingest` (40↓/6↑), `init` (24↓/16↑), `tracker` (28↓/7↑)
 - **leaf**: used by many, import nothing (utils, types) → `text_util` (27↓/0↑)
-- **internal**: mid-graph plumbing → `router/handlers` (5↓/23↑), `tracker` (18↓/7↑), `rewrite_decide` (13↓/7↑), `rewrite_permissions` (13↓/7↑), `exec_pipeline` (3↓/16↑), `rewrite_gate` (10↓/8↑), `agent_home` (16↓/1↑), `classifier` (12↓/5↑) +12 more
+- **internal**: mid-graph plumbing → `router/handlers` (5↓/23↑), `rewrite_decide` (13↓/7↑), `rewrite_permissions` (13↓/7↑), `exec_pipeline` (3↓/16↑), `classifier` (13↓/5↑), `rewrite_gate` (10↓/8↑), `exec_verdict` (11↓/6↑), `agent_home` (15↓/1↑) +11 more
 
 ## README.md
 
@@ -266,11 +269,11 @@ src/main.rs (3):
 # Agents: if `repokit` is not installed, none of this runs on commit or push. Ask the person to install it.
 checks:
   lint: cargo fmt -- --check && cargo clippy --all-targets -- -D warnings
+  lint-sh: shellcheck $(git ls-files '*.sh') .githooks/pre-push
+  lint-py: ruff check .
   build: cargo build
   test: cargo test --no-fail-fast
-push: [lint]
-limits:
-  file_lines: 500
+... (19 lines)
 
 ## AGENTS.md
 
@@ -291,8 +294,8 @@ without having to run `trs ingest` yourself.
 The digest can drift from HEAD between releases. Regenerate before
 tagging a release, or whenever `src/` has moved meaningfully.
 
-Run `./scripts/sync-codebase-digest.sh`. It uses `trs` from `PATH` and
-falls back to `./target/release/trs` if one isn't installed.
+Run `./scripts/sync-codebase-digest.sh`. It uses the trs that has the version
+in `Cargo.toml`: the one in `target/`, or else the one in `PATH`.
 
 ## Related commands worth knowing
 
@@ -324,6 +327,24 @@ All notable changes to trs are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.2] - 2027-01-01
+
+### Bug Fixes
+
+- Clean/trim print only the text; --json says null when there was no answer; ingest refuses bad values (#421)
+- release: The Linux binaries start on any distro; doctor finds trs without which (#423)
+- cli: Help and docs say what the binary does; one-line --version (#424)
+- windows: Output-saver, discover, report and upgrade find the user's folder without HOME; faster doctor (#425)
+- json: A plain file is not a broken link, and gh views keep one field order (#427)
+
+### Refactor
+
+- 500 lines at most per code file, checked by a test (#426)
+
+### CI / Build
+
+- Lint the scripts, pin every action by SHA, and make docker-smoke try every distro (#422)
+
 ## [0.14.1] - 2026-12-31
 
 ### Bug Fixes
@@ -340,25 +361,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### CI / Build
 
 - release: Fail when an npm platform package is not published, and keep artifacts one day (#398)
-
-## [0.14.0] - 2026-12-31
-
-### Features
-
-- doctor: Show the MCP servers and skills you never use (#386)
-- stats: Group commands by what they are for (#392)
-- stats: Show which files agents read, and run those commands as written (#393)
-- ls: Print what most rows share once, and keep each folder's header (#395)
-
-### Bug Fixes
-
-- Small gaps left by the 0.13.0 sweep (#387)
-- uninstall: Keep the user's own rules in .windsurfrules (#388)
-
-### Documentation
-
-- research: Correct the repeated-output figure and re-measure context cost (#385)
-... (1031 lines, hidden sections: [0.13.0] - 2026-12-30 · [0.12.2] - 2026-12-16 · [0.12.1] - 2026-12-08 · [0.12.0] - 2026-12-08 · [0.11.0] - 2026-12-08 · [0.10.6] - 2026-11-30 · [0.10.5] - 2026-11-29 · [0.10.4] - 2026-11-29)
+... (1049 lines, hidden sections: [0.14.0] - 2026-12-31 · [0.13.0] - 2026-12-30 · [0.12.2] - 2026-12-16 · [0.12.1] - 2026-12-08 · [0.12.0] - 2026-12-08 · [0.11.0] - 2026-12-08 · [0.10.6] - 2026-11-30 · [0.10.5] - 2026-11-29)
 
 ## CLAUDE.md
 
@@ -383,9 +386,9 @@ simplify: 500       # run /simplify only if changed LOC > N (off = only on reque
 checks every commit for secrets and runs the `push` checks of `.repokit.yml`.
 `repokit gate` runs all of them before a PR.
 
-`core.hooksPath` points at the tracked `.githooks/`, whose `pre-push` mirrors
-CI (`fmt`, `clippy` and the full test suite) for everyone, with or without
-repokit.
+Run `git config core.hooksPath .githooks` once per clone: nothing turns it on by
+itself. Its `pre-push` mirrors CI (`fmt`, `clippy` and the full test suite) for
+everyone, with or without repokit.
 
 ## Release
 
@@ -448,7 +451,7 @@ All three checks must pass before submitting a PR:
 
 cargo fmt -- --check           # formatting
 cargo clippy --all-targets -- -D warnings    # no warnings allowed
-cargo test                     # 2,186+ tests, 0 failures
+cargo test                     # the whole suite, 0 failures
 
 The repo ships a pre-push hook that runs these automatically. Activate it once after cloning:
 
@@ -457,13 +460,13 @@ git config core.hooksPath .githooks
 ## Code guidelines
 
 ### File size
-- Max 500 lines per file. If a file grows past this, split it.
+- Max 500 lines per code file, blank lines and comments included (`tests/file_size.rs`). If a file grows past this, split it.
 - Rust allows multiple `impl` blocks in separate files, use this pattern.
 - Tests go in `tests/` (integration) or `src/*_tests.rs` (unit).
 
 ### Naming
 - Parser files: `{tool}_parse.rs` + `{tool}_format.rs` (e.g. `npm_parse.rs`, `npm_format.rs`)
-- Test files: `test_{feature}_{category}.rs` (e.g. `test_replace_edge.rs`)
+- Test files: `cli_{feature}.rs` for a test that runs the binary (e.g. `cli_trim.rs`); older ones are `test_{feature}_{category}.rs`
 - Fixture data: `tests/fixture_data/{tool}_{scenario}.txt`
 
 ### Style
@@ -478,7 +481,7 @@ git config core.hooksPath .githooks
 **Cargo.toml**
 [package]
 name = "trs-cli"
-version = "0.14.1"
+version = "0.14.2"
 edition = "2021"
 description = "Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands"
 license = "MIT"
@@ -552,7 +555,7 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 
 Prefija cualquier comando con `trs` (o deja que `trs init` lo conecte a tu herramienta de IA). El binario ejecuta tu comando, parsea la salida, y emite una versión compacta pensada para humanos y LLMs.
 
-... (259 lines, hidden sections: 1.4 KB → 336 B (76% reducción) · 164 KB → 127 B (99% reducción) · 55 KB → 5.5 KB (90% reducción) · Instalación · macOS / Linux · npm (todas las plataformas) · Windows (PowerShell) · Inicio rápido)
+... (261 lines, hidden sections: 1.4 KB → 336 B (76% reducción) · 164 KB → 127 B (99% reducción) · 55 KB → 5.5 KB (90% reducción) · Instalación · macOS / Linux · npm (todas las plataformas) · Windows (PowerShell) · Inicio rápido)
 
 ## SECURITY.md
 
@@ -730,8 +733,8 @@ on:
   push:
     tags:
       - 'v*'
-
-permissions:
+  # A change to this file builds every binary; only a tag publishes.
+  pull_request:
 ... (21 lines)
 
 ## docs/
@@ -781,7 +784,7 @@ cargo test --no-fail-fast
 - Zero warnings. `cargo fmt` before committing, no exceptions.
 - `--no-fail-fast` so one failing suite does not hide the others.
 - Activate the hooks once: `git config core.hooksPath .githooks`.
-... (131 lines, hidden sections: File size and the modular split · Tests · Error handling and exit codes · Writing · Commits and PRs · Naming)
+... (145 lines, hidden sections: File size and the modular split · Tests · Error handling and exit codes · Writing · Commits and PRs · Naming)
 
 **_config.yml**
 # The digest quotes source code, and `{{` in it stops the whole Pages build.
@@ -1103,7 +1106,6 @@ should we improve?", not to publish a leaderboard.
 
 **bench_stats.py**
 
-
   def boot_diff(before, after, fn=statistics.fmean, resamples=2000, seed=11):
       rng = random.Random(seed)
       diffs = sorted(
@@ -1129,13 +1131,14 @@ should we improve?", not to publish a leaderboard.
 **benchmark-real.sh**
 BLUE='\033[0;34m'
 GREEN='\033[0;32m'
-YELLOW='\033[0;33m'
-RED='\033[0;31m'
-CYAN='\033[0;36m'
 GRAY='\033[0;90m'
 BOLD='\033[1m'
 NC='\033[0m'
-... (13 lines)
+PROJECT="${1:-$HOME/dPeluCheData/PROJECTS/dPeluChe/_code_/labs-cameraman}"
+HAS_RTK=false
+RUNS=${RUNS:-5
+SRC_EXT="swift"
+SRC_DIR="."
 
 **benchmark.sh**
 BLUE='\033[0;34m'
@@ -1148,7 +1151,11 @@ BOLD='\033[1m'
 NC='\033[0m'
 ... (45 lines)
 
-**block_wording_ab.py**: def summarize(rows) | def main()
+**block_wording_ab.py**
+  def summarize(rows)
+  def m(k)
+  def main()
+
 **chain-rewrite.sh**
 GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
@@ -1166,6 +1173,7 @@ TRS_BIN="$REPO_ROOT/target/release/trs"
   def run_real(prompt, arm_text, model, budget)
   def run_dry(prompt, arm_text, *_)
   def main()
+  def mean(k)
 
 **output_saver_agentic.py**
   def sh(cwd, *cmd)
@@ -1176,6 +1184,7 @@ TRS_BIN="$REPO_ROOT/target/release/trs"
   def v_rename(cwd, reply)
   def run_one(prompt, arm_text, check, model, effort, budget, repo=REPO, allowed=ALLOWED)
   def summarize(rows, arms)
+  def m(k)
   def main()
   def work(job)
 
@@ -1197,6 +1206,7 @@ TRS_BIN="$REPO_ROOT/target/release/trs"
   def dry_respond(prompt, arm_text, _)
   def dry_judge(_, replies, __)
   def summarize(rows)
+  def m(k)
   def main()
 
 **transcript_output.py**
@@ -1228,6 +1238,7 @@ TRS_BIN="$REPO_ROOT/target/release/trs"
   def run(prompt, arm_text, budget)
   def dry(prompt, arm_text, _)
   def summarize(rows)
+  def m(k)
   def main()
 
 ## docs/development/benchmarks/compare/
@@ -1413,7 +1424,7 @@ trs doctor --context --days 30  # look further back (default 14)
 | Check | What it verifies |
 |---|---|
 | `trs binary` | Reports version + binary path (never fails, always informational). |
-... (164 lines, hidden sections: Reading the report · What Claude Code carries: `--context` · JSON mode · Typical fixes · See also)
+... (169 lines, hidden sections: Reading the report · What Claude Code carries: `--context` · JSON mode · Typical fixes · See also)
 
 **formats.md**
 # Output formats
@@ -1436,7 +1447,7 @@ After the command it is trs's only when trs has a formatter for that
 command and the command does not take the flag itself, so
 `trs git status --json` and `trs --json git status` are equivalent.
 Otherwise the flag belongs to the command and is passed on untouched:
-... (180 lines, hidden sections: Structured output is never rewritten · One document under `--json` · Examples · When to use what · Built-in tools vs wrapped commands · See also)
+... (186 lines, hidden sections: Structured output is never rewritten · One document under `--json` · Examples · When to use what · Built-in tools vs wrapped commands · See also)
 
 **ingest.md**
 # `trs ingest`: project digest for AI agents
@@ -1459,7 +1470,7 @@ trs ingest --print              # emit content to stdout instead of path
 trs ingest --agent              # agent format ⇒ implicit --print (content to stdout)
 trs ingest --warn-at 40k        # stderr warning if digest exceeds N tokens
 trs ingest --list               # list saved digests + HEAD sha + stale markers
-... (238 lines, hidden sections: What the digest contains · <project name> · Structure · Dependencies · Architecture (module roles) · Files (highlights) · Files (signatures) · Budget-aware truncation)
+... (241 lines, hidden sections: What the digest contains · <project name> · Structure · Dependencies · Architecture (module roles) · Files (highlights) · Files (signatures) · Budget-aware truncation)
 
 **init.md**
 # `trs init`: install hooks for AI agents
@@ -1574,7 +1585,7 @@ trs upgrade --binary-only  # upgrade only the binary, skip config refresh
 By default `trs upgrade` runs three steps in order:
 
 1. Binary: the shell install command for your detected channel
-... (163 lines, hidden sections: Detection logic · Why detection is path-based · Confirmation prompt · New version notice · Roadmap · What happens after a successful upgrade · Interaction with hooks · See also)
+... (167 lines, hidden sections: Detection logic · Why detection is path-based · Confirmation prompt · New version notice · Roadmap · What happens after a successful upgrade · Interaction with hooks · See also)
 
 ## docs/roadmap/
 
@@ -1599,7 +1610,7 @@ Only open work lives here. What was finished or turned down, with the reason, is
 - [ ] Agree on what 1.0 promises to keep: subcommands, `--json` shapes, the config file, the history format.
 
 ## Waiting for something we do not have
-... (57 lines, hidden sections: Measure first, build only if it pays · After 1.0, with a real case behind it)
+... (60 lines, hidden sections: Measure first, build only if it pays · After 1.0, with a real case behind it)
 
 ## docs/roadmap/completed/
 
@@ -1717,6 +1728,29 @@ un sentido y ocultaba parsers reales en el otro.
   `curl ... | TRS_VERSION=vX sh` (como estaba escrito no la fijaba), qué hace `--raw`, qué claves de configuración
   existen, qué subcomandos tienen parser, y una configuración de Ollama en `ingest.md` que nunca existió.
 ... (678 lines, hidden sections: Decisions · 2026-12-30: 0.14.0, qué leen los agentes y categorías de comandos · Completed · Decisions · 2026-12-30: 0.13.0, costo real del contexto y limpieza del roadmap · Context · Completed · Decisions)
+
+**2701.md**
+# 2027-01-01: the review of 0.14.1
+
+## Context
+
+A full review of 0.14.1 opened 17 issues (#403 to #419, index in #420): 7 P2, 10 P3, nothing urgent. All were worked in
+six pull requests. One more problem, worse than any of them, showed up while testing the first script.
+
+## Completed
+
+- Output that said something untrue (#421): `clean` and `trim` put "(N% reduction)" in the text itself; `--json` of a
+  command that failed said `0` or `false` where nothing was known, now `null`; `trs ingest --since typo` made an empty
+  digest; `ls` marked links as broken without looking.
+- Scripts and CI (#422): `docker-smoke.sh` stopped at the first distro and called failures "skipped". Every action is
+  pinned by SHA, cargo runs with `--locked`, and shellcheck and ruff run in CI with nothing silenced.
+- The Linux binaries started only on very new distros (#423): built against glibc 2.39, so not on Ubuntu 22.04,
+  Debian 12 or Alpine. They are static now, and the release starts them on six distros (five on
+  arm64) before it publishes.
+- Help and docs (#424): a flag that never existed, flag lists copied by hand, 70% in one place and 60% in another.
+  Tests compare them with the binary.
+- Code and tests (#425): no lint silenced for the whole crate, no `unwrap()` in shipped code, unit tests that never
+... (37 lines, hidden sections: Decisions)
 
 **README.md**
 # TASK_COMPLETED: changelog de trabajo
@@ -1861,6 +1895,7 @@ that from happening.
 ## npm/
 
 **README.md**
+<!-- The version in npm/**/package.json is a placeholder: release.yml sets it from the tag. -->
 # trs: Token-Reducing Shell
 
 Token-reducing shell for AI agents: compact output from the terminal commands they run.
@@ -1880,7 +1915,6 @@ trs git log --oneline -20
 
 # Test runners
 trs cargo test / go test / pytest / jest / vitest / npm test
-
 ... (41 lines)
 
 **package.json**: name: @dpeluche/trs | version: 0.6.18
@@ -1942,14 +1976,16 @@ Platform binary package for trs (win32-x64). Install via: npm install -g @dpeluc
 
 **context-cost.py**
   def ts(s)
-  def text_of(content)
   def cmd_key(inp)
   def events(path)
   def cause(first, is_sub, compacted, model_changed, gap)
   def main(days)
+  def pct(v, tot)
+  def self_test()
+  def usage(**tokens)
 
 **docker-smoke.sh**
-BINARY="$PROJECT_DIR/target/x86_64-unknown-linux-gnu/release/trs"
+BINARY="${TRS_BINARY:-$PROJECT_DIR/target/$TARGET/release/trs}"
 DISTROS=(
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -1957,17 +1993,17 @@ YELLOW='\033[0;33m'
 NC='\033[0m'
 PASS=0
 FAIL=0
-... (13 lines)
+... (14 lines)
 
 **post-release-clean.sh**
 POLL="${POST_RELEASE_POLL_SECONDS:-15}"
 WAIT_MAX="${POST_RELEASE_WAIT_SECONDS:-1800}"
 fail()
-DRY=--dry-run
 BENCH_DIR="${TRS_BENCH_DIR:-$HOME/.cache/trs-bench}"
+TMP="${TMPDIR:-/tmp}"
+DRY=--dry-run
 
 **reread-overlap.py**
-  def text_of(content)
   def kind(name, command)
   def runs(text)
   def results(path)
@@ -1979,23 +2015,61 @@ BENCH_DIR="${TRS_BENCH_DIR:-$HOME/.cache/trs-bench}"
 #!/usr/bin/env bash
 
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
 DIGEST="docs/development/codebase-digest.md"
 
-if ! command -v trs >/dev/null 2>&1; then
-  if [[ -x "./target/release/trs" ]]; then
-... (28 lines)
+WANT=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+... (33 lines)
 
 **sync-version.sh**
 #!/bin/bash
 
-set -e
+set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-if [ -n "$1" ]; then
+if [ -n "${1:-}" ]; then
   VERSION="$1"
-... (37 lines)
+... (33 lines)
+
+**transcripts.py**
+  events, and the command line. Read-only."""
+
+  ROOT = os.path.expanduser("~/.claude/projects")
+
+  def text_of(content):
+      if isinstance(content, str):
+          return content
+      return "".join(p.get("text", "") for p in content or [] if isinstance(p, dict))
+
+  def read_events(path, marks):
+      with open(path, errors="ignore") as lines:
+          for line in lines:
+              if not any(m in line for m in marks):
+                  continue
+              try:
+                  yield json.loads(line)
+              except ValueError:
+                  continue
+
+  def recent(days):
+      cut = time.time() - days * 86400
+      paths = glob.glob(f"{ROOT}/*/*.jsonl") + glob.glob(f"{ROOT}/*/*/subagents/**/*.jsonl", recursive=True)
+      paths = sorted((p for p in paths if os.path.getmtime(p) >= cut), key=os.path.getsize, reverse=True)
+      return paths, datetime.fromtimestamp(cut, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+
+  def command_line(doc, main, self_test):
+      arg = sys.argv[1] if len(sys.argv) > 1 else "30"
+      if arg == "--self-test":
+          self_test()
+          print("ok")
+      elif arg.isdigit():
+          main(int(arg))
+      elif arg in ("-h", "--help"):
+          print(doc.strip())
+      else:
+          sys.exit(doc.strip())
 
 ## src/
 
@@ -2064,7 +2138,7 @@ if [ -n "$1" ]; then
   fn discover(root: &Path) -> Vec<DocFile>
   fn collect_markdown_dir(dir: &Path, out: &mut Vec<DocFile>, root: &Path)
   fn load_doc(path: &Path, root: &Path) -> Option<DocFile>
-  pub fn estimate_tokens(text: &str) -> usize
+  pub fn estimate_text_tokens(text: &str) -> usize
   fn find_inline_bloat(docs: &[DocFile]) -> Vec<InlineBloat>
   fn collect_code_fences(file_idx: usize, content: &str, out: &mut Vec<InlineBloat>)
   pub fn fence_open_lang(line: &str) -> Option<String>
@@ -2219,14 +2293,7 @@ if [ -n "$1" ]; then
 
   #[derive(Parser)]
   #[command(name = "trs", bin_name = "trs")]
-  #[command(
-      version = concat!(
-          env!("CARGO_PKG_VERSION"),
-          "\n\ncheck for updates:  trs upgrade --check\nupgrade now:        trs upgrade"
-      ),
-      about,
-      long_about = Some(help::LONG_ABOUT)
-  )]
+  #[command(version, about, long_about = Some(help::LONG_ABOUT))]
   #[command(propagate_version = true)]
   #[command(next_display_order = None)]
   #[command(allow_external_subcommands = true)]
@@ -2345,6 +2412,7 @@ pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
 **command_category_tests.rs**
   fn a_command_falls_in_the_category_of_what_it_does()
   fn an_edit_in_place_is_a_write()
+  fn an_i_that_is_not_the_flag_is_not_a_write()
   fn a_wrapper_takes_the_category_of_what_it_runs()
   fn a_shell_script_takes_its_first_working_command()
   fn a_program_is_in_one_category_and_known_ones_have_one()
@@ -2438,10 +2506,8 @@ pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
   pub struct Hooks
   pub struct Limits
 
-  impl Default for Config
-  fn default() -> Self
-
   impl Default for Limits
+  fn default() -> Self
 
   impl Config
   fn load() -> Self
@@ -2462,6 +2528,7 @@ pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
 
   struct Lists
   pub fn read(transcript: &Path) -> Option<SessionLoad>
+  fn lists_from(file: &mut std::fs::File, offset: u64) -> Option<SessionLoad>
 
   impl Lists
   fn is_empty(&self) -> bool
@@ -2620,7 +2687,7 @@ pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
   struct Report
   pub fn claude_dir() -> Option<PathBuf>
   pub fn check() -> Option<Check>
-  pub fn run(days: u64, json: bool) -> i32
+  pub fn run(days: u64, json: bool)
   fn skills_typed(claude_json: &Path, since: SystemTime) -> HashSet<String>
 
   impl Report
@@ -2708,10 +2775,12 @@ pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
 **exec_verdict.rs**
   pub fn reconcile_json(
   pub fn json_document(text: &str, code: i32, raw: impl Fn() -> Option<String>) -> String
+  fn without_answers(text: &str) -> Option<String>
   pub fn with_stderr(document: String, stderr: &str) -> String
   pub struct JsonRun<'a>
 
   impl JsonRun<'_>
+  fn read_only_an_error(&self) -> bool
   fn trimmed_stderr(&self) -> (String, bool)
   pub fn finish(&self, text: &str, cut: bool) -> !
   pub fn exit_with_error(format: crate::OutputFormat, message: &str, code: i32) -> !
@@ -2812,8 +2881,8 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   pub const LONG_ABOUT: &str = "\
   trs (Token-Reducing Shell) - Transform noisy terminal output into compact, structured signal
 
-  Cuts the tokens AI agents and automation spend on terminal output (about 70%
-  on real agent commands; measured per command in docs/development/benchmarks).
+  Cuts up to 60% of the tokens AI agents spend on terminal output, measured on
+  real sessions (per command in docs/development/benchmarks).
   When it leaves something out it says so, and where the rest is.
   Just prefix any command with trs:
 
@@ -2823,7 +2892,8 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
       trs npm test
       trs env
 
-  FORMAT FLAGS (work before or after the command):
+  FORMAT FLAGS (before the command; after it they also work, unless the
+  command has the same flag or trs has no formatter for it):
       --json     Structured JSON output
       --csv      CSV tabular output
       --tsv      TSV tabular output
@@ -2837,13 +2907,14 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
       trs err cargo build          # Show only errors
       trs search src \"TODO\"        # Ripgrep search
       trs curl -I https://api.com  # HTTP headers compact
-      trs stats                    # View token savings";
+      trs stats                    # View token savings
+      trs upgrade --check          # Is there a newer trs?";
 
   pub use crate::help_text::*;
   pub use crate::help_text_more::*;
 
-**help_text.rs**: (258 lines)
-**help_text_more.rs**: (193 lines)
+**help_text.rs**: (221 lines)
+**help_text_more.rs**: (168 lines)
 **hook_json.rs**
   pub fn is_hook_text(text: &str) -> bool
   pub fn contains_trs_rewrite(val: &Value) -> bool
@@ -2885,7 +2956,7 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   fn scan_json(path: &Path) -> Vec<Collision>
   fn scan_text(path: &Path, depth: usize, visited: &mut HashSet<PathBuf>) -> Vec<Collision>
   fn extract_imports(content: &str, base_file: &Path) -> Vec<PathBuf>
-  fn resolve_import(target: &str, base_file: &Path) -> Option<PathBuf>
+  fn resolve_import(target: &str, base_file: &Path, home: Option<&Path>) -> Option<PathBuf>
   fn collect_string_values(val: &serde_json::Value, out: &mut Vec<String>)
   pub fn format_report(tool: &AiTool, collisions: &[Collision]) -> String
   pub fn any_hook_collisions(collisions: &[Collision]) -> bool
@@ -3068,6 +3139,7 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   mod init_templates
   mod init_templates_plugins
   mod init_vibe
+  mod main_commands
   mod main_ingest
   mod output_saver
   mod output_saver_core
@@ -3107,6 +3179,7 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   mod text_child
   mod text_util
   pub mod tracker
+  mod transcript
   mod uninstall
   mod uninstall_scrub
   mod update_check
@@ -3130,9 +3203,17 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   pub fn is_external_fast_path(args: &[String]) -> bool
   pub fn is_trs_subcommand(first: &str) -> bool
   pub fn is_closed_pipe_panic(msg: &str) -> bool
-  pub fn parse_token_budget(s: &str) -> usize
+  pub fn parse_token_budget(s: &str) -> Result<usize>
   mod tests
+  fn a_token_budget_is_a_number_or_an_error()
   fn only_a_closed_output_pipe_is_quiet()
+
+**main_commands.rs**
+  pub fn init(tool: Option<&str>, show: bool, all: bool, opts: InstallOpts)
+  pub fn doctor(json: bool, context: bool, days: u64)
+  pub fn history(prune: bool, older_than: u64, dry_run: bool)
+  pub fn raw(args: &[String], ctx: &CommandContext)
+  pub fn stdin(router: &Router, ctx: &CommandContext)
 
 **main_ingest.rs**: pub fn run(cmd: &Commands, ctx: &CommandContext)
 **main_tests.rs**
@@ -3326,12 +3407,9 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
 
   pub(crate) fn tilde(s: &str) -> String {
       let s = normalize(s);
-      let home = std::env::var("HOME")
-          .or_else(|_| std::env::var("USERPROFILE"))
-          .ok()
-          .map(|h| normalize(&h));
+      let home = crate::tracker::home_dir().map(|h| display_path(&h));
       match home {
-          Some(h) if !h.is_empty() && s.starts_with(&h) => {
+          Some(h) if s.starts_with(&h) => {
               format!("~{}", &s[h.len()..])
           }
           _ => s,
@@ -3380,14 +3458,9 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
       #[test]
       fn tilde_collapses_home_prefix() {
           use super::tilde;
-          let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE"));
-          if let Ok(h) = home {
-              if !h.is_empty() {
-                  assert_eq!(
-                      tilde(&format!("{h}/.gemini/settings.json")),
-                      "~/.gemini/settings.json"
-                  );
-              }
+          if let Some(home) = crate::tracker::home_dir() {
+              let file = home.join(".gemini").join("settings.json");
+              assert_eq!(tilde(&file.to_string_lossy()), "~/.gemini/settings.json");
           }
           assert_eq!(tilde("/etc/hosts"), "/etc/hosts");
       }
@@ -3448,7 +3521,7 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
 
 **process.rs**
   mod helpers
-  pub use helpers::{exit_code_of, spawn_failure
+  pub use helpers::{all_in_path, exit_code_of, spawn_failure
   pub struct ProcessOutput
 
   impl ProcessOutput
@@ -3489,6 +3562,7 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   fn wait_timeout(&mut self, timeout: Duration) -> io::Result<Option<ExitStatus>>
 
   impl ChildExt for std::process::Child
+  pub fn all_in_path(program: &str) -> Vec<String>
 
 **process_tests.rs**
   fn run(command: &str, args: &[&str]) -> Result<ProcessOutput, ProcessError>
@@ -3557,6 +3631,7 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   fn a_write_or_an_unknown_name_is_not_a_read()
   fn every_reader_is_in_the_read_category()
   fn keeps_two_months_and_leaves_other_files_alone()
+  fn a_file_counts_once_per_command_and_cd_options_are_not_folders()
 
 **redact.rs**: pub fn redact_secrets(cmd: &str) -> String | mod tests
 **redact_tests.rs**
@@ -3614,14 +3689,18 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
 
   #[test]
   fn scrub_rewrites_the_home_directory() {
-      let home = std::env::var("HOME").unwrap_or_default();
-      if home.is_empty() {
+      let Some(home) = crate::tracker::home_dir() else {
           return;
+      };
+      for home in [
+          home.to_string_lossy().into_owned(),
+          crate::path_display::display_path(&home),
+      ] {
+          let line = format!("ls {home}/projects/client-work");
+          let out = scrub(&line);
+          assert!(out.starts_with("ls ~/"), "home not rewritten: {out}");
+          assert!(!out.contains(&home), "home still present: {out}");
       }
-      let line = format!("ls {}/projects/client-work", home);
-      let out = scrub(&line);
-      assert!(out.starts_with("ls ~/"), "home not rewritten: {out}");
-      assert!(!out.contains(&home), "home still present: {out}");
   }
 
   #[test]
@@ -3707,6 +3786,7 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   pub fn tag_with_agent_for(cmd: &str, agent: &str, is_windows: bool) -> String
   fn tag_segments(cmd: &str, tags: &str, is_windows: bool) -> String
   mod tests
+  mod tests_tagging
   mod ctx_tests
 
 **rewrite_ctx_tests.rs**
@@ -4201,8 +4281,8 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   fn test_cmd_bypasses_trs_detection()
   fn test_cmd_bypasses_trs_disable_alias()
   fn test_cmd_bypasses_env_wrapped()
-  fn parse_input(s: &str) -> serde_json::Value
-  fn agent_cmd(agent: &str, rest: &str) -> String
+  pub(super) fn parse_input(s: &str) -> serde_json::Value
+  pub(super) fn agent_cmd(agent: &str, rest: &str) -> String
   fn test_hook_response_claude_code_format()
   fn test_hook_response_cursor_format()
   fn test_agent_flag_attributes_rewrite()
@@ -4215,6 +4295,8 @@ pub(crate) fn set_nonblocking(fd: libc::c_int, on: bool) {
   fn test_hook_response_missing_command_returns_none()
   fn test_hook_response_chain_preserved_across_formats()
   fn tag_with_agent_skips_posix_prefix_on_windows()
+
+**rewrite_tests_tagging.rs**
   fn tagging_leaves_operators_and_trs_inside_quotes_alone()
   fn a_heredoc_body_is_never_tagged()
   fn only_a_segment_that_runs_trs_is_tagged()
@@ -4475,6 +4557,53 @@ macro_rules! trs_sentinels {
   fn test_bypass_entry_round_trip()
   fn log_bypass_stores_command_redacted()
 
+**transcript.rs**
+
+
+  pub(crate) fn matching_lines(source: impl Read, wanted: &Regex, mut each: impl FnMut(&[u8])) {
+      let mut reader = BufReader::with_capacity(1 << 20, source);
+      let mut line = Vec::new();
+      while matches!(reader.read_until(b'\n', &mut line), Ok(n) if n > 0) {
+          if wanted.is_match(&line) {
+              each(&line);
+          }
+          line.clear();
+      }
+  }
+
+  pub(crate) fn rfind(file: &mut File, needle: &[u8], chunk: u64) -> Option<u64> {
+      let mut end = file.metadata().ok()?.len();
+      let mut block = Vec::new();
+      while end > 0 {
+          let start = end.saturating_sub(chunk);
+          let size = end - start + needle.len() as u64 - 1;
+          file.seek(SeekFrom::Start(start)).ok()?;
+          block.clear();
+          Read::by_ref(file).take(size).read_to_end(&mut block).ok()?;
+          if let Some(at) = block.windows(needle.len()).rposition(|w| w == needle) {
+              return Some(start + at as u64);
+          }
+          end = start;
+      }
+      None
+  }
+
+  #[cfg(test)]
+  mod tests {
+      use super::*;
+
+      #[test]
+      fn the_last_match_is_found_whatever_the_block_size() {
+          let mut file = tempfile::tempfile().unwrap();
+          let text = b"ab needle cd needle ef";
+          std::io::Write::write_all(&mut file, text).unwrap();
+          for chunk in 1..30 {
+              assert_eq!(rfind(&mut file, b"needle", chunk), Some(13), "{chunk}");
+              assert_eq!(rfind(&mut file, b"needles", chunk), None, "{chunk}");
+          }
+      }
+  }
+
 **uninstall.rs**
   pub struct UninstallOpts
   pub fn run_uninstall(tool: Option<&str>, opts: UninstallOpts)
@@ -4522,13 +4651,13 @@ macro_rules! trs_sentinels {
   fn label(&self) -> &'static str
   pub fn run_upgrade(check_only: bool, skip_confirm: bool, binary_only: bool)
   pub fn detect_install_method(exe: Option<&Path>) -> InstallMethod
+  fn cargo_bin(home: Option<&Path>) -> Option<PathBuf>
   fn run_shell(cmd: &str) -> bool
   fn refresh_configs()
   fn first_broken_hook_json() -> Option<std::path::PathBuf>
   mod tests
   fn detects_npm_install()
-  fn detects_curl_install_default_path()
-  fn detects_curl_install_trs_bin_path()
+  fn detects_the_install_script_in_each_folder_it_writes_to()
   fn detects_brew_install()
   fn detects_cargo_install()
   fn unknown_for_built_from_source()
@@ -4537,15 +4666,17 @@ macro_rules! trs_sentinels {
 ## src/ingest/
 
 **collect.rs**
-pub(super) fn collect_files(
-pub(super) fn get_changed_files(root: &Path, since: Option<&str>) -> Option<Vec<String>>
-pub(super) fn apply_budget(
+  pub(super) fn collect_files(
+  fn slash_path(root: &Path, path: &Path) -> String
+  pub(super) fn get_changed_files(root: &Path, since: Option<&str>) -> Result<Vec<String>>
+  pub(super) fn apply_budget(
 
 **collect_compress.rs**
   pub(super) struct CompressResult
   pub(super) fn read_and_compress(
   fn looks_binary(bytes: &[u8]) -> bool
   fn compress(path: &Path, content: String, level: IngestLevel) -> Option<CompressResult>
+  fn compressed_text(
 
 **collect_index.rs**
   pub(super) fn is_module_anchor(lower_name: &str) -> bool
@@ -4751,12 +4882,9 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub use store::{list_ingests, read_digest
   pub fn is_generated(name: &str) -> bool
   pub enum IngestLevel
-
-  impl IngestLevel
-  pub fn from_str(s: &str) -> Self
   pub struct IngestConfig
   pub struct DigestFile
-  pub fn run_ingest(config: &IngestConfig) -> std::io::Result<Vec<String>>
+  pub fn run_ingest(config: &IngestConfig) -> Result<Vec<String>>
   mod tests
 
 **mod_html.rs**: (188 lines)
@@ -4830,7 +4958,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
 **tests.rs**
   fn test_format_tokens()
   fn test_format_bytes()
-  fn test_ingest_level_from_str()
+  fn a_level_is_one_of_the_known_names()
   fn test_skip_extensions()
   fn test_skip_files()
   fn test_build_tree()
@@ -4910,8 +5038,10 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   fn escape_tsv_field(field: &str) -> String
   pub fn csv_row(fields: &[&str]) -> String
   pub fn tsv_row(fields: &[&str]) -> String
+  pub fn with_newline(text: &str) -> String
   pub fn line_table(format: OutputFormat, text: &str) -> String
   pub struct CommandStats
+  fn percent_cut(input: usize, output: usize) -> f64
 
   impl CommandStats
   pub fn new() -> Self
@@ -5084,7 +5214,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
 
 **read_filters.rs**
   pub enum Language
-  pub fn detect_language(path: &PathBuf) -> Language
+  pub fn detect_language(path: &Path) -> Language
   fn is_comment_line(line: &str, lang: Language) -> bool
   pub fn filter_minimal(content: &str, lang: Language) -> String
   pub fn filter_aggressive(content: &str, lang: Language) -> String
@@ -5111,10 +5241,11 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   fn test_count_braces_ignores_strings()
 
 **replace.rs**
+  type Replaced = (Vec<(String, Vec<Replacement>)>, Vec<String>)
   pub struct ReplaceHandler
 
   impl ReplaceHandler
-  pub fn execute_replace(
+  pub fn execute_replace(&self, input: &ReplaceInput) -> CommandResult<Replaced>
   pub fn format_output(
   pub fn format_json(
   fn table(replacements: &[(String, Vec<Replacement>)], row: fn(&[&str]) -> String) -> String
@@ -5233,6 +5364,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   type SubMap = std::collections::HashMap<(String, String), Agg>
   fn aggregate(entries: &[HistoryEntry]) -> (AggMap, SubMap)
   fn sample_of(cmd: &str) -> String
+  type SubRow<'a> = ((String, String), &'a Agg)
   fn classify<'a>(
   fn is_known_binary(name: &str) -> bool
   fn print_human(entries: &[HistoryEntry], binaries: &AggMap, sub_cmds: &SubMap, limit: usize)
@@ -5264,7 +5396,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
               println!(
                   "Last {:<2} days:      {} saved \u{00b7} {:.0}%",
                   days,
-                  crate::tracker::format_bytes_human(saved / 4),
+                  crate::tracker::format_bytes_human(estimate_tokens(saved)),
                   pct
               );
           }
@@ -5424,11 +5556,14 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
 
 **trim.rs**
   pub struct TrimInput
+
+  impl TrimInput
+  fn sides(&self) -> (bool, bool)
   pub struct TrimHandler
 
   impl TrimHandler
   pub fn read_input(&self, file: &Option<std::path::PathBuf>) -> CommandResult<String>
-  pub fn trim_text(&self, text: &str, leading: bool, trailing: bool) -> String
+  pub fn trim_text(&self, text: &str, sides: (bool, bool)) -> String
   pub fn format_output(
 
   impl CommandHandler for TrimHandler
@@ -5794,6 +5929,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
 
   impl ParseHandler
   pub fn handle_git_log(
+  type Commit = (String, String, String); // hash, time, message
   fn extract_subject(msg: &[String]) -> String
   fn relative_time(date_str: &str) -> String
 
@@ -6034,7 +6170,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
 **ls.rs**
   impl ParseHandler
   pub fn handle_ls(
-  pub fn parse_ls(input: &str) -> CommandResult<LsOutput>
+  pub fn parse_ls(input: &str, operands: &[String]) -> CommandResult<LsOutput>
   pub fn parse_ls_error(line: &str) -> LsError
   pub fn is_long_format_line(line: &str) -> bool
   pub fn parse_long_format_line(line: &str) -> LsEntry
@@ -6058,6 +6194,37 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub fn format_ls_json(ls_output: &LsOutput) -> String
   pub fn format_ls_compact(ls_output: &LsOutput) -> String
   pub fn format_ls_raw(ls_output: &LsOutput) -> String
+
+**ls_links.rs**
+
+  pub(super) fn mark_broken(listing: &mut LsOutput, operands: &[String]) {
+      let folders = &listing.folders;
+      for entry in &mut listing.entries {
+          if entry.entry_type != LsEntryType::Symlink {
+              entry.is_broken_symlink = Some(false);
+              continue;
+          }
+          let mut places: Vec<PathBuf> = match entry.folder {
+              Some(at) => vec![PathBuf::from(&folders[at])],
+              None => operands.iter().map(PathBuf::from).collect(),
+          };
+          places.push(PathBuf::new());
+          entry.is_broken_symlink = places.iter().find_map(|dir| broken(dir, entry));
+      }
+  }
+
+  fn broken(dir: &Path, entry: &LsEntry) -> Option<bool> {
+      let link = dir.join(&entry.name);
+      let target = std::fs::read_link(&link).ok()?;
+      if target.as_os_str() != entry.symlink_target.as_deref()? {
+          return None;
+      }
+      match std::fs::metadata(&link) {
+          Ok(_) => Some(false),
+          Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => None,
+          Err(_) => Some(true),
+      }
+  }
 
 **maven.rs**
   struct Maven
@@ -6131,6 +6298,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub mod logs_json
   pub mod ls
   pub mod ls_format
+  mod ls_links
   pub mod maven
   pub mod node_test
   pub mod npm_format
@@ -6332,6 +6500,7 @@ pub(super) fn report(input: &str) -> String {
   fn short_cmd(cmd: &str) -> String
   fn compress_du(input: &str) -> Option<String>
   fn compress_lsof(input: &str) -> Option<String>
+  type Process<'a> = (&'a str, &'a str, &'a str)
   fn compress_pgrep(input: &str) -> Option<String>
 
   impl ParseHandler
@@ -6425,9 +6594,6 @@ pub(super) fn report(input: &str) -> String {
 
 **fs.rs**
   pub enum LsEntryType
-
-  impl Default for LsEntryType
-  fn default() -> Self
   pub struct LsEntry
   pub struct FindEntry
   pub struct FindError
@@ -6459,15 +6625,15 @@ pub(crate) struct GrepMatch {
 ... (48 lines)
 
 **logs.rs**
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum LogLevel {
     Debug,
     Info,
     Warning,
     Error,
     Fatal,
-    Unknown,
-... (49 lines)
+    #[default]
+... (44 lines)
 
 **mod.rs**
   pub(crate) mod fs;
@@ -6593,4 +6759,4 @@ pub(crate) enum LogLevel {
   fn test_replace_output_round_trip()
 
 ---
-*trs ingest v0.14.1 | 519ms | 235.5KB*
+*trs ingest v0.14.2 | 1537ms | 242.6KB*
