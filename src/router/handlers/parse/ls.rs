@@ -9,13 +9,14 @@ impl ParseHandler {
     /// Handle the ls subcommand.
     pub(crate) fn handle_ls(
         file: &Option<std::path::PathBuf>,
+        operands: &[String],
         ctx: &CommandContext,
     ) -> CommandResult {
         // Read input from file or stdin
         let input = Self::read_input(file)?;
 
         // Parse the ls output
-        let ls_output = Self::parse_ls(&input)?;
+        let ls_output = Self::parse_ls(&input, operands)?;
 
         // Format output based on the requested format
         let output = Self::format_ls(&ls_output, ctx.format);
@@ -39,7 +40,7 @@ impl ParseHandler {
         Ok(())
     }
     /// Parse ls output into structured data.
-    pub(crate) fn parse_ls(input: &str) -> CommandResult<LsOutput> {
+    pub(crate) fn parse_ls(input: &str, operands: &[String]) -> CommandResult<LsOutput> {
         let mut ls_output = LsOutput::default();
         let mut current_entry: Option<LsEntry> = None;
 
@@ -133,6 +134,8 @@ impl ParseHandler {
         if let Some(entry) = current_entry {
             ls_output.entries.push(entry);
         }
+
+        super::ls_links::mark_broken(&mut ls_output, operands);
 
         // Categorize entries
         for entry in &ls_output.entries {
@@ -292,23 +295,6 @@ impl ParseHandler {
 
         let is_hidden = name.starts_with('.');
 
-        // Check if symlink is broken (target doesn't exist)
-        let is_broken_symlink = if entry_type == LsEntryType::Symlink {
-            if let Some(ref target) = symlink_target {
-                // A broken symlink has a target that doesn't exist
-                // Common patterns: absolute paths to non-existent files, relative paths that don't exist
-                target.starts_with("/nonexistent") ||
-                target.contains("/nonexistent/") ||
-                target == "nonexistent" ||
-                // Self-referencing (circular) symlinks
-                target == &name
-            } else {
-                false
-            }
-        } else {
-            false
-        };
-
         LsEntry {
             name,
             entry_type,
@@ -321,7 +307,7 @@ impl ParseHandler {
             group: parts.get(3).map(|s| s.to_string()),
             modified: Some(parts[date_start..name_start_idx].join(" ")),
             symlink_target,
-            is_broken_symlink,
+            is_broken_symlink: None,
             folder: None,
         }
     }

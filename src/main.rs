@@ -333,7 +333,8 @@ fn run() {
             days,
         }) => {
             if *context {
-                std::process::exit(doctor_context::run(*days, *json));
+                doctor_context::run(*days, *json);
+                std::process::exit(0);
             }
             let checks = doctor::run_checks();
             if *json {

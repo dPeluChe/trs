@@ -196,6 +196,19 @@ fn test_clean_collapse_blanks_preserves_content() {
     assert!(stdout.contains("Fourth line"));
 }
 
+#[test]
+fn stdout_is_the_cleaned_text_and_nothing_else() {
+    for (input, text) in [("a  \nb\n", "a\nb\n"), ("a", "a\n"), ("", "")] {
+        Command::cargo_bin("trs")
+            .unwrap()
+            .arg("clean")
+            .write_stdin(input)
+            .assert()
+            .success()
+            .stdout(text);
+    }
+}
+
 // ============================================================
 // Repeated Line Collapsing Tests
 // ============================================================
@@ -204,7 +217,6 @@ fn test_clean_collapse_blanks_preserves_content() {
 fn test_clean_collapse_repeats_flag() {
     let mut cmd = Command::cargo_bin("trs").unwrap();
     let output = cmd
-        .arg("--raw") // Use raw format to avoid reduction percentage in output
         .arg("clean")
         .arg("--collapse-repeats")
         .arg("-f")
@@ -234,7 +246,6 @@ fn test_clean_collapse_repeats_flag() {
 fn test_clean_collapse_repeats_preserves_non_consecutive() {
     let mut cmd = Command::cargo_bin("trs").unwrap();
     let output = cmd
-        .arg("--raw") // Use raw format to avoid reduction percentage in output
         .arg("clean")
         .arg("--collapse-repeats")
         .arg("-f")

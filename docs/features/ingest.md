@@ -145,6 +145,9 @@ acme:
 - `--deps`: dependency graph only, no file contents. Useful as a
   lightweight primer when the full digest would exceed budget.
 
+A `--level`, `--budget` or `--since` it cannot use is an error, and nothing is
+written.
+
 ## Visual HTML report (`--html`)
 
 `trs ingest --html` swaps the Markdown digest for a **self-contained

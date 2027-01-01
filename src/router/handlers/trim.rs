@@ -1,4 +1,6 @@
-use super::common::{line_table, CommandContext, CommandError, CommandResult, CommandStats};
+use super::common::{
+    line_table, with_newline, CommandContext, CommandError, CommandResult, CommandStats,
+};
 use super::types::CommandHandler;
 use crate::OutputFormat;
 
@@ -6,6 +8,14 @@ pub(crate) struct TrimInput {
     pub file: Option<std::path::PathBuf>,
     pub leading: bool,
     pub trailing: bool,
+}
+
+impl TrimInput {
+    /// The `(leading, trailing)` sides that are trimmed: both unless one is named.
+    fn sides(&self) -> (bool, bool) {
+        let both = self.leading == self.trailing;
+        (self.leading || both, self.trailing || both)
+    }
 }
 
 /// Handler for the `trim` command.
@@ -37,20 +47,13 @@ impl TrimHandler {
         }
     }
 
-    /// Trim whitespace from text based on options.
-    pub(crate) fn trim_text(&self, text: &str, leading: bool, trailing: bool) -> String {
+    /// Trim the named sides of every line.
+    pub(crate) fn trim_text(&self, text: &str, sides: (bool, bool)) -> String {
         text.lines()
-            .map(|line| {
-                if leading && trailing {
-                    line.trim()
-                } else if leading {
-                    line.trim_start()
-                } else if trailing {
-                    line.trim_end()
-                } else {
-                    // Default: trim both when no specific flag is set
-                    line.trim()
-                }
+            .map(|line| match sides {
+                (true, false) => line.trim_start(),
+                (false, true) => line.trim_end(),
+                _ => line.trim(),
             })
             .collect::<Vec<_>>()
             .join("\n")
@@ -66,6 +69,7 @@ impl TrimHandler {
     ) -> String {
         match format {
             OutputFormat::Json => {
+                let (leading, trailing) = options.sides();
                 serde_json::json!({
                     "content": trimmed,
                     "stats": {
@@ -79,8 +83,8 @@ impl TrimHandler {
                         "lines_removed": original.lines().count().saturating_sub(trimmed.lines().count())
                     },
                     "options": {
-                        "leading": options.leading,
-                        "trailing": options.trailing
+                        "leading": leading,
+                        "trailing": trailing
                     }
                 })
                 .to_string()
@@ -101,43 +105,15 @@ impl TrimHandler {
                     input_len,
                     output_len,
                     reduction,
-                    if options.leading && options.trailing {
-                        "both"
-                    } else if options.leading {
-                        "leading"
-                    } else if options.trailing {
-                        "trailing"
-                    } else {
-                        "both"
+                    match options.sides() {
+                        (true, false) => "leading",
+                        (false, true) => "trailing",
+                        _ => "both",
                     }
                 )
             }
             OutputFormat::Raw => trimmed.to_string(),
-            OutputFormat::Compact => {
-                let input_len = original.len();
-                let output_len = trimmed.len();
-                let reduction = if input_len > 0 {
-                    ((input_len - output_len) as f64 / input_len as f64 * 100.0) as i32
-                } else {
-                    0
-                };
-
-                let mode = if options.leading && options.trailing {
-                    "both"
-                } else if options.leading {
-                    "leading"
-                } else if options.trailing {
-                    "trailing"
-                } else {
-                    "both"
-                };
-
-                if reduction > 0 {
-                    format!("{} ({}% reduction, mode: {})", trimmed, reduction, mode)
-                } else {
-                    format!("{} (mode: {})", trimmed, mode)
-                }
-            }
+            OutputFormat::Compact => with_newline(trimmed),
         }
     }
 }
@@ -150,20 +126,21 @@ impl CommandHandler for TrimHandler {
         let original = self.read_input(&input.file)?;
 
         // Trim the text
-        let trimmed = self.trim_text(&original, input.leading, input.trailing);
+        let trimmed = self.trim_text(&original, input.sides());
 
         // Format and output the result
         let formatted = self.format_output(&original, &trimmed, input, ctx.format);
 
         // Print stats if requested
         if ctx.stats {
+            let (leading, trailing) = input.sides();
             let stats = CommandStats::new()
                 .with_reducer("trim")
                 .with_output_mode(ctx.format)
                 .with_input_bytes(original.len())
                 .with_output_bytes(formatted.len())
-                .with_extra("Leading", input.leading.to_string())
-                .with_extra("Trailing", input.trailing.to_string());
+                .with_extra("Leading", leading.to_string())
+                .with_extra("Trailing", trailing.to_string());
             stats.print();
         }
 

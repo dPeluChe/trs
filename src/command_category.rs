@@ -100,8 +100,25 @@ fn of_words(words: &[&str], line: &str) -> &'static str {
 }
 
 pub(crate) fn edits_in_place(prog: &str, args: &[&str]) -> bool {
-    let in_place = |a: &&str| a.starts_with("-i") || a.starts_with("--in-place");
-    matches!(prog, "sed" | "perl") && args.iter().any(in_place)
+    // After a letter of `valued` the rest of the word is its value: `-es/i/o/`.
+    let (edits, valued) = match prog {
+        "sed" => ("iI", "ef"),
+        "perl" => ("i", "eEFImMxDCV"),
+        _ => return false,
+    };
+    args.iter().any(|arg| {
+        let Some(letters) = arg.strip_prefix('-') else {
+            return false;
+        };
+        if let Some(long) = letters.strip_prefix('-') {
+            return long.starts_with("in-place");
+        }
+        let flag = letters
+            .chars()
+            .take_while(char::is_ascii_alphanumeric)
+            .find(|c| edits.contains(*c) || valued.contains(*c));
+        flag.is_some_and(|c| edits.contains(c))
+    })
 }
 
 /// Where the command starts that `prog` runs for the caller: `timeout 60 cargo

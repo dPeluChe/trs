@@ -26,8 +26,7 @@ pub(super) fn collect_files(
         .git_exclude(true)
         .filter_entry(move |entry| {
             let name = entry.file_name().to_str().unwrap_or("");
-            let rel_path = entry.path().strip_prefix(&root).unwrap_or(entry.path());
-            let rel_path = rel_path.to_string_lossy();
+            let rel_path = slash_path(&root, entry.path());
             entry.depth() == 0
                 || !(SKIP_DIRS.contains(&name)
                     || exclude.iter().any(|ex| rel_path.contains(ex.as_str())))
@@ -69,11 +68,7 @@ pub(super) fn collect_files(
         }
 
         // Get relative path
-        let rel_path = path
-            .strip_prefix(&config.root)
-            .unwrap_or(path)
-            .to_string_lossy()
-            .to_string();
+        let rel_path = slash_path(&config.root, path);
 
         if only.is_some_and(|changed| !changed.contains(&rel_path)) {
             continue;
@@ -160,8 +155,19 @@ pub(super) fn collect_files(
     (files, unread)
 }
 
-/// Get list of changed files from git.
-pub(super) fn get_changed_files(root: &Path, since: Option<&str>) -> Option<Vec<String>> {
+/// `path` inside `root`, with `/` on every system: git prints its paths so.
+fn slash_path(root: &Path, path: &Path) -> String {
+    let rel = path.strip_prefix(root).unwrap_or(path).to_string_lossy();
+    if cfg!(windows) {
+        rel.replace('\\', "/")
+    } else {
+        rel.into_owned()
+    }
+}
+
+/// Get list of changed files from git. An error is git's own first line: a ref
+/// it does not know must not read as "nothing changed".
+pub(super) fn get_changed_files(root: &Path, since: Option<&str>) -> Result<Vec<String>, String> {
     // core.quotepath=false: otherwise non-ASCII paths come back C-quoted
     // ("pa\303\251th") and never match the walked rel_path in `only`.
     let args = if let Some(ref_spec) = since {
@@ -171,6 +177,7 @@ pub(super) fn get_changed_files(root: &Path, since: Option<&str>) -> Option<Vec<
             "diff",
             "--name-only",
             ref_spec,
+            "--",
         ]
     } else {
         // Uncommitted changes (staged + unstaged + untracked)
@@ -181,7 +188,11 @@ pub(super) fn get_changed_files(root: &Path, since: Option<&str>) -> Option<Vec<
         .args(&args)
         .current_dir(root)
         .output()
-        .ok()?;
+        .map_err(|e| format!("git did not run: {e}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(stderr.lines().next().unwrap_or("git failed").to_string());
+    }
 
     let stdout = String::from_utf8_lossy(&output.stdout);
     let files: Vec<String> = if since.is_some() {
@@ -211,7 +222,7 @@ pub(super) fn get_changed_files(root: &Path, since: Option<&str>) -> Option<Vec<
             .collect()
     };
 
-    Some(files)
+    Ok(files)
 }
 
 /// Apply token budget: prioritize changed files, truncate or drop large files.

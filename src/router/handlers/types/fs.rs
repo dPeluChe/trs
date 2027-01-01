@@ -58,8 +58,8 @@ pub(crate) struct LsEntry {
     pub(crate) modified: Option<String>,
     /// Symlink target (if this is a symlink).
     pub(crate) symlink_target: Option<String>,
-    /// Whether the symlink is broken (target doesn't exist).
-    pub(crate) is_broken_symlink: bool,
+    /// Whether the symlink is broken; None when its target was not looked up.
+    pub(crate) is_broken_symlink: Option<bool>,
     /// Which of `LsOutput::folders` lists it; none before the first header.
     pub(crate) folder: Option<usize>,
 }

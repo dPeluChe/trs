@@ -50,6 +50,7 @@ fn a_write_or_an_unknown_name_is_not_a_read() {
         "cat <<'EOF' > a.rs\nx\nEOF",
         "echo x | cat >> a.rs",
         "sed -i s/a/b/ a.rs",
+        "sed -Ei s/a/b/ a.rs",
         "grep x a.rs",
         "cat $f",
         "cat *.rs",

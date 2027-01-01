@@ -141,24 +141,17 @@ pub(crate) const SKIP_DIRS: &[&str] = &[
 pub(crate) const MAX_FILE_SIZE: u64 = 64 * 1024;
 
 /// Compression level for file content.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum IngestLevel {
     /// Full file content
+    #[value(alias = "none")]
     Full,
     /// Strip comments, normalize blanks
+    #[value(alias = "min")]
     Minimal,
     /// Signatures only (imports + definitions)
+    #[value(aliases = ["agg", "signatures"])]
     Aggressive,
-}
-
-impl IngestLevel {
-    pub fn from_str(s: &str) -> Self {
-        match s {
-            "minimal" | "min" => Self::Minimal,
-            "aggressive" | "agg" | "signatures" => Self::Aggressive,
-            _ => Self::Full,
-        }
-    }
 }
 
 /// Configuration for the ingest command.
@@ -216,13 +209,20 @@ pub(crate) struct DigestFile {
     pub(crate) symbols: Vec<String>,
 }
 
-/// Run the ingest command. An error is a digest that could not be written.
-pub fn run_ingest(config: &IngestConfig) -> std::io::Result<Vec<String>> {
+/// Run the ingest command. An error is a message: no list of changed files, or
+/// a digest that could not be written.
+pub fn run_ingest(config: &IngestConfig) -> Result<Vec<String>, String> {
+    let write_failed = |e: std::io::Error| format!("write failed: {e}");
     let start = std::time::Instant::now();
 
     // Resolve --since-last: look up stored HEAD from last ingest
     let effective_since = if config.since_last {
         match store::stored_head_for(&config.root) {
+            // A rebase can drop the commit the last digest was made at.
+            Some(sha) if get_changed_files(&config.root, Some(&sha)).is_err() => {
+                eprintln!("trs ingest: --since-last: stored HEAD {sha} is gone, using full mode");
+                None
+            }
             Some(sha) => {
                 eprintln!("trs ingest: --since-last using stored HEAD {}", sha);
                 Some(sha)
@@ -263,7 +263,7 @@ pub fn run_ingest(config: &IngestConfig) -> std::io::Result<Vec<String>> {
 
     // Get changed files from git (if needed)
     let changed_set = if config.changed_only || effective_since.is_some() {
-        get_changed_files(&config.root, effective_since.as_deref())
+        Some(get_changed_files(&config.root, effective_since.as_deref())?)
     } else {
         None
     };
@@ -331,7 +331,7 @@ pub fn run_ingest(config: &IngestConfig) -> std::io::Result<Vec<String>> {
                 let _ = std::fs::create_dir_all(parent);
             }
         }
-        std::fs::write(&out_path, &output)?;
+        std::fs::write(&out_path, &output).map_err(write_failed)?;
         eprintln!(
             "trs ingest --html: {} -> {}",
             format_bytes(output.len()),
@@ -401,7 +401,7 @@ pub fn run_ingest(config: &IngestConfig) -> std::io::Result<Vec<String>> {
         if let Some(parent) = out_path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        std::fs::write(out_path, &final_output)?;
+        std::fs::write(out_path, &final_output).map_err(write_failed)?;
         Some(out_path.display().to_string())
     } else {
         match save_to_store(&final_output, config) {
@@ -411,10 +411,10 @@ pub fn run_ingest(config: &IngestConfig) -> std::io::Result<Vec<String>> {
             }
             // The digest still reaches stdout; only the saved copy is lost.
             Err(e) if config.print_content => {
-                eprintln!("trs ingest: write failed: {e}");
+                eprintln!("trs ingest: {}", write_failed(e));
                 None
             }
-            Err(e) => return Err(e),
+            Err(e) => return Err(write_failed(e)),
         }
     };
 

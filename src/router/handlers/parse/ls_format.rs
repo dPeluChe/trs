@@ -81,7 +81,10 @@ impl<'a> Common<'a> {
             LsEntryType::Symlink => {
                 let target = e.symlink_target.as_ref();
                 let target = target.map_or(String::new(), |t| format!(" -> {t}"));
-                let broken = if e.is_broken_symlink { " [broken]" } else { "" };
+                let broken = match e.is_broken_symlink {
+                    Some(true) => " [broken]",
+                    _ => "",
+                };
                 format!("{}{target}{broken}{columns}\n", e.name)
             }
             _ => {
@@ -144,7 +147,7 @@ impl ParseHandler {
                     e.name.clone()
                 }
             }).collect::<Vec<_>>(),
-            "broken_symlinks": ls_output.symlinks.iter().filter(|e| e.is_broken_symlink).map(|e| &e.name).collect::<Vec<_>>(),
+            "broken_symlinks": ls_output.symlinks.iter().filter(|e| e.is_broken_symlink == Some(true)).map(|e| &e.name).collect::<Vec<_>>(),
             "hidden": ls_output.hidden.iter().map(|e| &e.name).collect::<Vec<_>>(),
             "generated": ls_output.generated.iter().map(|e| &e.name).collect::<Vec<_>>(),
             "errors": ls_output.errors.iter().map(|e| serde_json::json!({

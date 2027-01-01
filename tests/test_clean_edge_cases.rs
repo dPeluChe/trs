@@ -330,7 +330,6 @@ fn test_clean_logs_application() {
 fn test_clean_logs_repeated_lines() {
     let mut cmd = Command::cargo_bin("trs").unwrap();
     let output = cmd
-        .arg("--raw") // Use raw format to avoid reduction percentage in output
         .arg("clean")
         .arg("--collapse-repeats")
         .arg("-f")

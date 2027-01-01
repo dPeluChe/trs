@@ -8,7 +8,6 @@
 
 use crate::commands::Commands;
 use crate::ingest;
-use crate::main_args::parse_token_budget;
 use crate::router::handlers::common::{failure_lines, CommandContext, FAILED_EXIT};
 use crate::OutputFormat;
 
@@ -77,7 +76,6 @@ pub(crate) fn run(cmd: &Commands, ctx: &CommandContext) {
                 crate::exec_verdict::exit_with_error(ctx.format, &message, 1)
             }
         };
-        let budget_tokens = budget.as_ref().map(|b| parse_token_budget(b));
         let agent_mode = ctx.format == OutputFormat::Agent;
         // Agent-first ergonomics: `--agent` emits the digest to stdout
         // (implicit --print) instead of just the saved path — an agent
@@ -86,8 +84,8 @@ pub(crate) fn run(cmd: &Commands, ctx: &CommandContext) {
         let print_content = *print || (agent_mode && output.is_none());
         let config = ingest::IngestConfig {
             root,
-            level: ingest::IngestLevel::from_str(level),
-            budget_tokens,
+            level: *level,
+            budget_tokens: *budget,
             changed_only: *changed,
             since: since.clone(),
             exclude: exclude.clone(),
@@ -98,21 +96,14 @@ pub(crate) fn run(cmd: &Commands, ctx: &CommandContext) {
             fresh_check: *fresh,
             force: *force,
             print_content,
-            warn_at_tokens: {
-                let n = parse_token_budget(warn_at);
-                if n == 0 {
-                    None
-                } else {
-                    Some(n)
-                }
-            },
+            warn_at_tokens: (*warn_at > 0).then_some(*warn_at),
             symbols_index: *symbols,
             html: *html,
             max_loc: max_loc.unwrap_or(500),
             agent_mode,
         };
         let unread = ingest::run_ingest(&config).unwrap_or_else(|e| {
-            let message = format!("trs ingest: write failed: {e}");
+            let message = format!("trs ingest: {e}");
             crate::exec_verdict::exit_with_error(ctx.format, &message, 1)
         });
         if !unread.is_empty() {
