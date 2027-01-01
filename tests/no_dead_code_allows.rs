@@ -35,6 +35,18 @@ fn production_code_does_not_unwrap() {
     assert!(hits.is_empty(), "unwrap() in production code: {hits:#?}");
 }
 
+/// Windows has no HOME: whoever reads it alone finds no home folder there.
+#[test]
+fn only_home_dir_reads_the_home_variable() {
+    let mut hits = Vec::new();
+    for (rel, text) in support::production_src_files() {
+        if text.contains("var(\"HOME\")") || text.contains("var_os(\"HOME\")") {
+            hits.push(rel);
+        }
+    }
+    assert!(hits.is_empty(), "use tracker::home_dir() in: {hits:#?}");
+}
+
 /// A lint is silenced where it happens, with its reason, never for the crate.
 #[test]
 fn no_lint_is_silenced_for_the_whole_crate() {

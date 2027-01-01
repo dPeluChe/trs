@@ -12,13 +12,16 @@
 //! channel that put it there.
 
 use crate::classifier::build_command;
-use std::path::Path;
+use crate::path_display::display_path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Canonical install script URL (curl|sh path). Points at the
-/// usetrs.dev custom domain; GitHub Pages auto-redirects from the
-/// legacy `raw.githubusercontent.com` URL for anyone still using it.
-const INSTALL_SCRIPT_URL: &str = "https://usetrs.dev/install.sh";
+/// The install command of the docs, for this system.
+pub(crate) const INSTALL_COMMAND: &str = if cfg!(windows) {
+    "irm https://usetrs.dev/install.ps1 | iex"
+} else {
+    "curl -fsSL https://usetrs.dev/install.sh | sh"
+};
 
 /// npm package name.
 const NPM_PACKAGE: &str = "@dpeluche/trs";
@@ -77,43 +80,31 @@ pub(crate) fn run_upgrade(check_only: bool, skip_confirm: bool, binary_only: boo
     println!();
 
     match method {
-        InstallMethod::Curl => {
-            let cmd = format!("curl -fsSL {} | sh", INSTALL_SCRIPT_URL);
-            println!("Will run:");
+        InstallMethod::Curl | InstallMethod::Npm => {
+            let npm = format!("npm install -g {NPM_PACKAGE}@latest");
+            let cmd = match method {
+                InstallMethod::Npm => npm.as_str(),
+                _ => INSTALL_COMMAND,
+            };
+            if cfg!(windows) {
+                println!("Windows does not replace a program while it runs, so run this yourself:");
+            } else {
+                println!("Will run:");
+            }
             println!("  {}", cmd);
             if !binary_only {
                 println!("Then refresh (via the new binary):");
                 println!("  trs init --all --global --force");
                 println!("  trs output-saver --refresh");
             }
-            if check_only {
+            if check_only || cfg!(windows) {
                 return;
             }
             if !skip_confirm && !crate::prompt::confirm("Proceed?", "pass --yes") {
                 println!("aborted.");
                 return;
             }
-            if run_shell(&cmd) && !binary_only {
-                refresh_configs();
-            }
-        }
-        InstallMethod::Npm => {
-            let cmd = format!("npm install -g {}@latest", NPM_PACKAGE);
-            println!("Will run:");
-            println!("  {}", cmd);
-            if !binary_only {
-                println!("Then refresh (via the new binary):");
-                println!("  trs init --all --global --force");
-                println!("  trs output-saver --refresh");
-            }
-            if check_only {
-                return;
-            }
-            if !skip_confirm && !crate::prompt::confirm("Proceed?", "pass --yes") {
-                println!("aborted.");
-                return;
-            }
-            if run_shell(&cmd) && !binary_only {
+            if run_shell(cmd) && !binary_only {
                 refresh_configs();
             }
         }
@@ -123,7 +114,7 @@ pub(crate) fn run_upgrade(check_only: bool, skip_confirm: bool, binary_only: boo
             println!("Rebuild from your clone:");
             println!("  cargo install --path . --force");
             println!("Or switch to the release binary:");
-            println!("  curl -fsSL {} | sh", INSTALL_SCRIPT_URL);
+            println!("  {INSTALL_COMMAND}");
         }
         InstallMethod::Brew => {
             println!("trs upgrade does not support Homebrew yet");
@@ -136,7 +127,7 @@ pub(crate) fn run_upgrade(check_only: bool, skip_confirm: bool, binary_only: boo
             println!("The binary may have been moved, symlinked, or built from source.");
             println!();
             println!("Manual options:");
-            println!("  curl -fsSL {} | sh", INSTALL_SCRIPT_URL);
+            println!("  {INSTALL_COMMAND}");
             println!("  npm install -g {}@latest", NPM_PACKAGE);
             println!();
             println!("More: {}", DOCS_INSTALL_URL);
@@ -145,7 +136,7 @@ pub(crate) fn run_upgrade(check_only: bool, skip_confirm: bool, binary_only: boo
 }
 
 pub(crate) fn detect_install_method(exe: Option<&Path>) -> InstallMethod {
-    let Some(path) = exe.and_then(|p| p.to_str()) else {
+    let Some(path) = exe.map(display_path) else {
         return InstallMethod::Unknown;
     };
 
@@ -162,33 +153,28 @@ pub(crate) fn detect_install_method(exe: Option<&Path>) -> InstallMethod {
         return InstallMethod::Brew;
     }
 
-    // Cargo's default bin dir. CARGO_HOME respected if set.
-    let cargo_bin = std::env::var("CARGO_HOME")
-        .ok()
-        .map(|h| format!("{}/bin/", h))
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| format!("{}/.cargo/bin/", h))
-        });
-    if let Some(prefix) = cargo_bin {
-        if path.starts_with(&prefix) {
-            return InstallMethod::Cargo;
-        }
+    let home = crate::tracker::home_dir();
+    let inside = |dir: &Path| path.starts_with(&format!("{}/", display_path(dir)));
+    if cargo_bin(home.as_deref()).is_some_and(|dir| inside(&dir)) {
+        return InstallMethod::Cargo;
     }
 
     // curl|sh installer: writes to $HOME/.local/bin by default,
-    // falls back to $HOME/.trs/bin or $HOME/bin.
-    if let Ok(home) = std::env::var("HOME") {
-        for rel in [".local/bin/", ".trs/bin/", "bin/"] {
-            let candidate = format!("{}/{}", home.trim_end_matches('/'), rel);
-            if path.starts_with(&candidate) {
-                return InstallMethod::Curl;
-            }
-        }
+    // falls back to $HOME/.trs/bin or $HOME/bin. install.ps1 uses the same.
+    let bins = [".local/bin", ".trs/bin", "bin"];
+    if home.is_some_and(|home| bins.iter().any(|bin| inside(&home.join(bin)))) {
+        return InstallMethod::Curl;
     }
 
     InstallMethod::Unknown
+}
+
+/// Cargo's default bin dir. CARGO_HOME respected if set.
+fn cargo_bin(home: Option<&Path>) -> Option<PathBuf> {
+    std::env::var_os("CARGO_HOME")
+        .map(PathBuf::from)
+        .or_else(|| home.map(|home| home.join(".cargo")))
+        .map(|dir| dir.join("bin"))
 }
 
 /// Run a shell command and return whether it succeeded. Stdout/stderr
@@ -217,6 +203,10 @@ fn run_shell(cmd: &str) -> bool {
     }
 }
 
+/// Set on every `trs` process upgrade spawns. Those children inherit stdout,
+/// so anything they print lands inside upgrade's own output.
+pub(crate) const CHILD_ENV: &str = "TRS_UPGRADE_CHILD";
+
 /// After the binary is replaced on disk, spawn the new `trs` to
 /// refresh hook templates and re-install the output-saver block where
 /// it's already present. The current process is still running the old
@@ -239,10 +229,6 @@ fn run_shell(cmd: &str) -> bool {
 ///
 /// Failures surface as explicit warnings; the binary upgrade itself
 /// has already happened and the refresh commands are idempotent, so
-/// Set on every `trs` process upgrade spawns. Those children inherit stdout,
-/// so anything they print lands inside upgrade's own output.
-pub(crate) const CHILD_ENV: &str = "TRS_UPGRADE_CHILD";
-
 /// the user can always re-run them manually.
 fn refresh_configs() {
     let old_version = env!("CARGO_PKG_VERSION");
@@ -333,7 +319,7 @@ fn refresh_configs() {
 /// layer tries to edit a corrupt file. Returns `None` when everything
 /// is clean (or when no configs exist yet).
 fn first_broken_hook_json() -> Option<std::path::PathBuf> {
-    let home = std::env::var("HOME").ok()?;
+    let home = crate::tracker::home_dir()?;
     let candidates = [
         ".claude/settings.json",
         ".claude/hooks.json",
@@ -342,7 +328,7 @@ fn first_broken_hook_json() -> Option<std::path::PathBuf> {
         ".factory/settings.json",
     ];
     for rel in candidates {
-        let path = crate::agent_home::path(std::path::Path::new(&home), rel);
+        let path = crate::agent_home::path(&home, rel);
         if !path.exists() {
             continue;
         }
@@ -362,7 +348,6 @@ fn first_broken_hook_json() -> Option<std::path::PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
 
     #[test]
     fn detects_npm_install() {
@@ -373,19 +358,14 @@ mod tests {
     }
 
     #[test]
-    fn detects_curl_install_default_path() {
-        // Can't hard-code $HOME here; just verify the path shape works
-        // against whatever HOME is in CI.
-        let home = std::env::var("HOME").unwrap_or_else(|_| "/root".into());
-        let p = PathBuf::from(format!("{}/.local/bin/trs", home));
-        assert_eq!(detect_install_method(Some(&p)), InstallMethod::Curl);
-    }
-
-    #[test]
-    fn detects_curl_install_trs_bin_path() {
-        let home = std::env::var("HOME").unwrap_or_else(|_| "/root".into());
-        let p = PathBuf::from(format!("{}/.trs/bin/trs", home));
-        assert_eq!(detect_install_method(Some(&p)), InstallMethod::Curl);
+    fn detects_the_install_script_in_each_folder_it_writes_to() {
+        let home = crate::tracker::home_dir().expect("a home folder");
+        for dir in [home.join(".local"), home.join(".trs"), home.clone()] {
+            let exe = dir.join("bin").join("trs");
+            assert_eq!(detect_install_method(Some(&exe)), InstallMethod::Curl);
+        }
+        let other = home.join("bin-old").join("trs");
+        assert_eq!(detect_install_method(Some(&other)), InstallMethod::Unknown);
     }
 
     #[test]
@@ -396,20 +376,9 @@ mod tests {
 
     #[test]
     fn detects_cargo_install() {
-        // Build the expected cargo-bin prefix using the same env
-        // lookup the production code uses, so the test is robust to
-        // CARGO_HOME being set (e.g. by the test harness itself).
-        let prefix = std::env::var("CARGO_HOME")
-            .ok()
-            .map(|h| format!("{}/bin/", h))
-            .or_else(|| {
-                std::env::var("HOME")
-                    .ok()
-                    .map(|h| format!("{}/.cargo/bin/", h))
-            })
-            .expect("HOME or CARGO_HOME must be set");
-        let p = PathBuf::from(format!("{}trs", prefix));
-        assert_eq!(detect_install_method(Some(&p)), InstallMethod::Cargo);
+        let bin = cargo_bin(crate::tracker::home_dir().as_deref()).expect("a cargo folder");
+        let exe = bin.join("trs");
+        assert_eq!(detect_install_method(Some(&exe)), InstallMethod::Cargo);
     }
 
     #[test]

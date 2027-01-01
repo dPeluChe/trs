@@ -8,6 +8,7 @@ use super::{
 };
 
 use super::collect_compress::read_and_compress;
+use crate::path_display::normalize;
 use crate::router::handlers::common::readable;
 
 /// Collect all eligible files from the project, or just `only`, and what could
@@ -17,7 +18,7 @@ pub(super) fn collect_files(
     only: Option<&[String]>,
 ) -> (Vec<DigestFile>, Vec<String>) {
     let root = config.root.clone();
-    let exclude: Vec<String> = config.exclude.iter().map(|ex| slashed(ex)).collect();
+    let exclude: Vec<String> = config.exclude.iter().map(|ex| normalize(ex)).collect();
     let mut builder = ignore::WalkBuilder::new(&config.root);
     builder
         .hidden(false)
@@ -157,16 +158,7 @@ pub(super) fn collect_files(
 
 /// `path` inside `root`, with `/` on every system: git prints its paths so.
 fn slash_path(root: &Path, path: &Path) -> String {
-    slashed(&path.strip_prefix(root).unwrap_or(path).to_string_lossy())
-}
-
-/// Only on Windows: elsewhere a file name can hold a backslash.
-fn slashed(path: &str) -> String {
-    if cfg!(windows) {
-        path.replace('\\', "/")
-    } else {
-        path.to_string()
-    }
+    normalize(&path.strip_prefix(root).unwrap_or(path).to_string_lossy())
 }
 
 /// Get list of changed files from git. An error is git's own first line: a ref
