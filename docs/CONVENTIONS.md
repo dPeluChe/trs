@@ -21,7 +21,8 @@ cargo test --no-fail-fast
 - `--no-fail-fast` so one failing suite does not hide the others.
 - Activate the hooks once: `git config core.hooksPath .githooks`.
 - Several agents building on one machine: cap each one with
-  `CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4`. CI keeps the defaults.
+  `CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4`. CI keeps the defaults. In git
+  worktrees, `scripts/cargo.sh` does it and shares one `target/` between them.
 - Workflows pin every action by commit SHA with the exact version in a comment
   (Dependabot moves both), name their `permissions`, and build with `--locked`.
 - Shell and Python scripts pass `shellcheck` and `ruff check`; CI runs both.

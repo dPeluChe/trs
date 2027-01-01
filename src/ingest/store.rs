@@ -224,7 +224,7 @@ fn ingest_store_dir() -> Option<PathBuf> {
 /// "git@github.com:dPeluChe/trs.git" -> ("dPeluChe", "trs")
 /// "https://github.com/user/my-repo.git" -> ("user", "my-repo")
 /// Fallback: parent folder name + folder name
-fn get_repo_identity(root: &Path) -> (String, String) {
+pub(super) fn get_repo_identity(root: &Path) -> (String, String) {
     let remote = Command::new("git")
         .args(["remote", "get-url", "origin"])
         .current_dir(root)

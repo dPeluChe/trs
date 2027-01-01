@@ -27,19 +27,16 @@ everyone, with or without repokit.
 
 ## Release
 
-Before the version bump, `scripts/diff-release.py` compares the release build with the last
-published one; the release PR explains every group of differences it prints.
+The steps are in [`CONTRIBUTING.md`](./CONTRIBUTING.md#releasing).
+`scripts/release.py prepare X.Y.Z` does the version, docs, changelog, digest and the
+comparison with the last published build; the release PR explains every group of
+differences it prints.
 
 Tagging `vX.Y.Z` triggers `.github/workflows/release.yml` (5 binaries + npm
-publish + GitHub Release). Bump `Cargo.toml` (and the pinned version in
-`docs/index.html`, `docs/support/install.md`, `docs/install.sh`; a test checks),
-regenerate `CHANGELOG.md` with
-`git cliff -o CHANGELOG.md --tag vX.Y.Z`, merge, then tag. A tagged run uses
-the workflow at the tag's commit, so fixing a failed release means re-tagging,
-not re-running.
+publish + GitHub Release). A tagged run uses the workflow at the tag's commit, so
+fixing a failed release means re-tagging, not re-running.
 
-The last step after pushing the tag is the cleanup:
-`scripts/post-release-clean.sh --wait --yes` waits for the release run of
+After pushing the tag, `scripts/post-release-clean.sh --wait --yes` waits for the release run of
 that tag and then removes this crate's build output (about 20 GB after a few
 weeks of work), keeping the compiled dependencies, so the next build takes
 ~15 s. It cleans only if the run ends in `success` (without `--yes` it is a
@@ -47,3 +44,6 @@ dry run, without `--wait` it refuses a run still in progress).
 During development `scripts/post-release-clean.sh --if-over 10 --yes` frees
 `target/` only when it has grown past 10 GB. It never touches `~/.cargo`,
 `~/.trs` or git.
+
+The last step is `scripts/release.py verify`: GitHub, npm, the site and two real
+installs, in a few seconds.

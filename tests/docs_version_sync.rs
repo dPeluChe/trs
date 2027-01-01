@@ -17,8 +17,13 @@ fn pinned_versions_in_the_docs_are_the_current_release() {
         ("docs/support/install.md", format!("TRS_VERSION={tag}")),
         (
             "docs/support/install.md",
+            format!("$env:TRS_VERSION = '{tag}'"),
+        ),
+        (
+            "docs/support/install.md",
             format!("@dpeluche/trs@{VERSION}"),
         ),
+        ("docs/features/doctor.md", format!("version: {VERSION}\n")),
         ("docs/install.sh", format!("TRS_VERSION={tag} ")),
     ] {
         assert!(

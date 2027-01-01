@@ -23,6 +23,11 @@ in `Cargo.toml`: the one in `target/`, or else the one in `PATH`.
 Reusable tools live in `scripts/` (see [`scripts/README.md`](./scripts/README.md)); extend one
 before writing a new script.
 
+In a git worktree, build and test with `scripts/cargo.sh` in place of `cargo`
+(`scripts/cargo.sh test --test cli_trim`), and in the main checkout too while there are
+worktrees. They share one `target/`, and plain `cargo` can run the tests that another
+worktree built. The pre-push hook and `.repokit.yml` already use it.
+
 ## Related commands worth knowing
 
 - `trs stats`: cumulative savings across commands (shows date range, today
