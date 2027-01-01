@@ -21,7 +21,8 @@ Only open work lives here. What was finished or turned down, with the reason, is
 
 - [ ] **A Windows machine**: Claude Code's PowerShell tool gets no hook (the matcher is only `Bash`), `install.ps1` has
       no fallback when the download redirect fails, and nobody has checked the name Claude Code gives a project folder
-      there (`trs discover`, `trs doctor --context`).
+      there (`trs discover`, `trs doctor --context`). Also try `trs upgrade`: it prints the PowerShell command and does not
+      run it.
 - [ ] **The Grok Build app and CLI 2.x** on the owner's Mac (Cursor was renamed on 30 Nov 2026): that `Cursor.app` is
       still found under its new name, that `~/.cursor/hooks.json` still fires, and what `trs init cursor` should
       install for a CLI that reads `~/.grok`. Then try the Grok input hook again: on 1.0.70 it bypassed deny rules
