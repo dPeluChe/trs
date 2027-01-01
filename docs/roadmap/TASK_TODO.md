@@ -37,6 +37,8 @@ Only open work lives here. What was finished or turned down, with the reason, is
 - [ ] **Count every command the hook sees**, also the ones it leaves alone (`grep`, `find` and `rg` in Claude Code), as
       daily counts and never the command text. Without it `trs stats --by-category` shows a low `search` for Claude Code.
       Decide after using `--by-category` and `--reads` for some days.
+- [ ] **`git status --short` can come out longer** than git's own, by up to 76 bytes when few files changed. Seen in 9 of
+      2,568 runs, 259 bytes in all.
 - [ ] **Repeated paths**: one heading per file in `trs search` and compiler errors, like `rg --heading`.
 - [ ] **Uniform JSON arrays** as a table with one header in `trs json` and `trs read`. Never in `--json`.
 - [ ] **Dates and numbers without loss**: a date repeated on every line said once. Done for `ls -l` (#395); logs and
