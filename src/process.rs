@@ -8,8 +8,8 @@ use std::time::{Duration, Instant};
 
 #[path = "process_helpers.rs"]
 mod helpers;
+pub use helpers::{all_in_path, exit_code_of, spawn_failure};
 use helpers::{classify_spawn_error, ChildExt, OutputReaders};
-pub use helpers::{exit_code_of, spawn_failure};
 
 /// Result of a process execution.
 #[derive(Debug, Clone)]

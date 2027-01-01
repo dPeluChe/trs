@@ -4,9 +4,12 @@ on:
   push:
     tags:
       - 'v*'
+  # A change to this file builds every binary; only a tag publishes.
+  pull_request:
+    paths: ['.github/workflows/release.yml']
 
 permissions:
-  contents: write
+  contents: read
 
 # Opt JavaScript actions (upload/download-artifact, setup-node, gh-release)
 # into the Node.js 24 runtime. Node 20 is being removed from runners
@@ -22,15 +25,17 @@ jobs:
     strategy:
       matrix:
         include:
-          - target: x86_64-unknown-linux-gnu
+          # musl links everything in: a glibc build only starts on a distro at
+          # least as new as the runner (Debian 12 and Ubuntu 22.04 are older).
+          - target: x86_64-unknown-linux-musl
             os: ubuntu-latest
             binary: trs
             artifact: trs-linux-x64
             npm_dir: linux-x64
             npm_bin: trs
 
-          - target: aarch64-unknown-linux-gnu
-            os: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
             binary: trs
             artifact: trs-linux-arm64
             npm_dir: linux-arm64
@@ -65,25 +70,22 @@ jobs:
           rustup toolchain install
           rustup target add ${{ matrix.target }}
 
-      - name: Install cross-compilation tools (Linux ARM64)
-        if: matrix.target == 'aarch64-unknown-linux-gnu'
+      - name: Install the musl C compiler
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu
+          sudo apt-get install -y musl-tools
 
       - name: Build
         run: cargo build --release --locked --target ${{ matrix.target }}
-        env:
-          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
 
       - name: Strip binary (Linux/macOS)
         if: runner.os != 'Windows'
-        run: |
-          if [ "${{ matrix.target }}" = "aarch64-unknown-linux-gnu" ]; then
-            aarch64-linux-gnu-strip target/${{ matrix.target }}/release/${{ matrix.binary }}
-          else
-            strip target/${{ matrix.target }}/release/${{ matrix.binary }}
-          fi
+        run: strip target/${{ matrix.target }}/release/${{ matrix.binary }}
+
+      - name: Start it on other distros (Linux)
+        if: runner.os == 'Linux'
+        run: TRS_BINARY=target/${{ matrix.target }}/release/trs scripts/docker-smoke.sh
 
       - name: Rename binary for GitHub Release
         shell: bash
@@ -112,9 +114,12 @@ jobs:
 
   release:
     name: Create GitHub Release
+    if: github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       # Full history + tags so git-cliff can build the changelog/notes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -173,6 +178,7 @@ jobs:
 
   npm-publish:
     name: Publish npm packages
+    if: github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -248,73 +248,50 @@ pub(crate) fn check_version() -> Check {
     ])
 }
 
-/// Check: `trs` is findable in PATH (via `which -a` / `where` to catch duplicates).
+/// Check: `trs` is findable in PATH, and only once.
 pub(crate) fn check_path_accessible() -> Check {
-    // `which -a` on Unix and `where` on Windows both print every match in PATH.
-    let (cmd, args): (&str, &[&str]) = if cfg!(windows) {
-        ("where", &["trs"])
-    } else {
-        ("which", &["-a", "trs"])
+    let paths = crate::process::all_in_path("trs");
+    let Some(primary) = paths.first().cloned() else {
+        return Check::fail("PATH", "trs not found in PATH")
+            .with_hint("curl -fsSL https://usetrs.dev/install.sh | sh");
     };
-    match Command::new(cmd)
-        .args(args)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .output()
-    {
-        Ok(out) if out.status.success() => {
-            let stdout = String::from_utf8_lossy(&out.stdout);
-            let paths: Vec<String> = stdout
-                .lines()
-                .map(|l| l.trim().to_string())
-                .filter(|l| !l.is_empty())
-                .collect();
-            if paths.is_empty() {
-                return Check::fail("PATH", "trs not found in PATH")
-                    .with_hint("curl -fsSL https://usetrs.dev/install.sh | sh");
-            }
-            let primary = paths[0].clone();
-            // Dedupe: `which -a` lists one hit per PATH entry, so a directory
-            // that appears N times in $PATH yields N identical lines. That's a
-            // duplicate-PATH-entry smell, not duplicate binaries.
-            let mut unique = paths.clone();
-            unique.sort();
-            unique.dedup();
-            if unique.len() == 1 {
-                if paths.len() == 1 {
-                    Check::pass("PATH", "trs in PATH").with_sub(vec![format!("path: {}", primary)])
-                } else {
-                    let dir = std::path::Path::new(&primary)
-                        .parent()
-                        .map(|d| d.display().to_string())
-                        .unwrap_or_else(|| primary.clone());
-                    Check::warn("PATH", "duplicate PATH entries")
-                        .with_sub(vec![
-                            format!("path: {}", primary),
-                            format!("{} is listed {} times in $PATH", dir, paths.len()),
-                        ])
-                        .with_hint(
-                            "one trs binary, but its directory repeats in your shell PATH \
+    // Dedupe: there is one hit per PATH entry, so a directory
+    // that appears N times in $PATH yields N identical lines. That's a
+    // duplicate-PATH-entry smell, not duplicate binaries.
+    let mut unique = paths.clone();
+    unique.sort();
+    unique.dedup();
+    if unique.len() == 1 {
+        if paths.len() == 1 {
+            Check::pass("PATH", "trs in PATH").with_sub(vec![format!("path: {}", primary)])
+        } else {
+            let dir = std::path::Path::new(&primary)
+                .parent()
+                .map(|d| d.display().to_string())
+                .unwrap_or_else(|| primary.clone());
+            Check::warn("PATH", "duplicate PATH entries")
+                .with_sub(vec![
+                    format!("path: {}", primary),
+                    format!("{} is listed {} times in $PATH", dir, paths.len()),
+                ])
+                .with_hint(
+                    "one trs binary, but its directory repeats in your shell PATH \
                              config, remove the redundant `export PATH=` lines (commonly in \
                              ~/.zshrc / ~/.zprofile when ~/.zshenv already adds it).",
-                        )
-                }
-            } else {
-                let mut sub = vec![format!("active: {}", primary)];
-                for p in unique.iter().filter(|p| **p != primary) {
-                    sub.push(format!("shadowed: {}", p));
-                }
-                sub.push(format!(
-                    "{} distinct trs binaries in PATH, the first one wins",
-                    unique.len()
-                ));
-                Check::warn("PATH", "multiple trs binaries found")
+                )
+        }
+    } else {
+        let mut sub = vec![format!("active: {}", primary)];
+        for p in unique.iter().filter(|p| **p != primary) {
+            sub.push(format!("shadowed: {}", p));
+        }
+        sub.push(format!(
+            "{} distinct trs binaries in PATH, the first one wins",
+            unique.len()
+        ));
+        Check::warn("PATH", "multiple trs binaries found")
                     .with_sub(sub)
                     .with_hint("uninstall the duplicates (npm uninstall -g @dpeluche/trs / cargo uninstall trs-cli / brew uninstall trs) or reorder PATH")
-            }
-        }
-        _ => Check::fail("PATH", "trs not found in PATH")
-            .with_hint("curl -fsSL https://usetrs.dev/install.sh | sh"),
     }
 }
 
