@@ -58,6 +58,20 @@ fn test_check_history_writable() {
 }
 
 #[test]
+fn history_checks_at_the_same_time_do_not_see_each_other() {
+    std::thread::scope(|s| {
+        for _ in 0..8 {
+            s.spawn(|| {
+                for _ in 0..50 {
+                    let check = check_history_writable();
+                    assert_eq!(check.status, CheckStatus::Pass, "{}", check.detail);
+                }
+            });
+        }
+    });
+}
+
+#[test]
 fn test_run_checks_returns_all() {
     let checks = run_checks();
     assert!(
