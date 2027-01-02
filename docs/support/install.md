@@ -53,20 +53,20 @@ Set `TRS_VERSION` for the installer (after the pipe, so `sh` gets it) to pin
 rather than taking the latest release:
 
 ```bash
-curl -fsSL https://usetrs.dev/install.sh | TRS_VERSION=v0.14.2 sh
+curl -fsSL https://usetrs.dev/install.sh | TRS_VERSION=v0.14.3 sh
 ```
 
 For Windows:
 
 ```powershell
-$env:TRS_VERSION = 'v0.14.2'
+$env:TRS_VERSION = 'v0.14.3'
 irm https://usetrs.dev/install.ps1 | iex
 ```
 
 For npm, use the standard tag syntax:
 
 ```bash
-npm install -g @dpeluche/trs@0.14.2
+npm install -g @dpeluche/trs@0.14.3
 ```
 
 ## Custom install directory
