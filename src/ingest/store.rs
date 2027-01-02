@@ -283,7 +283,7 @@ pub(super) fn save_to_store(content: &str, config: &IngestConfig) -> std::io::Re
     let (owner, repo) = get_repo_identity(&config.root);
 
     let owner_dir = base.join(&owner);
-    std::fs::create_dir_all(&owner_dir)?;
+    crate::fs_atomic::private_dir(&owner_dir)?;
 
     let filename = format!("{}.md", repo);
     let filepath = owner_dir.join(&filename);

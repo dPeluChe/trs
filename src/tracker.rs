@@ -138,7 +138,7 @@ pub(crate) fn seconds_ago(days: u64) -> u64 {
 /// stay correct across rotation.
 fn append_history_entry(entry: &HistoryEntry) {
     let Some(dir) = dirs_path() else { return };
-    if !dir.exists() && fs::create_dir_all(&dir).is_err() {
+    if crate::fs_atomic::private_dir(&dir).is_err() {
         return;
     }
     let path = dir.join("history.jsonl");

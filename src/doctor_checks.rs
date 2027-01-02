@@ -327,17 +327,40 @@ pub(crate) fn check_dep(cmd: &str, label: &str, required: bool, hint: &str) -> C
     }
 }
 
+/// trs creates its folder for its owner only since 0.14.4; before, as any other.
+fn others_can_enter(dir: &std::path::Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::metadata(dir).is_ok_and(|m| m.permissions().mode() & 0o077 != 0)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = dir;
+        false
+    }
+}
+
 /// Check: ~/.trs/ directory exists or can be created.
 pub(crate) fn check_config_dir() -> Check {
     let Some(dir) = crate::tracker::trs_dir() else {
         return Check::warn("config dir", "HOME not set")
             .with_hint("set HOME environment variable");
     };
+    check_dir(&dir)
+}
 
-    if dir.exists() && dir.is_dir() {
+pub(crate) fn check_dir(dir: &std::path::Path) -> Check {
+    if dir.is_dir() && others_can_enter(dir) {
+        Check::warn(
+            "config dir",
+            "other users of this computer can open the trs folder",
+        )
+        .with_hint(format!("chmod 700 {}", dir.display()))
+    } else if dir.is_dir() {
         Check::pass("config dir", "config directory").with_sub(vec![dir.display().to_string()])
     } else if !dir.exists() {
-        match std::fs::create_dir_all(&dir) {
+        match crate::fs_atomic::private_dir(dir) {
             Ok(_) => Check::pass("config dir", "config directory (created)")
                 .with_sub(vec![dir.display().to_string()]),
             Err(e) => Check::fail("config dir", format!("cannot create: {}", e))
@@ -361,7 +384,7 @@ pub(crate) fn check_history_writable() -> Check {
     // A new install has no folder yet; trs creates it on the first run.
     let writable = ["", "reads"].iter().try_for_each(|sub| {
         let dir = dir.join(sub);
-        std::fs::create_dir_all(&dir)?;
+        crate::fs_atomic::private_dir(&dir)?;
         let mut probe = tempfile::NamedTempFile::new_in(&dir)?;
         probe.write_all(b"ok")?;
         probe.close()

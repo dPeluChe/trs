@@ -5,13 +5,7 @@
 pub(crate) fn save_tee_output(cmd: &str, stdout: &str, stderr: &str) -> Option<String> {
     let tee_dir = crate::tracker::trs_dir()?.join("tee");
 
-    // Create tee directory if needed
-    std::fs::create_dir_all(&tee_dir).ok()?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(&tee_dir, std::fs::Permissions::from_mode(0o700));
-    }
+    crate::fs_atomic::private_dir(&tee_dir).ok()?;
 
     // Clean old tee files (keep last N from config)
     let max_files = crate::config::config().limits.tee_max_files;

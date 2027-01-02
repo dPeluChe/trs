@@ -80,7 +80,7 @@ const ANY: &[&str] = &[""];
 /// One of these is in each `NAME`.
 const NAME_HINTS: &[&str] = &["token", "secret", "pass", "key"];
 
-static RULES: [Rule; 23] = [
+static RULES: [Rule; 25] = [
     // curl basic auth: the user stays.
     rule(
         &["-u"],
@@ -113,6 +113,14 @@ static RULES: [Rule; 23] = [
         &["-p"],
         r"(\bmongo[a-z]*\sARGS(?:-u|--username)[ =][^;&|\n]*?\s-p[ =]?)WORD",
     ),
+    // openssl: `-passin pass:x`.
+    rule(&["-pass"], &["pass:"], r"(\s-pass(?:in|out)?\s+pass:)WORD"),
+    // `npm config set <key> <value>`; with `=` the rule of the names has it.
+    rule(
+        &["_auth", "_password"],
+        &["set"],
+        r"(?i)(\b(?:npm|pnpm|yarn)\sARGSset\s+\S*_(?:authToken|auth|password)\s+)WORD",
+    ),
     rule(&["sshpass"], ANY, r"(\bsshpass\sARGS-p[ =]?)WORD"),
     rule(&["redis-cli"], &["-a"], r"(\bredis-cli\sARGS-a[ =]?)WORD"),
     // `Authorization: <scheme> <value>`, and then a key with no scheme: one long
@@ -130,7 +138,7 @@ static RULES: [Rule; 23] = [
     rule(
         &["key:", "token:"],
         ANY,
-        r#"(?i)((?:api-key|private-token|auth-token|x-[a-z-]*-token):\s*)[^\s'"$][^\s'"]*"#,
+        r#"(?i)((?:api-key|private-token|auth-token|x-[a-z-]*-(?:token|key)):\s*)[^\s'"$][^\s'"]*"#,
     ),
     // The values can have lost their quotes: history joins the arguments.
     rule(&["cookie:"], ANY, r#"(?i)(cookie:\s*['"]?)COOKIES"#),

@@ -11,14 +11,36 @@ use std::path::Path;
 pub(crate) fn write_atomic(path: &Path, content: &str) -> io::Result<()> {
     let target = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let name = target.file_name().unwrap_or_default().to_string_lossy();
-    let tmp = target.with_file_name(format!(".{name}.trs-tmp-{}", std::process::id()));
-    fs::write(&tmp, content)?;
-    if let Ok(meta) = fs::metadata(&target) {
-        let _ = fs::set_permissions(&tmp, meta.permissions());
+    let folder = target.parent().filter(|p| !p.as_os_str().is_empty());
+    // A name nobody can guess: others may write in this folder.
+    let prefix = format!(".{name}.trs-tmp-");
+    let mut builder = tempfile::Builder::new();
+    builder.prefix(&prefix);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        builder.permissions(fs::Permissions::from_mode(0o666));
     }
-    fs::rename(&tmp, &target).inspect_err(|_| {
-        let _ = fs::remove_file(&tmp);
-    })
+    let mut file = builder.tempfile_in(folder.unwrap_or_else(|| Path::new(".")))?;
+    file.write_all(content.as_bytes())?;
+    if let Ok(meta) = fs::metadata(&target) {
+        let _ = fs::set_permissions(file.path(), meta.permissions());
+    }
+    file.persist(&target)?;
+    Ok(())
+}
+
+/// Create a folder of trs, and those above it that are missing, for their owner
+/// only: the history and the digests say what the user works on.
+pub(crate) fn private_dir(dir: &Path) -> io::Result<()> {
+    let mut builder = fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(dir)
 }
 
 /// `write_atomic`, but only if the file still holds `base`, the text the new
@@ -163,5 +185,34 @@ mod tests {
             .file_type()
             .is_symlink());
         assert_eq!(fs::read_to_string(&real).unwrap(), "new");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_new_file_gets_the_usual_permissions_and_an_old_one_keeps_its_own() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let dir = tempfile::tempdir().unwrap();
+        let (usual, new) = (dir.path().join("usual"), dir.path().join("new"));
+        fs::write(&usual, "").unwrap();
+        write_atomic(&new, "a").unwrap();
+        assert_eq!(mode(&new), mode(&usual));
+        fs::set_permissions(&new, fs::Permissions::from_mode(0o640)).unwrap();
+        write_atomic(&new, "b").unwrap();
+        assert_eq!(mode(&new), 0o640);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_of_trs_is_for_its_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let (trs, reads) = (dir.path().join("trs"), dir.path().join("trs/reads"));
+        private_dir(&reads).unwrap();
+        private_dir(&reads).unwrap();
+        for dir in [trs, reads] {
+            let mode = fs::metadata(&dir).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o700, "{dir:?}");
+        }
     }
 }

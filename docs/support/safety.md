@@ -71,6 +71,9 @@ that from happening.
   `.env` lines included, and write a file that only you can read.
 - **It goes by shape, so it is not a guarantee.** It does not know a hostname, a
   client's name or a password on its own. Read a report before you post it.
+- **`~/.trs` is for you only.** trs creates it so that no other user of the computer can
+  open it. A folder from before 0.14.4 can still be open: `trs doctor` says so, and
+  `chmod 700 ~/.trs` closes it.
 - **The logs in `~/.trs/tee/` are not masked.** They are the raw output that a cut
   summary points to, in a folder that only you can read.
 

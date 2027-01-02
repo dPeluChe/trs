@@ -78,7 +78,7 @@ fn sync_in(dir: &Path, key: &str, transcript: &Path) {
             forget(dir, key);
         }
     }
-    let _ = std::fs::create_dir_all(dir);
+    let _ = crate::fs_atomic::private_dir(dir);
     let _ = crate::fs_atomic::write_atomic(&mark, &len.to_string());
 }
 
@@ -188,7 +188,7 @@ fn check_in(dir: &Path, key: &str, print: String, at: u64) -> Option<Earlier> {
         });
     }
     if lines.is_empty() {
-        let _ = std::fs::create_dir_all(dir);
+        let _ = crate::fs_atomic::private_dir(dir);
         prune(dir, at);
     }
     append(&records, &format!("{print} {at}\n"));
