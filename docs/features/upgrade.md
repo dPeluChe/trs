@@ -34,8 +34,12 @@ Pass `--binary-only` to skip steps 2 and 3, useful when you want to
 upgrade the binary without re-touching any config files (e.g. you
 have manual edits that shouldn't be overwritten).
 
-The refresh steps run by spawning the **new** `trs` binary from PATH,
-so they pick up whatever template changes shipped with the upgrade.
+The refresh steps run the **new** `trs` by its full path, so they pick up
+whatever template changes shipped with the upgrade. A different `trs` that
+comes first in the PATH is not used.
+
+When you are already on the latest release, `trs upgrade` says so and changes
+nothing.
 
 ### Pre-refresh validations
 
@@ -44,21 +48,33 @@ Before `trs upgrade` touches any config file, it runs three guards:
 1. **Spawn sanity**: invokes the new `trs --version` and confirms it
    executes cleanly. A corrupt binary aborts here instead of going on
    to write configs through a broken tool.
-2. **Version bump**: confirms the new binary reports a version
-   different from the one that was running. Catches silent no-ops
-   (npm shim pointing at an old cached package, curl install
-   restoring same version). When they match, we skip the config
-   refresh and tell the user, use `--binary-only` if this is
-   intentional.
+2. **Version bump**: confirms the new binary reports a higher version
+   than the one that was running. The same version is a silent no-op (npm
+   serving an old cached package), and a lower one would write old templates
+   over your configs. In both cases it says so and the configs stay as they
+   were.
 3. **JSON validity**: parses the Claude, Gemini, Cursor and Factory Droid
    hook configs (`~/.claude/settings.json`, `~/.gemini/settings.json`, etc.). If
    any is corrupt, aborts with the exact file path so the user can
    fix it manually rather than have our merge layer compound the
    damage.
 
-All three failures surface as explicit messages; the binary upgrade
-itself has already happened and the two refresh commands are
+All three failures surface as explicit messages and exit 1; the binary
+upgrade itself has already happened and the two refresh commands are
 idempotent, so the user can always re-run them by hand afterwards.
+
+## What it trusts
+
+`trs upgrade` asks GitHub for the latest release and runs the installer **of
+that release**, read from its tag on GitHub, and not the one on usetrs.dev,
+which is whatever is in `main`. The installer downloads the archive of the same
+release and checks it against that release's `SHA256SUMS` before it replaces
+anything. So the chain is GitHub, the tag and the release; the site and its
+domain are not part of it. Through npm, it installs that exact version and npm
+checks the integrity of each package.
+
+`SHA256SUMS` is published next to the archives: it catches a broken or swapped
+download, not someone who can publish releases.
 
 ## Detection logic
 
@@ -68,14 +84,14 @@ locations:
 
 | Path pattern | Channel | Upgrade command |
 |---|---|---|
-| `**/node_modules/@dpeluche/trs/**` | npm | `npm install -g @dpeluche/trs@latest` |
-| `$HOME/.local/bin/trs`, `$HOME/.trs/bin/trs`, `$HOME/bin/trs` | curl\|sh | `curl -fsSL https://usetrs.dev/install.sh \| sh` |
+| `**/node_modules/@dpeluche/trs/**` | npm | `npm install -g @dpeluche/trs@<latest>` |
+| `$HOME/.local/bin/trs`, `$HOME/.trs/bin/trs`, `$HOME/bin/trs` | curl\|sh | the `install.sh` of the latest release, into the folder of the trs that runs |
 | `$CARGO_HOME/bin/trs` or `$HOME/.cargo/bin/trs` | cargo | built from source, rebuild with `cargo install --path . --force` from a clone |
 | `/opt/homebrew/**`, `/usr/local/Cellar/**` | Homebrew | **not auto-upgradable yet**, tap not published |
 | anything else | unknown | prints all manual options |
 
 On Windows `$HOME` is `%USERPROFILE%`. `trs upgrade` finds the channel there and
-prints the command (`irm https://usetrs.dev/install.ps1 | iex`, or npm's), but
+prints the command (the `install.ps1` of the latest release, or npm's), but
 does not run it: Windows does not replace a program while it runs.
 
 Supported channels run the actual upgrade shell command for you.
@@ -101,11 +117,12 @@ By default, `trs upgrade` asks before running anything destructive:
 trs upgrade
 
   current binary: /Users/you/.local/bin/trs
-  current version: 0.5.7
+  current version: 0.14.4
+  latest release:  0.14.5
   detected method: curl|sh installer
 
 Will run:
-  curl -fsSL https://usetrs.dev/install.sh | sh
+  curl -fsSL https://raw.githubusercontent.com/dPeluChe/trs/v0.14.5/docs/install.sh | TRS_VERSION=v0.14.5 TRS_INSTALL_DIR='/Users/you/.local/bin' sh
 
 Proceed? [y/N]
 ```

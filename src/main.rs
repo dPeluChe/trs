@@ -313,7 +313,9 @@ fn run() {
             yes,
             binary_only,
         }) => {
-            upgrade::run_upgrade(*check, *yes, *binary_only);
+            if !upgrade::run_upgrade(*check, *yes, *binary_only) {
+                std::process::exit(1);
+            }
         }
         Some(Commands::Report { kind }) => match kind {
             crate::commands::ReportKind::Coverage {
