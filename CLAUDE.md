@@ -23,7 +23,8 @@ checks every commit for secrets and runs the `push` checks of `.repokit.yml`.
 
 Run `git config core.hooksPath .githooks` once per clone: nothing turns it on by
 itself. Its `pre-push` mirrors CI (`fmt`, `clippy` and the full test suite) for
-everyone, with or without repokit.
+everyone, with or without repokit. It skips them only for a tag on a commit that CI
+already passed in `main`, and when a push only deletes refs.
 
 ## Release
 

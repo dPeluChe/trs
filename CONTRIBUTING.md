@@ -223,7 +223,9 @@ The changelog is automated with [git-cliff](https://git-cliff.org)
 2. Read the new section of the changelog. Explain every group of differences in the
    release PR: a change made on purpose, or a regression to fix first.
 3. Commit (`chore(release): vX.Y.Z`) and merge to `main`.
-4. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`
+4. When CI is green in `main`, tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+   The pre-push hook asks GitHub about that commit and does not repeat the suite. Before
+   CI ends, or without `gh`, it runs the whole suite here.
 5. Free the disk the release left behind, as soon as the tag is
    pushed: `scripts/post-release-clean.sh --wait --yes` (it waits for the
    release run, and without `--yes` it only shows what it would do). Cargo never
