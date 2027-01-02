@@ -60,6 +60,15 @@ fn a_folder_without_git_has_no_list_of_changes() {
 }
 
 #[test]
+fn a_file_in_a_new_folder_is_a_change() {
+    let dir = project();
+    support::write_file(&dir.path().join("proj"), "new/deep/b.rs", "pub fn b() {}\n");
+    let (_, stdout, stderr) = ingest(dir.path(), &["--changed"]);
+    assert!(stdout.contains("pub fn b()"), "{stdout}{stderr}");
+    assert!(!stdout.contains("pub fn a()"), "{stdout}");
+}
+
+#[test]
 fn the_values_it_knows_still_work() {
     let dir = project();
     for args in [
