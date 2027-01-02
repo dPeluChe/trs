@@ -23,7 +23,7 @@ trs doctor --context --days 30  # look further back (default 14)
 | `trs in PATH` | Every `trs` in PATH. Warns if multiple binaries exist so a shadowed install doesn't silently win. |
 | `git available` | `git --version`. Required, several parsers assume git is present. |
 | `ripgrep available` | `rg --version`. Optional: `trs search` has its own engine, `rg` is only for running it yourself. |
-| `config directory` | `~/.trs/` exists. Creates it if missing. |
+| `config directory` | `~/.trs/` exists and no other user can open it. Creates it if missing. |
 | `history writable` | `~/.trs/history.jsonl` can be written. Reports current size. |
 | `stdin pipeline functional` | Pipes `"doctor probe\n"` through `trs clean` and confirms roundtrip. Catches PATH vs executable-bit issues. |
 | `AI tool hooks` | Count of detected agents with trs hooks installed (see [`trs init`](init.md)). |

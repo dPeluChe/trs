@@ -192,6 +192,7 @@ pub struct IngestConfig {
 }
 
 /// A file entry in the digest.
+#[derive(Default)]
 pub(crate) struct DigestFile {
     pub(crate) rel_path: String,
     pub(crate) content: String,
