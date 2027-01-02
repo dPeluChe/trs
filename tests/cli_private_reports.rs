@@ -145,3 +145,24 @@ fn a_link_with_the_old_name_is_left_alone() {
     f.trs(&["report", "coverage", "--days", "9999"]);
     assert_eq!(fs::read_to_string(&victim).unwrap(), "ORIGINAL");
 }
+
+/// Joined with spaces, only the first word of the password was masked.
+#[test]
+fn the_history_masks_a_password_of_several_words_whole() {
+    let dir = tempfile::tempdir().unwrap();
+    for args in [&["git"][..], &["raw", "git"], &["err", "git"]] {
+        assert_cmd::Command::cargo_bin("trs")
+            .unwrap()
+            .args(args)
+            .args(["log", "--password", "first second", "-1"])
+            .env("TRS_HOME", dir.path())
+            .output()
+            .unwrap();
+        let history = fs::read_to_string(dir.path().join("history.jsonl")).unwrap();
+        let last = history.lines().last().unwrap();
+        assert!(
+            last.contains("--password [REDACTED] -1"),
+            "{args:?}: {last}"
+        );
+    }
+}

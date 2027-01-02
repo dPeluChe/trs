@@ -212,6 +212,29 @@ static OUTPUT_RULES: [Rule; 1] = [rule(
     r#"(?im)^([ \t>+-]*["']?[a-z0-9_.-]*NAME["']?[ \t]*[:=][ \t]*)[^\s$].*$"#,
 )];
 
+/// The command line that trs saves, joined with spaces. In `--passphrase 'two words'`
+/// only the arguments say where the secret ends, so it is masked before they are joined.
+pub(crate) fn masked_cmd(cmd: &str, args: &[String]) -> String {
+    // Not a space for the rules, and not something people type.
+    const INSIDE: &str = "\u{1f}";
+    // The flags of the rules. Not every argument: in `sh -c 'TOKEN=x npm test'` the
+    // secret is one word.
+    const FLAGS: [&str; 4] = ["--", "-p", "-u", "-a"];
+    let mut line = cmd.to_string();
+    let mut after_flag = false;
+    for arg in args {
+        let is_flag = FLAGS.iter().any(|flag| arg.starts_with(flag));
+        line.push(' ');
+        if after_flag || is_flag {
+            line.push_str(&arg.replace(' ', INSIDE));
+        } else {
+            line.push_str(arg);
+        }
+        after_flag = arg.starts_with("--") || FLAGS.contains(&arg.as_str());
+    }
+    redact_secrets(&redact_secrets(&line).replace(INSIDE, " "))
+}
+
 /// `cmd` with `[REDACTED]` in place of what looks like a credential.
 pub(crate) fn redact_secrets(cmd: &str) -> String {
     apply(&RULES, cmd)

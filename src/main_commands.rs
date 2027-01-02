@@ -80,7 +80,7 @@ pub(crate) fn raw(args: &[String], ctx: &CommandContext) {
             }
             let total = stdout.len() + stderr.len();
             let ms = start.elapsed().as_millis() as u64;
-            tracker::log_execution(&args.join(" "), total, total, ms);
+            tracker::log_execution(&crate::redact::masked_cmd(cmd, cmd_args), total, total, ms);
             std::process::exit(crate::process::exit_code_of(&out.status));
         }
         Err(e) => crate::exec_verdict::exit_on_spawn_failure(ctx.format, cmd, &e),
