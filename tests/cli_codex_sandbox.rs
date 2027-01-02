@@ -149,10 +149,9 @@ fn the_trs_dir_is_not_granted_when_trs_itself_is_in_it() {
     let home = tempfile::tempdir().unwrap();
     let h = home.path();
     let bin = h.join(".trs/bin");
-    std::fs::create_dir_all(&bin).unwrap();
     std::fs::create_dir_all(h.join(".codex")).unwrap();
     let trs = bin.join(format!("trs{}", std::env::consts::EXE_SUFFIX));
-    std::fs::copy(assert_cmd::cargo::cargo_bin("trs"), &trs).unwrap();
+    support::copy_program(&assert_cmd::cargo::cargo_bin("trs"), &trs);
     let run = |args: &[&str]| {
         let out = support::clear_agent_homes(&mut Command::new(&trs))
             .args(args)

@@ -4,10 +4,10 @@
 //! `cargo` and a fake `gh` that write down how they were called.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::support::{fake_program, git, path_with, write_file};
+use crate::support::{copy_program, fake_program, git, path_with, write_file};
 
 struct Fixture {
     _dir: tempfile::TempDir,
@@ -22,8 +22,7 @@ fn fixture() -> Fixture {
     write_file(&work, "Cargo.toml", "[package]\n");
     write_file(&work, ".gitignore", "/target/\n");
     for file in [".githooks/pre-push", "scripts/with-target.sh"] {
-        write_file(&work, file, "");
-        fs::copy(file, work.join(file)).unwrap();
+        copy_program(Path::new(file), &work.join(file));
     }
     git(&root, &["init", "-q", "--bare", "hub.git"]);
     git(&work, &["init", "-q", "-b", "main"]);

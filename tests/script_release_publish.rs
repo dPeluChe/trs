@@ -3,9 +3,10 @@
 //! throwaway repo and an `npm` that only writes down what it was asked.
 
 use std::fs;
+use std::path::Path;
 use std::process::{Command, Output};
 
-use crate::support::{fake_program, git, path_with};
+use crate::support::{copy_program, fake_program, git, path_with};
 
 const BASE: &str = "@dpeluche/trs";
 const PLATFORMS: usize = 5;
@@ -18,8 +19,8 @@ fn said(out: &Output) -> String {
 fn check_tag(tag: &str, ahead: bool) -> Output {
     let dir = tempfile::tempdir().unwrap();
     let repo = dir.path();
-    fs::create_dir(repo.join("scripts")).unwrap();
-    fs::copy("scripts/check-tag.sh", repo.join("scripts/check-tag.sh")).unwrap();
+    let script = repo.join("scripts/check-tag.sh");
+    copy_program(Path::new("scripts/check-tag.sh"), &script);
     fs::write(
         repo.join("Cargo.toml"),
         "[package]\nname = \"trs-cli\"\nversion = \"9.9.9\"\n\n[dependencies]\nx = { version = \"1.0.0\" }\n",
@@ -32,7 +33,7 @@ fn check_tag(tag: &str, ahead: bool) -> Output {
     if ahead {
         git(repo, &["commit", "-q", "--allow-empty", "-m", "two"]);
     }
-    Command::new(repo.join("scripts/check-tag.sh"))
+    Command::new(script)
         .arg(tag)
         .current_dir(repo)
         .output()

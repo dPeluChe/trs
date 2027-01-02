@@ -247,7 +247,6 @@ fn every_generated_chain_rewrites_soundly() {
 #[cfg(unix)]
 #[test]
 fn a_rewritten_command_does_exactly_what_the_original_does() {
-    use std::os::unix::fs::PermissionsExt;
     use std::path::Path;
     use std::process::Command;
 
@@ -255,8 +254,7 @@ fn a_rewritten_command_does_exactly_what_the_original_does() {
     let shim = root.path().join("bin");
     std::fs::create_dir(&shim).unwrap();
     let trs = shim.join("trs");
-    std::fs::write(&trs, "#!/bin/sh\nexec \"$@\"\n").unwrap();
-    std::fs::set_permissions(&trs, std::fs::Permissions::from_mode(0o755)).unwrap();
+    crate::test_program::write_program(&trs, "#!/bin/sh\nexec \"$@\"\n");
     let work = root.path().join("work");
 
     let reset = |dir: &Path| {

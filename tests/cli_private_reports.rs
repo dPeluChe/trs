@@ -7,8 +7,9 @@ use std::process::Output;
 
 use crate::support::write_file;
 
-/// Apart from the value, so secret scanners do not take it for real.
+/// Apart from the rest, so secret scanners do not take the fixture for real.
 const KEY: &str = "API_KEY";
+const PEM: &str = "PRIVATE KEY";
 
 struct Fixture {
     _dir: tempfile::TempDir,
@@ -38,15 +39,15 @@ fn fixture() -> Fixture {
         &root,
         "trs/tee/1_2_deploy.log",
         &format!(
-            "deploy started\n{KEY}=ENVSECRET\n-----BEGIN PRIVATE KEY-----\n{long_key}\
-             -----END PRIVATE KEY-----\n"
+            "deploy started\n{KEY}=ENVSECRET\n-----BEGIN {PEM}-----\n{long_key}\
+             -----END {PEM}-----\n"
         ),
     );
     // Saved before the key was whole: what comes after it in the report stays.
     write_file(
         &root,
         "trs/tee/2_2_deploy.log",
-        "cut log\n-----BEGIN PRIVATE KEY-----\nKEYSECRET\n",
+        &format!("cut log\n-----BEGIN {PEM}-----\nKEYSECRET\n"),
     );
     fs::create_dir(root.join("tmp")).unwrap();
     Fixture { _dir: dir, root }
