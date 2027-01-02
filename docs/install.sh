@@ -107,7 +107,7 @@ download() {
     url="$1"
     out="$2"
     if command -v curl >/dev/null 2>&1; then
-        curl -fsSL "$url" -o "$out"
+        curl -fsSL --retry 2 "$url" -o "$out"
     elif command -v wget >/dev/null 2>&1; then
         wget -qO "$out" "$url"
     else
@@ -254,34 +254,37 @@ tmp=$(mktemp "${TMPDIR:-/tmp}/trs-install.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 
 info "downloading..."
-download "$url" "$tmp"
+download "$url" "$tmp" || error "could not download $url"
 
-# Verify checksum against SHA256SUMS published in the release.
-# Optional for older releases (< v0.6.3) that don't ship a sums file;
-# required when the file exists. Mismatch is hard-fail.
-sums_url="https://github.com/${REPO}/releases/download/${version}/SHA256SUMS"
-sums_tmp=$(mktemp "${TMPDIR:-/tmp}/trs-sums.XXXXXX")
-trap 'rm -f "$tmp" "$sums_tmp"' EXIT
-
-if download "$sums_url" "$sums_tmp" 2>/dev/null && [ -s "$sums_tmp" ]; then
-    expected=$(grep " ${asset}\$" "$sums_tmp" | awk '{print $1}')
-    if [ -z "$expected" ]; then
-        error "SHA256SUMS published for $version but missing entry for $asset"
-    fi
-    if command -v sha256sum >/dev/null 2>&1; then
-        actual=$(sha256sum "$tmp" | awk '{print $1}')
-    elif command -v shasum >/dev/null 2>&1; then
-        actual=$(shasum -a 256 "$tmp" | awk '{print $1}')
-    else
-        error "neither sha256sum nor shasum found, cannot verify download"
-    fi
-    if [ "$expected" != "$actual" ]; then
-        error "checksum mismatch for $asset (expected $expected, got $actual)"
-    fi
-    ok "sha256 verified"
-else
-    info "no SHA256SUMS for $version, skipping checksum (older release)"
-fi
+# The binary must match the SHA256SUMS of its release. v0.6.3 was the first one
+# with that file, so for a later one a failed download of it stops the install.
+case "$version" in
+    v0.[0-5].*|v0.6.[0-2])
+        warn "$version has no checksums (they start at v0.6.3): installing it unverified"
+        ;;
+    *)
+        sums_url="https://github.com/${REPO}/releases/download/${version}/SHA256SUMS"
+        sums_tmp=$(mktemp "${TMPDIR:-/tmp}/trs-sums.XXXXXX")
+        trap 'rm -f "$tmp" "$sums_tmp"' EXIT
+        download "$sums_url" "$sums_tmp" \
+            || error "could not download $sums_url, so the binary cannot be verified and was not installed. Run this again in a moment."
+        expected=$(grep " ${asset}\$" "$sums_tmp" | awk '{print $1}')
+        if [ -z "$expected" ]; then
+            error "SHA256SUMS of $version has no entry for $asset, so the binary was not installed"
+        fi
+        if command -v sha256sum >/dev/null 2>&1; then
+            actual=$(sha256sum "$tmp" | awk '{print $1}')
+        elif command -v shasum >/dev/null 2>&1; then
+            actual=$(shasum -a 256 "$tmp" | awk '{print $1}')
+        else
+            error "neither sha256sum nor shasum found, cannot verify download"
+        fi
+        if [ "$expected" != "$actual" ]; then
+            error "checksum mismatch for $asset (expected $expected, got $actual), so the binary was not installed"
+        fi
+        ok "sha256 verified"
+        ;;
+esac
 
 chmod +x "$tmp"
 

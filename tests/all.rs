@@ -103,6 +103,7 @@ mod no_dead_code_allows;
 mod no_fixed_byte_cuts;
 mod quality_harness;
 mod script_docker_smoke;
+mod script_install;
 mod script_post_release_clean;
 mod script_pre_push;
 mod script_with_target;

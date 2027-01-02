@@ -20,10 +20,14 @@ $ErrorActionPreference = "Stop"
 $Repo = "dPeluChe/trs"
 $BinName = "trs.exe"
 
-function Write-Info    { param($msg) Write-Host "▸ $msg" -ForegroundColor Cyan }
-function Write-Ok      { param($msg) Write-Host "✓ $msg" -ForegroundColor Green }
+# The symbols by number: Windows PowerShell 5.1 reads a saved copy of this file
+# in the system code page, where the last byte of a check mark is a quote.
+function Write-Info    { param($msg) Write-Host "$([char]0x25B8) $msg" -ForegroundColor Cyan }
+function Write-Ok      { param($msg) Write-Host "$([char]0x2713) $msg" -ForegroundColor Green }
 function Write-Warning2 { param($msg) Write-Host "! $msg" -ForegroundColor Yellow }
-function Write-Err     { param($msg) Write-Host "✗ $msg" -ForegroundColor Red; exit 1 }
+# In an error, .Exception.Message: $_ alone is the whole web page in PowerShell 7.
+# throw, not exit: under `irm | iex`, exit closes the window with the reason in it.
+function Write-Err     { param($msg) throw $msg }
 
 # ------------------------------------------------------------------
 # Pick install dir: prefer any $PATH candidate already set up, fall back to
@@ -101,37 +105,55 @@ Write-Info "install:  $InstallDir\$BinName`n"
 # Download
 # ------------------------------------------------------------------
 
-New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 $target = Join-Path $InstallDir $BinName
 
-Write-Info "downloading..."
+# Nothing reaches $InstallDir before it is verified: a failure leaves the trs
+# that was there.
+$tmpDir = Join-Path ([IO.Path]::GetTempPath()) "trs-install-$([guid]::NewGuid().ToString('N'))"
+New-Item -ItemType Directory -Path $tmpDir | Out-Null
 try {
-    Invoke-WebRequest -Uri $url -OutFile $target -UseBasicParsing
-} catch {
-    Write-Err "download failed: $_"
-}
+    $tmp = Join-Path $tmpDir $BinName
+    Write-Info "downloading..."
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing
+    } catch {
+        Write-Err "could not download ${url}: $($_.Exception.Message)"
+    }
 
-# Verify checksum against SHA256SUMS published in the release.
-# Optional for releases < v0.6.3 (no sums file shipped); required when
-# the file exists. Mismatch hard-fails the install.
-$sumsUrl = "https://github.com/$Repo/releases/download/$version/SHA256SUMS"
-$sumsTmp = Join-Path $env:TEMP "trs-sums.txt"
-try {
-    Invoke-WebRequest -Uri $sumsUrl -OutFile $sumsTmp -UseBasicParsing -ErrorAction Stop
-    $line = Get-Content $sumsTmp | Where-Object { $_ -match " $asset$" } | Select-Object -First 1
-    if (-not $line) {
-        Write-Err "SHA256SUMS published for $version but missing entry for $asset"
+    # The binary must match the SHA256SUMS of its release. v0.6.3 was the first one
+    # with that file, so for a later one a failed download of it stops the install.
+    if ($version -match '^v0\.([0-5]\.|6\.[0-2]$)') {
+        Write-Warning2 "$version has no checksums (they start at v0.6.3): installing it unverified"
+    } else {
+        $sumsUrl = "https://github.com/$Repo/releases/download/$version/SHA256SUMS"
+        $sumsTmp = Join-Path $tmpDir "SHA256SUMS"
+        try {
+            Invoke-WebRequest -Uri $sumsUrl -OutFile $sumsTmp -UseBasicParsing
+        } catch {
+            Write-Err "could not download $sumsUrl, so the binary cannot be verified and was not installed. Run this again in a moment. ($($_.Exception.Message))"
+        }
+        $line = Get-Content $sumsTmp | Where-Object { $_ -match " $([regex]::Escape($asset))$" } | Select-Object -First 1
+        if (-not $line) {
+            Write-Err "SHA256SUMS of $version has no entry for $asset, so the binary was not installed"
+        }
+        $expected = ($line -split '\s+')[0]
+        # Not Get-FileHash: Windows PowerShell started from PowerShell 7 does not find it.
+        $hash = [Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($tmp))
+        $actual = -join ($hash | ForEach-Object { $_.ToString("x2") })
+        if ($expected -ne $actual) {
+            Write-Err "checksum mismatch for $asset (expected $expected, got $actual), so the binary was not installed"
+        }
+        Write-Ok "sha256 verified"
     }
-    $expected = ($line -split '\s+')[0]
-    $actual = (Get-FileHash -Algorithm SHA256 $target).Hash.ToLower()
-    if ($expected -ne $actual) {
-        Write-Err "checksum mismatch for $asset (expected $expected, got $actual)"
+
+    New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+    try {
+        Move-Item -Path $tmp -Destination $target -Force
+    } catch {
+        Write-Err "could not write ${target}: close the programs that use trs and run this again. ($($_.Exception.Message))"
     }
-    Write-Ok "sha256 verified"
-} catch {
-    Write-Info "no SHA256SUMS for $version, skipping checksum (older release)"
 } finally {
-    if (Test-Path $sumsTmp) { Remove-Item $sumsTmp -Force }
+    Remove-Item $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # ------------------------------------------------------------------
