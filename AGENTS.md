@@ -27,7 +27,11 @@ In a git worktree, put `scripts/with-target.sh` before what builds or tests
 (`scripts/with-target.sh cargo test --test cli_trim`, `scripts/with-target.sh repokit gate`),
 and in the main checkout too while there are worktrees. They share the `target/` of the main
 checkout, where plain `cargo` could run the tests that a worktree built. The pre-push hook
-already uses it.
+already uses it, but the checks of repokit run before that hook: `scripts/with-target.sh git push`
+covers both.
+
+A push runs every check, so before it `repokit gate --rules` (one second) is enough; the whole
+`repokit gate` runs the suite one more time.
 
 ## Related commands worth knowing
 
