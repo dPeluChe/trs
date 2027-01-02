@@ -78,7 +78,8 @@ pub(super) fn build_dep_graph(files: &[DigestFile]) -> DepGraph {
         }
     }
 
-    let all_paths: Vec<&str> = files.iter().map(|f| f.rel_path.as_str()).collect();
+    let bare: Vec<String> = files.iter().map(|f| without_ext(&f.rel_path)).collect();
+    let paths = PathIndex::new(files, &bare);
 
     let mut edges: HashMap<String, Vec<String>> = HashMap::new();
     let mut imported_by: HashMap<String, Vec<String>> = HashMap::new();
@@ -88,7 +89,7 @@ pub(super) fn build_dep_graph(files: &[DigestFile]) -> DepGraph {
             continue;
         }
 
-        let resolved = resolve_imports(&file.raw_imports, &file.rel_path, &stem_index, &all_paths);
+        let resolved = resolve_imports(&file.raw_imports, &file.rel_path, &stem_index, &paths);
 
         for dep in &resolved {
             imported_by
@@ -104,12 +105,69 @@ pub(super) fn build_dep_graph(files: &[DigestFile]) -> DepGraph {
     DepGraph { edges, imported_by }
 }
 
+fn without_ext(path: &str) -> String {
+    Path::new(path)
+        .with_extension("")
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// Where each way to name a file leads, so an import is a lookup and not a walk
+/// over every path: with 30,000 files that took minutes. The number is the place
+/// in the list of files; when several match, the first one wins.
+struct PathIndex<'a> {
+    paths: Vec<&'a str>,
+    exact: HashMap<&'a str, usize>,
+    bare: HashMap<&'a str, usize>,
+    /// `lib/cn` and `cn` for `web/lib/cn.ts`. Here the shortest path wins.
+    endings: HashMap<&'a str, usize>,
+    /// The same for the folder of each file.
+    folders: HashMap<&'a str, usize>,
+}
+
+/// `a/b/c`, `b/c` and `c`.
+fn endings(path: &str) -> impl Iterator<Item = &str> {
+    std::iter::once(path).chain(path.match_indices('/').map(|(i, _)| &path[i + 1..]))
+}
+
+impl<'a> PathIndex<'a> {
+    fn new(files: &'a [DigestFile], bare: &'a [String]) -> Self {
+        let mut index = PathIndex {
+            paths: files.iter().map(|f| f.rel_path.as_str()).collect(),
+            exact: HashMap::new(),
+            bare: HashMap::new(),
+            endings: HashMap::new(),
+            folders: HashMap::new(),
+        };
+        for (at, bare) in bare.iter().enumerate() {
+            let path = index.paths[at];
+            index.exact.entry(path).or_insert(at);
+            index.bare.entry(bare).or_insert(at);
+            for ending in endings(bare) {
+                let best = index.endings.entry(ending).or_insert(at);
+                if path.len() < index.paths[*best].len() {
+                    *best = at;
+                }
+            }
+            let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
+            for ending in endings(folder) {
+                index.folders.entry(ending).or_insert(at);
+            }
+        }
+        index
+    }
+
+    fn path(&self, at: Option<&usize>) -> Option<String> {
+        at.map(|&at| self.paths[at].to_string())
+    }
+}
+
 /// Resolve raw import tokens to actual project file rel_paths.
 fn resolve_imports(
     raw: &[String],
     importer: &str,
     stem_index: &HashMap<String, Vec<&str>>,
-    all_paths: &[&str],
+    paths: &PathIndex,
 ) -> Vec<String> {
     let importer_dir = Path::new(importer)
         .parent()
@@ -122,11 +180,11 @@ fn resolve_imports(
         let found =
             if import.starts_with("./") || import.starts_with("../") || import.starts_with("@/") {
                 // Relative/alias path resolution (TS/Go relative, @/ Next.js/Vite aliases)
-                resolve_relative(import, &importer_dir, all_paths)
+                resolve_relative(import, &importer_dir, paths)
             } else if import.contains('/') {
                 // Module-path import (Go: github.com/owner/repo/pkg/foo)
                 // Try to match by the last 1-2 path components against project files
-                resolve_module_path(import, all_paths)
+                resolve_module_path(import, paths)
             } else {
                 // Short name (Rust `use crate::X`, Python `from .X import`)
                 resolve_by_stem(import, stem_index)
@@ -144,65 +202,26 @@ fn resolve_imports(
     resolved
 }
 
-fn resolve_relative(import: &str, importer_dir: &str, all_paths: &[&str]) -> Option<String> {
+fn resolve_relative(import: &str, importer_dir: &str, paths: &PathIndex) -> Option<String> {
     // @/ alias (Next.js, Vite, etc.) — strip prefix and match by path suffix
     if let Some(alias_path) = import.strip_prefix("@/") {
-        return resolve_by_suffix(alias_path, all_paths);
+        return resolve_by_suffix(alias_path, paths);
     }
-
     let normalized = normalize_path(importer_dir, import);
-
-    // Try exact match first, then with common extensions
-    for path in all_paths {
-        // Exact (e.g. import has extension)
-        if *path == normalized {
-            return Some(path.to_string());
-        }
-        // Without extension match
-        let path_no_ext = Path::new(path)
-            .with_extension("")
-            .to_string_lossy()
-            .to_string();
-        if path_no_ext == normalized {
-            return Some(path.to_string());
-        }
-        // index file (e.g. './router' → 'src/router/index.ts')
-        let index_path = format!("{}/index", normalized);
-        if path_no_ext == index_path {
-            return Some(path.to_string());
-        }
-    }
-    None
+    let index_file = format!("{normalized}/index");
+    let found = [
+        paths.exact.get(normalized.as_str()),
+        paths.bare.get(normalized.as_str()),
+        // './router' → 'src/router/index.ts'
+        paths.bare.get(index_file.as_str()),
+    ];
+    paths.path(found.into_iter().flatten().min())
 }
 
 /// Resolve an alias path like `lib/cn` by finding any project file whose
 /// path ends with that suffix (e.g. `packages/web/src/lib/cn.ts`).
-fn resolve_by_suffix(suffix: &str, all_paths: &[&str]) -> Option<String> {
-    let suffix_no_ext = Path::new(suffix)
-        .with_extension("")
-        .to_string_lossy()
-        .to_string();
-
-    // Score: prefer shorter paths (closer to root match), then alphabetical
-    let mut best: Option<(&str, usize)> = None;
-    for path in all_paths {
-        let path_no_ext = Path::new(path)
-            .with_extension("")
-            .to_string_lossy()
-            .to_string();
-
-        let matches = path_no_ext.ends_with(&suffix_no_ext)
-            && (path_no_ext.len() == suffix_no_ext.len()
-                || path_no_ext[..path_no_ext.len() - suffix_no_ext.len()].ends_with('/'));
-
-        if matches {
-            let score = path.len(); // shorter = better match
-            if best.is_none_or(|(_, s)| score < s) {
-                best = Some((path, score));
-            }
-        }
-    }
-    best.map(|(p, _)| p.to_string())
+fn resolve_by_suffix(suffix: &str, paths: &PathIndex) -> Option<String> {
+    paths.path(paths.endings.get(without_ext(suffix).as_str()))
 }
 
 fn resolve_by_stem(name: &str, stem_index: &HashMap<String, Vec<&str>>) -> Option<String> {
@@ -219,29 +238,17 @@ fn resolve_by_stem(name: &str, stem_index: &HashMap<String, Vec<&str>>) -> Optio
 /// Resolve a Go module-path import to a project file.
 /// Tries matching the last 2 components, then last 1 component.
 /// e.g. `github.com/owner/repo/internal/agent` → find file in `internal/agent/`
-fn resolve_module_path(import: &str, all_paths: &[&str]) -> Option<String> {
+fn resolve_module_path(import: &str, paths: &PathIndex) -> Option<String> {
     let parts: Vec<&str> = import.split('/').collect();
     // Try last 2 components first (e.g. "internal/agent"), then last 1 ("agent")
-    for n in [2usize, 1] {
-        if parts.len() < n {
-            continue;
-        }
-        let suffix = parts[parts.len() - n..].join("/");
-        if let Some(found) = resolve_by_suffix(&suffix, all_paths) {
-            return Some(found);
-        }
-        // Also try matching as a directory: files whose parent dir ends with suffix
-        for path in all_paths {
-            let parent = Path::new(path)
-                .parent()
-                .map(|p| p.to_string_lossy().to_string())
-                .unwrap_or_default();
-            if parent == suffix || parent.ends_with(&format!("/{}", suffix)) {
-                return Some(path.to_string());
-            }
-        }
-    }
-    None
+    [2usize, 1]
+        .into_iter()
+        .filter(|&n| parts.len() >= n)
+        .find_map(|n| {
+            let suffix = parts[parts.len() - n..].join("/");
+            resolve_by_suffix(&suffix, paths)
+                .or_else(|| paths.path(paths.folders.get(suffix.as_str())))
+        })
 }
 
 fn normalize_path(base: &str, import: &str) -> String {
@@ -273,14 +280,10 @@ pub(super) fn format_dep_summary(graph: &DepGraph) -> String {
 
     // Collect all rel_paths that will be displayed (both as targets and importers)
     // to decide when we need parent dir context for disambiguation
-    let all_display: Vec<&str> = top
+    let importers = top
         .iter()
-        .map(|(f, _)| *f)
-        .chain(
-            top.iter()
-                .flat_map(|(_, imp)| imp.iter().map(|s| s.as_str())),
-        )
-        .collect();
+        .flat_map(|(_, imp)| imp.iter().map(String::as_str));
+    let all_display = name_counts(top.iter().map(|(f, _)| *f).chain(importers));
 
     let mut out = String::from("## Key Dependencies\n\n");
     for (file, importers) in &top {
@@ -309,18 +312,23 @@ pub(super) fn format_dep_summary(graph: &DepGraph) -> String {
     out
 }
 
-/// Return "filename" if unique among paths, else "parent/filename".
-fn short_label(rel_path: &str, all_paths: &[&str]) -> String {
-    let filename = Path::new(rel_path)
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or(rel_path);
-    // Count how many paths share this filename
-    let count = all_paths
-        .iter()
-        .filter(|p| Path::new(p).file_name().and_then(|n| n.to_str()) == Some(filename))
-        .count();
-    if count <= 1 {
+fn file_name(path: &str) -> Option<&str> {
+    Path::new(path).file_name().and_then(|n| n.to_str())
+}
+
+/// How many of `paths` have each file name.
+fn name_counts<'a>(paths: impl Iterator<Item = &'a str>) -> HashMap<&'a str, usize> {
+    let mut counts = HashMap::new();
+    for name in paths.filter_map(file_name) {
+        *counts.entry(name).or_insert(0) += 1;
+    }
+    counts
+}
+
+/// Return "filename" if unique among the paths shown, else "parent/filename".
+fn short_label(rel_path: &str, counts: &HashMap<&str, usize>) -> String {
+    let filename = file_name(rel_path).unwrap_or(rel_path);
+    if counts.get(filename).is_none_or(|&n| n <= 1) {
         return filename.to_string();
     }
     // Show parent dir for context
@@ -339,12 +347,13 @@ pub(super) fn format_dep_full(graph: &DepGraph, project_name: &str) -> String {
     let mut out = format!("# {}: import graph\n\n", project_name);
 
     // Build full path list for disambiguation
-    let all_paths: Vec<&str> = graph
-        .imported_by
-        .keys()
-        .chain(graph.edges.keys())
-        .map(|s| s.as_str())
-        .collect();
+    let all_paths = name_counts(
+        graph
+            .imported_by
+            .keys()
+            .chain(graph.edges.keys())
+            .map(String::as_str),
+    );
 
     let top = graph.top_central(30);
     if !top.is_empty() {
@@ -433,5 +442,51 @@ mod tests {
             summary.is_empty(),
             "Singleton should be excluded from summary"
         );
+    }
+
+    fn deps_of(paths: &[&str], import: &str) -> Vec<String> {
+        let files: Vec<DigestFile> = paths
+            .iter()
+            .enumerate()
+            .map(|(i, path)| DigestFile {
+                rel_path: path.to_string(),
+                raw_imports: (i == 0).then(|| import.to_string()).into_iter().collect(),
+                ..Default::default()
+            })
+            .collect();
+        build_dep_graph(&files)
+            .edges
+            .remove(paths[0])
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn an_import_resolves_to_the_same_file_in_every_form() {
+        let paths = [
+            "web/src/app.ts",
+            "web/src/lib/cn.ts",
+            "web/src/router/index.ts",
+            "lib/cn.ts",
+            "go/internal/agent/run.go",
+            "go/internal/agent/stop.go",
+            "web/src/mylib/cn.ts",
+        ];
+        for (import, found) in [
+            ("./lib/cn", Some("web/src/lib/cn.ts")),
+            ("./lib/cn.ts", Some("web/src/lib/cn.ts")),
+            ("./router", Some("web/src/router/index.ts")),
+            ("../../lib/cn", Some("lib/cn.ts")),
+            ("@/lib/cn", Some("lib/cn.ts")),
+            ("@/src/lib/cn", Some("web/src/lib/cn.ts")),
+            (
+                "github.com/o/r/internal/agent",
+                Some("go/internal/agent/run.go"),
+            ),
+            ("github.com/o/r/internal/none", None),
+            ("./none", None),
+        ] {
+            let found: Vec<String> = found.map(String::from).into_iter().collect();
+            assert_eq!(deps_of(&paths, import), found, "{import}");
+        }
     }
 }

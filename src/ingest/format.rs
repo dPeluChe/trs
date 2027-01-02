@@ -275,20 +275,18 @@ pub(crate) fn detect_primary_language(files: &[DigestFile]) -> String {
         };
         *counts.entry(lang).or_insert(0) += 1;
     }
-    // Pick the language with the most files.
-    let total: usize = counts.values().sum();
-    let Some((&primary, &primary_count)) = counts.iter().max_by_key(|(_, c)| *c) else {
-        return "code".to_string();
-    };
-    // If the winner has <50%, also mention the second one.
-    if primary_count * 100 / total < 60 {
-        let mut ranked: Vec<(&&str, &usize)> = counts.iter().collect();
-        ranked.sort_by(|a, b| b.1.cmp(a.1));
-        if ranked.len() >= 2 {
-            return format!("{} / {}", ranked[0].0, ranked[1].0);
+    // By name when two have the same count: a map has no order of its own.
+    let mut ranked: Vec<(&str, usize)> = counts.into_iter().collect();
+    ranked.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    let total: usize = ranked.iter().map(|(_, c)| c).sum();
+    match ranked[..] {
+        [] => "code".to_string(),
+        // Under 60% the second one is named too.
+        [(first, count), (second, _), ..] if count * 100 / total < 60 => {
+            format!("{first} / {second}")
         }
+        [(first, _), ..] => first.to_string(),
     }
-    primary.to_string()
 }
 
 /// Format a single file entry -- code as signatures, data as schema, config as summary.
