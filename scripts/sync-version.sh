@@ -3,9 +3,9 @@
 # Usage: ./scripts/sync-version.sh [version]
 # If no version given, reads from Cargo.toml.
 #
-# Not part of a release: release.yml does this from the tag when it publishes,
-# and the committed npm versions are left as they are. Run it only to try the
-# npm packaging locally, and do not commit what it changes.
+# release.yml runs it with the tag's version when it publishes, and the committed
+# npm versions are left as they are. By hand it is only to try the npm packaging:
+# do not commit what it changes.
 
 set -euo pipefail
 

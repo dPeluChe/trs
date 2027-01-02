@@ -242,9 +242,11 @@ The changelog is automated with [git-cliff](https://git-cliff.org)
    in a temporary folder. `--docker` also tries the Linux binary on several distros
    and the npm package on Alpine.
 
-The tag triggers `release.yml`, which builds the binaries, **regenerates the
+The tag triggers `release.yml`. It stops before building when the tag is not `v` and
+the version in `Cargo.toml`, or its commit is not in `main`. Then it builds the
+binaries, signs where they came from (`gh attestation verify`), **regenerates the
 GitHub Release notes for that tag with git-cliff** (grouped by type, not a
-raw PR list), and publishes the npm packages. Devs watching the repo get the
+raw PR list), and publishes the npm packages, the base one last. Devs watching the repo get the
 release notification; npm and GitHub both show the same curated changelog.
 
 ## Questions?

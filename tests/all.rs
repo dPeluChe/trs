@@ -107,6 +107,7 @@ mod script_docker_smoke;
 mod script_install;
 mod script_post_release_clean;
 mod script_pre_push;
+mod script_release_publish;
 mod script_with_target;
 mod spawn_through_build_command;
 mod test_clean_basic;
