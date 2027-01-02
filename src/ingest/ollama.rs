@@ -1,4 +1,5 @@
-use std::process::Command;
+use std::io::Write;
+use std::process::{Command, Stdio};
 
 use super::format::{extract_section, format_bytes};
 
@@ -177,7 +178,8 @@ pub(super) fn ollama_format(digest: &str, model: &str) -> Option<String> {
         }
     });
 
-    let output = Command::new("curl")
+    // By stdin: an argument has a size limit, and other users can read it.
+    let mut curl = Command::new("curl")
         .args([
             "-s",
             "-X",
@@ -185,11 +187,19 @@ pub(super) fn ollama_format(digest: &str, model: &str) -> Option<String> {
             "http://localhost:11434/api/generate",
             "-H",
             "Content-Type: application/json",
-            "-d",
-            &payload.to_string(),
+            "--data-binary",
+            "@-",
         ])
-        .output()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
         .ok()?;
+    // Dropped after the write, which is how curl knows that it ended.
+    curl.stdin
+        .take()?
+        .write_all(payload.to_string().as_bytes())
+        .ok()?;
+    let output = curl.wait_with_output().ok()?;
 
     let response: serde_json::Value = serde_json::from_slice(&output.stdout).ok()?;
     let formatted = response.get("response")?.as_str()?;

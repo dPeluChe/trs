@@ -78,8 +78,19 @@ that from happening.
 
 In Claude Code your own permission rules still apply. A command that matches a
 `deny` or `ask` rule is not rewritten, so Claude handles it exactly as before;
-trs only approves a command when you allowed it (or it only reads). Details:
+trs only approves a command when you allowed it (or it only reads).
+
+In Codex every rewrite carries an `allow`, because Codex takes a changed command in no
+other form. It approves nothing: the changed command goes through Codex's own approval
+policy and sandbox like any other. A command that one of your `.rules` matches is not
+rewritten, so the rule still sees the original. Details of each agent:
 [`agent-integrations.md`](../development/agent-integrations.md).
+
+Codex and the Grok Build app run commands in a sandbox that cannot write outside the
+project. `trs init` lets it write `~/.trs`, where the history, the saved outputs and
+your `config.toml` are, so an agent in there can change those too. It does not when trs
+itself is in that folder (`~/.trs/bin`, from old installs): the hook runs outside the
+sandbox, and an agent could replace it.
 
 ## Install-time safety
 

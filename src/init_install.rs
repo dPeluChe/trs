@@ -75,15 +75,23 @@ fn resolve_trs_invocation(content: &str) -> String {
         || ["/usr/local/bin/", "/home/linuxbrew/"]
             .iter()
             .any(|p| path.starts_with(p));
-    if !known || path.contains('\'') {
-        return content.to_string();
+    match quoted_path(&path).filter(|_| known) {
+        Some(bin) => substitute_trs_invocation(content, &bin),
+        None => content.to_string(),
     }
-    let bin = if path.contains(' ') {
-        format!("'{}'", path)
+}
+
+/// `path` for a shell command inside a JSON string. None when it has something
+/// that single quotes or JSON would not keep as it is.
+fn quoted_path(path: &str) -> Option<String> {
+    let plain = |c: char| c.is_alphanumeric() || "/._-+@".contains(c);
+    if path.chars().all(plain) {
+        Some(path.to_string())
+    } else if path.contains(|c: char| "'\"\\".contains(c) || c.is_control()) {
+        None
     } else {
-        path
-    };
-    substitute_trs_invocation(content, &bin)
+        Some(format!("'{path}'"))
+    }
 }
 
 fn substitute_trs_invocation(content: &str, bin: &str) -> String {
