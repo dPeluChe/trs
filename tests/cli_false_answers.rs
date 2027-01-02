@@ -4,6 +4,7 @@ use assert_cmd::Command;
 use predicates::prelude::*;
 use std::io::Write;
 
+#[cfg(unix)]
 use crate::support;
 
 fn trs() -> Command {
