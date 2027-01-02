@@ -2,7 +2,7 @@
 //! char there. New cuts go through `text_util::truncate`, `truncate_chars` or
 //! `str::get`; this list only shrinks.
 
-mod support;
+use crate::support;
 
 const REVIEWED: &[(&str, &str)] = &[
     ("src/anchor_guard.rs", "&h[..7]"),

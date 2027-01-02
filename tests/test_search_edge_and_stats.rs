@@ -10,7 +10,7 @@
 
 use predicates::prelude::*;
 
-mod support;
+use crate::support;
 
 // ============================================================
 // Help and Usage Tests

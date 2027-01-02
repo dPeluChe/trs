@@ -6,7 +6,7 @@ use assert_cmd::Command;
 use std::path::Path;
 use std::process::Output;
 
-mod support;
+use crate::support;
 
 fn replace(flags: &[&str], path: &Path) -> Output {
     Command::cargo_bin("trs")

@@ -2,8 +2,7 @@
 
 use assert_cmd::Command;
 
-mod support;
-use support::git;
+use crate::support::git;
 
 #[test]
 fn a_log_tail_folds_repeats_to_a_count() {

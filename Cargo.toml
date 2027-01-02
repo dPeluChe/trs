@@ -7,12 +7,18 @@ license = "MIT"
 repository = "https://github.com/dPeluChe/trs"
 homepage = "https://usetrs.dev"
 publish = false
+# tests/all.rs is the only test program and names every file.
+autotests = false
 keywords = ["cli", "terminal", "ai", "token-reduction", "parser"]
 categories = ["command-line-utilities", "development-tools"]
 
 [[bin]]
 name = "trs"
 path = "src/main.rs"
+
+[[test]]
+name = "all"
+path = "tests/all.rs"
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }

@@ -4,7 +4,7 @@
 
 use assert_cmd::Command;
 
-mod support;
+use crate::support;
 
 fn run_json(program: &str, body: &str) -> std::process::Output {
     let dir = tempfile::tempdir().unwrap();

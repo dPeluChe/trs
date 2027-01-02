@@ -4,7 +4,7 @@
 //!   and its parser unchanged (the ratchet);
 //! - keep the literals listed in `MUST_PRESERVE` (failures stay visible).
 //!
-//! After an intended change, `UPDATE_RATCHET=1 cargo test --test
+//! After an intended change, `UPDATE_RATCHET=1 cargo test
 //! cli_compression_ratchet` rewrites the baseline; review the diff.
 
 use assert_cmd::Command;

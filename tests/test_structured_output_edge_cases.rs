@@ -10,7 +10,7 @@
 
 use assert_cmd::Command;
 
-mod support;
+use crate::support;
 
 /// Helper to parse and validate JSON output
 fn parse_json_output(output: &[u8]) -> serde_json::Value {

@@ -6,8 +6,7 @@
 use assert_cmd::Command;
 use std::path::Path;
 
-mod support;
-use support::{fake_program, path_with};
+use crate::support::{fake_program, path_with};
 
 const USAGE: &str = "List pull requests in a repository\n\nUSAGE\n  gh pr list [flags]\n\nFLAGS\n  -L, --limit int   Maximum number of items to fetch\n";
 

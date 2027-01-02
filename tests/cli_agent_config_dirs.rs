@@ -1,7 +1,7 @@
 //! An agent moved by its env var reads its config from the new dir, so trs
 //! must install, find and uninstall there and never write the default one.
 
-mod support;
+use crate::support;
 
 use assert_cmd::Command;
 use std::path::Path;

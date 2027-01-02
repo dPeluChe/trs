@@ -4,7 +4,7 @@
 use assert_cmd::Command;
 use std::process::Output;
 
-mod support;
+use crate::support;
 
 fn tree() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();

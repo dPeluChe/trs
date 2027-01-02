@@ -21,5 +21,5 @@ The benchmarks have their own list in
 
 ## Not tools
 
-- **Running one test** (`cargo test rewrite`, `cargo test --test cli_plugin_templates`): cargo
+- **Running one test** (`cargo test rewrite`, `cargo test cli_plugin_templates`): cargo
   already takes a name, and a second name for it would save nothing.

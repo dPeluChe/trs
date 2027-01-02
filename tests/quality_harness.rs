@@ -8,7 +8,7 @@
 //!   Marker  — if raw shows failures, compact must say so
 //!
 //! All cases also report their compression ratio (run with
-//! `cargo test --test quality_harness -- --nocapture` for the table).
+//! `cargo test quality_harness -- --nocapture` for the table).
 //! A case opting OUT of a check is visible debt: it means that parser
 //! cannot yet guarantee that invariant — fix the parser, then tighten.
 

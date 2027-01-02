@@ -3,10 +3,8 @@
 //! hook `allow` overrides them, so `deny: Bash(git push:*)` never saw
 //! `trs git push`. Verified on a real Claude Code with a rewriting hook.
 
-mod support;
-
+use crate::support::{decision, run_hook, run_hook_with};
 use serde_json::{json, Value};
-use support::{decision, run_hook, run_hook_with};
 
 /// Run `trs rewrite` as the Claude hook, with `settings` as the user's
 /// `~/.claude/settings.json`. `None` means no output (command left alone).

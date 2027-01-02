@@ -4,7 +4,7 @@
 use assert_cmd::Command;
 use std::path::Path;
 
-mod support;
+use crate::support;
 
 /// The project in `proj`, beside the digest store.
 fn project() -> tempfile::TempDir {

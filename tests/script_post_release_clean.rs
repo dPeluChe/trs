@@ -7,8 +7,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
-mod support;
-use support::{fake_program, git, path_with};
+use crate::support::{fake_program, git, path_with};
 
 /// One temp dir: `repo/` (version 9.9.9), `bin/` (the fakes), `home/`.
 struct Fixture {

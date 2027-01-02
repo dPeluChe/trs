@@ -1,6 +1,6 @@
 use predicates::prelude::*;
 
-mod support;
+use crate::support;
 
 // Search Grouping Tests
 // ============================================================

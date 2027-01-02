@@ -2,7 +2,7 @@
 # Runs a command with the one target/ that every git worktree of this repo shares.
 #
 # Usage: scripts/with-target.sh <command that builds or tests>
-#   scripts/with-target.sh cargo test --test cli_trim
+#   scripts/with-target.sh cargo test cli_trim
 #   scripts/with-target.sh repokit gate
 #
 # It is the target/ of the main checkout (a second one takes about 3 GB). In a

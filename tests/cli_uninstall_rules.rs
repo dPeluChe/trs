@@ -1,6 +1,6 @@
 //! `trs uninstall` must never take the user's own rules with it.
 
-mod support;
+use crate::support;
 
 use assert_cmd::Command;
 use std::path::Path;

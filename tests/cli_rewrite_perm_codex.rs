@@ -2,11 +2,9 @@
 //! command: Codex matches them against the rewritten one, so a `forbidden`
 //! `git push` rule never saw `trs git push`. Verified on codex-cli 0.166.0.
 
-mod support;
-
+use crate::support::{run_hook, write_file as write};
 use serde_json::{json, Value};
 use std::path::Path;
-use support::{run_hook, write_file as write};
 
 /// Run `trs rewrite --caller codex` with `rules` as `$CODEX_HOME/rules/default.rules`.
 /// `None` means no output (command left alone).

@@ -30,7 +30,8 @@ git config core.hooksPath .githooks
 ### File size
 - **Max 500 lines per code file**, blank lines and comments included (`tests/file_size.rs`). If a file grows past this, split it.
 - Rust allows multiple `impl` blocks in separate files, use this pattern.
-- Tests go in `tests/` (integration) or `src/*_tests.rs` (unit).
+- Tests go in `tests/` (integration) or `src/*_tests.rs` (unit). A new file in `tests/` needs its line in
+  `tests/all.rs`, the one program that holds them all; `cargo test cli_trim` runs one file.
 
 ### Naming
 - Parser files: `{tool}_parse.rs` + `{tool}_format.rs` (e.g. `npm_parse.rs`, `npm_format.rs`)

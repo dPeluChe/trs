@@ -1,7 +1,7 @@
 //! Claude Code loads hooks from its settings files. `trs init claude` used to
 //! write `hooks.json`, which it never reads, so the hook did not run.
 
-mod support;
+use crate::support;
 
 use assert_cmd::Command;
 use std::path::Path;

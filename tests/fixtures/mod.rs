@@ -6,15 +6,10 @@ mod grep;
 mod logs;
 mod ls;
 
-#[allow(unused_imports)]
 pub use git_diff::*;
-#[allow(unused_imports)]
 pub use git_status::*;
-#[allow(unused_imports)]
 pub use grep::*;
-#[allow(unused_imports)]
 pub use logs::*;
-#[allow(unused_imports)]
 pub use ls::*;
 
 use std::path::PathBuf;

@@ -2,7 +2,7 @@
 //! `trs init codex --global` adds the trs dir to `writable_roots`, and
 //! uninstall takes it back out.
 
-mod support;
+use crate::support;
 
 use assert_cmd::Command;
 use std::path::Path;

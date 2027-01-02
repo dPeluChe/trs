@@ -2,10 +2,10 @@
 //! hook `allow` overrides deny and ask, so the hook applies them to the
 //! original one. Verified on Devin CLI 3000.11.234 with a rewriting hook.
 
-mod support;
+use crate::support;
 
+use crate::support::{decision, run_hook};
 use serde_json::{json, Value};
-use support::{decision, run_hook};
 
 /// Run `trs rewrite --caller devin-cli` with `user` as Devin's user `config.json`
 /// and `project` as the project's `.devin/config.json`. `None` = command left alone.

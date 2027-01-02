@@ -4,7 +4,7 @@ use assert_cmd::Command;
 use predicates::prelude::*;
 use std::io::Write;
 
-mod support;
+use crate::support;
 
 fn trs() -> Command {
     Command::cargo_bin("trs").unwrap()

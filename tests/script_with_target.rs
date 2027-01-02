@@ -9,8 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, SystemTime};
 
-mod support;
-use support::{fake_program, git, path_with, write_file};
+use crate::support::{fake_program, git, path_with, write_file};
 
 /// `main/` and its linked worktree `wt/`, both with the script.
 struct Fixture {

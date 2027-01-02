@@ -2,11 +2,9 @@
 //! `allow`, so the hook applies the user's TOML policies and `tools.allowed`
 //! to the original one. Verified on Gemini CLI 0.63 with a rewriting hook.
 
-mod support;
-
+use crate::support::run_hook;
 use serde_json::{json, Value};
 use std::path::Path;
-use support::run_hook;
 
 const DENY: &str = "[[rule]]\ntoolName = \"run_shell_command\"\ncommandPrefix = [\"git push\", \"rm -rf\"]\ndecision = \"deny\"\npriority = 900\n";
 
