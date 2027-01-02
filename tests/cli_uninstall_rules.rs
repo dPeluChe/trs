@@ -4,16 +4,21 @@ use crate::support;
 
 use assert_cmd::Command;
 use std::path::Path;
+use std::process::Output;
 
-fn trs(cwd: &Path, args: &[&str]) -> String {
-    let out = support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
+fn run(cwd: &Path, args: &[&str]) -> Output {
+    support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())
         .args(args)
         .current_dir(cwd)
         .env("HOME", cwd)
         .env("USERPROFILE", cwd)
         .env("TRS_HOME", cwd.join(".trs"))
         .output()
-        .unwrap();
+        .unwrap()
+}
+
+fn trs(cwd: &Path, args: &[&str]) -> String {
+    let out = run(cwd, args);
     String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr)
 }
 
@@ -95,4 +100,75 @@ fn uninstall_takes_the_output_saver_from_every_agent_that_has_it() {
         assert!(left.contains("0 refreshed"), "{args:?}: {left}");
         assert_eq!(std::fs::read_to_string(&mine).unwrap(), "# Mine\n");
     }
+}
+
+/// It took the block from every agent, whichever one was named.
+#[test]
+fn the_output_saver_of_one_agent_leaves_the_others() {
+    let home = tempfile::tempdir().unwrap();
+    let home = home.path();
+    let has_block = |file: &str| {
+        let text = std::fs::read_to_string(home.join(file)).unwrap_or_default();
+        text.contains("Output saver")
+    };
+    let installed = || (has_block(".claude/trs.md"), has_block(".codex/AGENTS.md"));
+    for dir in [".claude", ".codex"] {
+        std::fs::create_dir(home.join(dir)).unwrap();
+    }
+    for agent in ["claude", "codex"] {
+        trs(home, &["output-saver", agent, "--install"]);
+    }
+    assert_eq!(installed(), (true, true));
+
+    let uninstall = |agent| trs(home, &["uninstall", agent, "--output-saver", "--yes"]);
+    assert!(uninstall("bogus").contains("Unknown agent: 'bogus'"));
+    assert!(uninstall("kiro").contains("no output-saver to remove"));
+    assert!(uninstall("zed").contains("no output-saver of its own"));
+    assert_eq!(installed(), (true, true));
+
+    uninstall("codex");
+    assert_eq!(installed(), (true, false));
+    trs(home, &["uninstall", "--output-saver", "--yes"]);
+    assert_eq!(installed(), (false, false));
+}
+
+/// They said `!` and ended with 0, so a script and `trs upgrade` saw success.
+#[cfg(unix)]
+#[test]
+fn what_could_not_be_written_or_removed_is_exit_1() {
+    use std::os::unix::fs::PermissionsExt;
+    let home = tempfile::tempdir().unwrap();
+    let home = home.path();
+    let codex = home.join(".codex");
+    std::fs::create_dir(&codex).unwrap();
+    trs(home, &["output-saver", "codex", "--install"]);
+    let block = codex.join("AGENTS.md");
+    let stale = std::fs::read_to_string(&block).unwrap();
+    std::fs::write(&block, stale.replace("Keep things simple", "old")).unwrap();
+
+    let set_mode = |mode| {
+        std::fs::set_permissions(&codex, std::fs::Permissions::from_mode(mode)).unwrap();
+    };
+    set_mode(0o555);
+    let root = std::fs::write(codex.join("probe"), "").is_ok();
+    let runs = [
+        &["output-saver", "codex", "--install"][..],
+        &["output-saver", "codex", "--refresh"],
+        &["output-saver", "codex", "--remove"],
+        &["uninstall", "codex", "--output-saver", "--yes"],
+        &["uninstall", "codex", "--yes"],
+        &["uninstall", "--all", "--yes"],
+    ]
+    .map(|args| (args, run(home, args)));
+    set_mode(0o755);
+    if root {
+        return;
+    }
+    for (args, out) in runs {
+        let said = format!("{args:?}: {out:?}");
+        assert_eq!(out.status.code(), Some(1), "{said}");
+        assert!(!said.contains("trs removed from"), "{said}");
+    }
+    let out = run(home, &["uninstall", "--all", "--yes"]);
+    assert!(out.status.success() && !out.stdout.is_empty(), "{out:?}");
 }

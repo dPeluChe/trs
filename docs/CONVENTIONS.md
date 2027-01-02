@@ -108,7 +108,7 @@ cargo test --no-fail-fast
   | 126 | Command found but could not start |
   | 141 | Closed pipe (`trs ... \| head`) |
   | 2 | Unknown tool name, or arguments trs cannot read |
-  | 1 | `trs doctor` found a failing check |
+  | 1 | `trs doctor` found a failing check, or `init`, `uninstall` or `output-saver` could not write or remove a file |
   | 101 | The worker thread panicked |
 
 - Bookkeeping (history, tee, update checks) is best effort and must not

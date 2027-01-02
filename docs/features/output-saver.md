@@ -29,6 +29,9 @@ picked up new rules after `trs upgrade`. It prints per-agent
 drifted** (stale block, run `--refresh`), so it can gate a script or CI
 step. `trs doctor` surfaces the same drift signal inline.
 
+`--install`, `--refresh` and `--remove` exit 1 when a file could not be written,
+and go on with the other agents.
+
 ## What the block says
 
 Two headings, two rules. Size and cost: see [What the block costs](#what-the-block-costs).

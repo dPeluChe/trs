@@ -116,7 +116,8 @@ pub enum Commands {
         #[arg(long)]
         all: bool,
 
-        /// Only remove output-saver blocks (preserve hooks / plugins).
+        /// Only remove output-saver blocks (preserve hooks / plugins), of one
+        /// agent if you name it.
         #[arg(long = "output-saver")]
         output_saver: bool,
 
