@@ -189,9 +189,9 @@ pub enum Commands {
         binary_only: bool,
     },
 
-    /// Install a compact output-reduction rules block into agent configs
-    /// (Claude, Gemini, Cursor, Codex, Devin). trs already compresses
-    /// what agents see. This does the symmetric job for what they emit.
+    /// Install a compact output-reduction rules block into agent configs.
+    /// trs already compresses what agents see: this does the same job for what
+    /// they emit. `trs output-saver` alone lists every agent it supports.
     OutputSaver(OutputSaverArgs),
 
     /// Benchmark a command showing compression metrics
