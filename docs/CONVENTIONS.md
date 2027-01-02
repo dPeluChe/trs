@@ -9,7 +9,8 @@ How the pieces fit together is in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 ## Gates
 
 Run before every push. CI runs the same on ubuntu, macOS and Windows, and
-the tracked `.githooks/pre-push` mirrors it.
+the tracked `.githooks/pre-push` mirrors it (a tag on a commit that CI passed in
+`main` does not repeat it).
 
 ```bash
 cargo fmt -- --check

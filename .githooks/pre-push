@@ -8,6 +8,32 @@ set -e
 # would then commit into this one and set core.bare in its config.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX
 
+# Did the CI of main pass on this commit, in the repo we push to? No answer is a no.
+ci_passed() {
+  [ "$(gh run list -R "$url" --workflow ci.yml --branch main --event push --commit "$1" \
+    --limit 1 --json conclusion -q '.[0].conclusion' </dev/null 2>/dev/null)" = success ]
+}
+
+# git writes a line for each ref: local name, local sha, remote name, remote sha.
+# Nothing to check in a ref it deletes, or in a tag on a commit that CI passed.
+already_checked() {
+  refs=0
+  while read -r from sha to _; do
+    refs=$((refs + 1))
+    [ "$from" != "(delete)" ] || continue
+    case "$to" in refs/tags/*) ;; *) return 1 ;; esac
+    ci_passed "$(git rev-parse "$sha^{commit}")" || return 1
+    echo "  [pre-push] ${to#refs/tags/}: CI passed on this commit in main"
+  done
+  [ "$refs" -gt 0 ]
+}
+
+url=${2:-}
+if [ ! -t 0 ] && already_checked; then
+  echo "  [pre-push] nothing new to check"
+  exit 0
+fi
+
 echo "  [pre-push] cargo fmt -- --check"
 cargo fmt -- --check
 

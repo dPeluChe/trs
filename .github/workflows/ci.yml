@@ -56,15 +56,39 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('rust-toolchain.toml', '**/Cargo.lock') }}
 
-      # LTO build: no test uses it, so a PR does not pay for it.
-      - name: Build release
-        if: github.event_name == 'push'
-        run: cargo build --release --locked
-
       - name: Run tests
         # --no-fail-fast: run every test binary even if one fails, so a single
         # run surfaces the full failure set (esp. while hardening Windows).
         run: cargo test --locked --no-fail-fast
+
+  # LTO build: no test uses it, so a PR does not pay for it, and in main it runs
+  # beside the tests: a release waits for this workflow.
+  release-build:
+    name: Release build
+    if: github.event_name == 'push'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-release-${{ hashFiles('rust-toolchain.toml', '**/Cargo.lock') }}
+
+      - name: Build release
+        run: cargo build --release --locked
 
   lint:
     name: Lint
