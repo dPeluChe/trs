@@ -19,6 +19,11 @@ detect arch, download the right prebuilt binary, place it in
 not in PATH, the Windows script adds it and the macOS/Linux script prints the
 line to add.
 
+Both scripts check the binary against the `SHA256SUMS` of its release before they
+install it. When the sums do not match, or cannot be downloaded, they stop and the
+trs you had stays as it was. Only releases before v0.6.3 install without that check,
+with a warning: they have no `SHA256SUMS`.
+
 ## Platform support
 
 | OS | Arch | How it's shipped |
