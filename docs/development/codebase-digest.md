@@ -1,4 +1,4 @@
-# rel (390 files, 62.2k tokens, rust)
+# trs (396 files, 64.0k tokens, rust)
 
 > Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands
 
@@ -93,9 +93,10 @@ npm/platforms/win32-x64/
   README.md  package.json
 
 scripts/
-  context-cost.py  docker-smoke.sh  post-release-clean.sh  
-  reread-overlap.py  sync-codebase-digest.sh  sync-version.sh  
-  transcripts.py
+  README.md  context-cost.py  diff-release.py  docker-smoke.sh  
+  pinned-versions.json  post-release-clean.sh  published.py  
+  release.py  reread-overlap.py  sync-codebase-digest.sh  
+  sync-version.sh  transcripts.py  with-target.sh
 
 src/
   agent_home.rs  agent_home_tests.rs  ai_tool.rs  ai_tool_tests.rs  
@@ -297,27 +298,27 @@ tagging a release, or whenever `src/` has moved meaningfully.
 Run `./scripts/sync-codebase-digest.sh`. It uses the trs that has the version
 in `Cargo.toml`: the one in `target/`, or else the one in `PATH`.
 
+## Scripts
+
+Reusable tools live in `scripts/` (see [`scripts/README.md`](./scripts/README.md)); extend one
+before writing a new script.
+
+In a git worktree, put `scripts/with-target.sh` before what builds or tests
+(`scripts/with-target.sh cargo test cli_trim`, `scripts/with-target.sh repokit gate`),
+and in the main checkout too while there are worktrees. They share the `target/` of the main
+checkout, where plain `cargo` could run the tests that a worktree built. The pre-push hook
+already uses it, but the checks of repokit run before that hook: `scripts/with-target.sh git push`
+covers both.
+
+A push runs every check, so before it `repokit gate --rules` (one second) is enough; the whole
+`repokit gate` runs the suite one more time.
+
 ## Related commands worth knowing
 
 - `trs stats`: cumulative savings across commands (shows date range, today
   vs. average, last command, top-reducers).
 - `trs doctor`: installation health check. Warns when AGENTS.md / CLAUDE.md
-  exceed ~5k tokens and points at `trs audit-docs`.
-- `trs audit-docs`: static analysis of agent instruction files
-  (CLAUDE.md, AGENTS.md, rules files). Surfaces cross-file duplicates,
-  embedded code/SQL/JSON blocks that belong elsewhere, dead `@imports`,
-  and (for code fences) cross-references declared symbols against
-  the actual source tree (so you can REMOVE ones already defined in src/
-  and EXTRACT ones that don't live anywhere yet).
-- `trs output-saver`: install a short output-reduction rules block
-  into each agent's global config (AGENTS.md / CLAUDE.md / Cursor rules).
-  Closes the symmetric gap: trs compresses what agents SEE via
-  `trs rewrite`; output-saver asks for concise replies, no invented paths or
-  APIs, and short code comments. Tests found reply rules save little:
-  `docs/development/output-cost-findings.md`.
-  Check-first by default (`--install` to commit, `--remove` to undo).
-- `trs ingest`: project digest for LLM consumption. Use symbol index,
-... (121 lines, hidden sections: Architecture · Key Design Decisions · Development · Testing)
+... (136 lines, hidden sections: Architecture · Key Design Decisions · Development · Testing)
 
 ## CHANGELOG.md
 
@@ -326,6 +327,19 @@ in `Cargo.toml`: the one in `target/`, or else the one in `PATH`.
 All notable changes to trs are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.14.3] - 2027-01-02
+
+### Bug Fixes
+
+- json: The panics of cargo test keep one order; a script compares each build with the last release (#429)
+- ingest: A digest carries the name of its repo; scripts for the release and for worktrees (#430)
+- doctor: Each write check uses a file of its own, so two at once do not fail (#432)
+- exec: The output on its way to a parser is in a private temporary file; one test program (#433)
+
+### CI / Build
+
+- A tag does not repeat the suite that main passed; the release build runs beside the tests (#431)
 
 ## [0.14.2] - 2027-01-01
 
@@ -348,20 +362,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.14.1] - 2026-12-31
 
 ### Bug Fixes
-
-- ps: Print chosen columns whole instead of summarizing them away (#397)
-- ls: Keep the ISO date of a device in place; tests for init, the agent tables, Xcode and Gradle (#399)
-- Uninstall removes every output-saver block; ingest --read never prints another project (#400)
-
-### Documentation
-
-- roadmap: Open tasks after 0.14.0 (#396)
-- Check every page against the binary, and measure what agents read twice (#401)
-
-### CI / Build
-
-- release: Fail when an npm platform package is not published, and keep artifacts one day (#398)
-... (1049 lines, hidden sections: [0.14.0] - 2026-12-31 · [0.13.0] - 2026-12-30 · [0.12.2] - 2026-12-16 · [0.12.1] - 2026-12-08 · [0.12.0] - 2026-12-08 · [0.11.0] - 2026-12-08 · [0.10.6] - 2026-11-30 · [0.10.5] - 2026-11-29)
+... (1062 lines, hidden sections: [0.14.0] - 2026-12-31 · [0.13.0] - 2026-12-30 · [0.12.2] - 2026-12-16 · [0.12.1] - 2026-12-08 · [0.12.0] - 2026-12-08 · [0.11.0] - 2026-12-08 · [0.10.6] - 2026-11-30 · [0.10.5] - 2026-11-29)
 
 ## CLAUDE.md
 
@@ -388,27 +389,24 @@ checks every commit for secrets and runs the `push` checks of `.repokit.yml`.
 
 Run `git config core.hooksPath .githooks` once per clone: nothing turns it on by
 itself. Its `pre-push` mirrors CI (`fmt`, `clippy` and the full test suite) for
-everyone, with or without repokit.
+everyone, with or without repokit. It skips them only for a tag on a commit that CI
+already passed in `main`, and when a push only deletes refs.
 
 ## Release
 
-Tagging `vX.Y.Z` triggers `.github/workflows/release.yml` (5 binaries + npm
-publish + GitHub Release). Bump `Cargo.toml` (and the pinned version in
-`docs/index.html`, `docs/support/install.md`, `docs/install.sh`; a test checks),
-regenerate `CHANGELOG.md` with
-`git cliff -o CHANGELOG.md --tag vX.Y.Z`, merge, then tag. A tagged run uses
-the workflow at the tag's commit, so fixing a failed release means re-tagging,
-not re-running.
+The steps are in [`CONTRIBUTING.md`](./CONTRIBUTING.md#releasing).
+`scripts/release.py prepare X.Y.Z` does the version, docs, changelog, digest and the
+comparison with the last published build; the release PR explains every group of
+differences it prints.
 
-The last step after pushing the tag is the cleanup:
-`scripts/post-release-clean.sh --wait --yes` waits for the release run of
+Tagging `vX.Y.Z` triggers `.github/workflows/release.yml` (5 binaries + npm
+publish + GitHub Release). A tagged run uses the workflow at the tag's commit, so
+fixing a failed release means re-tagging, not re-running.
+
+After pushing the tag, `scripts/post-release-clean.sh --wait --yes` waits for the release run of
 that tag and then removes this crate's build output (about 20 GB after a few
 weeks of work), keeping the compiled dependencies, so the next build takes
-~15 s. It cleans only if the run ends in `success` (without `--yes` it is a
-dry run, without `--wait` it refuses a run still in progress).
-During development `scripts/post-release-clean.sh --if-over 10 --yes` frees
-`target/` only when it has grown past 10 GB. It never touches `~/.cargo`,
-`~/.trs` or git.
+... (48 lines)
 
 ## CODE_OF_CONDUCT.md
 
@@ -462,7 +460,8 @@ git config core.hooksPath .githooks
 ### File size
 - Max 500 lines per code file, blank lines and comments included (`tests/file_size.rs`). If a file grows past this, split it.
 - Rust allows multiple `impl` blocks in separate files, use this pattern.
-- Tests go in `tests/` (integration) or `src/*_tests.rs` (unit).
+- Tests go in `tests/` (integration) or `src/*_tests.rs` (unit). A new file in `tests/` needs its line in
+  `tests/all.rs`, the one program that holds them all; `cargo test cli_trim` runs one file.
 
 ### Naming
 - Parser files: `{tool}_parse.rs` + `{tool}_format.rs` (e.g. `npm_parse.rs`, `npm_format.rs`)
@@ -475,25 +474,30 @@ git config core.hooksPath .githooks
 - `unwrap()` is fine in tests.
 - Prefer simple code over clever code. Three similar lines > premature abstraction.
 - Don't add doc comments to every function, only where the logic isn't obvious.
-
-... (224 lines, hidden sections: Adding a new parser · Proposing new commands · Project structure · Commit messages · Releasing · Questions?)
+... (236 lines, hidden sections: Adding a new parser · Proposing new commands · Project structure · Commit messages · Releasing · Questions?)
 
 **Cargo.toml**
 [package]
 name = "trs-cli"
-version = "0.14.2"
+version = "0.14.3"
 edition = "2021"
 description = "Token-reducing shell for AI agents: compact terminal output, up to 60% fewer tokens on real agent commands"
 license = "MIT"
 repository = "https://github.com/dPeluChe/trs"
 homepage = "https://usetrs.dev"
 publish = false
+# tests/all.rs is the only test program and names every file.
+autotests = false
 keywords = ["cli", "terminal", "ai", "token-reduction", "parser"]
 categories = ["command-line-utilities", "development-tools"]
 
 [[bin]]
 name = "trs"
 path = "src/main.rs"
+
+[[test]]
+name = "all"
+path = "tests/all.rs"
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
@@ -644,7 +648,7 @@ set -e
 
 # A linked worktree exports GIT_DIR to hooks; tests that build temp repos
 # would then commit into this one and set core.bare in its config.
-... (20 lines)
+... (46 lines)
 
 ## .github/
 
@@ -775,7 +779,8 @@ How the pieces fit together is in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 ## Gates
 
 Run before every push. CI runs the same on ubuntu, macOS and Windows, and
-the tracked `.githooks/pre-push` mirrors it.
+the tracked `.githooks/pre-push` mirrors it (a tag on a commit that CI passed in
+`main` does not repeat it).
 
 cargo fmt -- --check
 cargo clippy --all-targets -- -D warnings
@@ -783,8 +788,7 @@ cargo test --no-fail-fast
 
 - Zero warnings. `cargo fmt` before committing, no exceptions.
 - `--no-fail-fast` so one failing suite does not hide the others.
-- Activate the hooks once: `git config core.hooksPath .githooks`.
-... (145 lines, hidden sections: File size and the modular split · Tests · Error handling and exit codes · Writing · Commits and PRs · Naming)
+... (149 lines, hidden sections: File size and the modular split · Tests · Error handling and exit codes · Writing · Commits and PRs · Naming)
 
 **_config.yml**
 # The digest quotes source code, and `{{` in it stops the whole Pages build.
@@ -1750,7 +1754,7 @@ six pull requests. One more problem, worse than any of them, showed up while tes
 - Help and docs (#424): a flag that never existed, flag lists copied by hand, 70% in one place and 60% in another.
   Tests compare them with the binary.
 - Code and tests (#425): no lint silenced for the whole crate, no `unwrap()` in shipped code, unit tests that never
-... (37 lines, hidden sections: Decisions)
+... (50 lines, hidden sections: Decisions)
 
 **README.md**
 # TASK_COMPLETED: changelog de trabajo
@@ -1974,6 +1978,33 @@ Platform binary package for trs (win32-x64). Install via: npm install -g @dpeluc
 **package.json**: name: @dpeluche/trs-cli-win32-x64 | version: 0.6.18
 ## scripts/
 
+**README.md**
+# scripts/
+
+The first lines of each file say how to call it. Extend one of these before writing a new script.
+The benchmarks have their own list in
+[`docs/development/benchmarks/`](../docs/development/benchmarks/README.md).
+
+| Script | What it does |
+|---|---|
+| `with-target.sh` | Runs a command (`cargo test`, `git push`) in any git worktree with one shared `target/`: one command at a time, and never the tests another worktree built |
+| `release.py` | `prepare X.Y.Z` does the version, docs, changelog, digest and comparison of a release. `verify` checks what people can install after the tag |
+| `diff-release.py` | What this build prints differently from a published release: every stored output through every parser, and your own commands through the hook. Run it before a release, or with `--only ls` while you change one parser |
+| `sync-codebase-digest.sh` | Regenerates `docs/development/codebase-digest.md` |
+| `docker-smoke.sh` | Starts a Linux binary on several distros. `TRS_BINARY=` takes a released one |
+| `post-release-clean.sh` | Waits for the release run, then removes this crate's build output |
+| `sync-version.sh` | Copies the version to the npm packages, to try the packaging by hand |
+| `context-cost.py` | What fills an agent's context, from your own Claude Code sessions |
+| `reread-overlap.py` | How much of what an agent reads it had already read |
+| `transcripts.py` | What the scripts that read those sessions share (a module, not a command) |
+| `published.py` | What the release scripts share: downloading a release and checking its sums (a module) |
+| `pinned-versions.json` | The places in the docs that name the current version. `release.py` changes them and `tests/docs_version_sync.rs` checks them |
+
+## Not tools
+
+- Running one test (`cargo test rewrite`, `cargo test cli_plugin_templates`): cargo
+  already takes a name, and a second name for it would save nothing.
+
 **context-cost.py**
   def ts(s)
   def cmd_key(inp)
@@ -1983,6 +2014,31 @@ Platform binary package for trs (win32-x64). Install via: npm install -g @dpeluc
   def pct(v, tot)
   def self_test()
   def usage(**tokens)
+
+**diff-release.py**
+  def stop(why)
+
+  class Trs
+  def __init__(path, home)
+  def run(args, data)
+  def parsers()
+  def release(tag)
+  def cases(parsers, only)
+  def wanted(command)
+  def kind(value)
+  def json_changes(a, b, at="")
+  def clip(text)
+  def text_change(a, b)
+  def changes(old, new)
+  def compare(old, new, case)
+  def bare(command)
+  def program(command)
+  def session_commands(wanted)
+  def hook_change(old, new, command)
+  def report(groups, unit)
+  def main(args)
+  def ask(commands)
+  def self_test()
 
 **docker-smoke.sh**
 BINARY="${TRS_BINARY:-$PROJECT_DIR/target/$TARGET/release/trs}"
@@ -1995,6 +2051,7 @@ PASS=0
 FAIL=0
 ... (14 lines)
 
+**pinned-versions.json**: [["docs/index.html", ...] (2 items), ...] (7 items)
 **post-release-clean.sh**
 POLL="${POST_RELEASE_POLL_SECONDS:-15}"
 WAIT_MAX="${POST_RELEASE_WAIT_SECONDS:-1800}"
@@ -2002,6 +2059,66 @@ fail()
 BENCH_DIR="${TRS_BENCH_DIR:-$HOME/.cache/trs-bench}"
 TMP="${TMPDIR:-/tmp}"
 DRY=--dry-run
+
+**published.py**
+  a version, each one checked against its SHA256SUMS."""
+
+  REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+  GITHUB = "dPeluChe/trs"
+
+  def output(*command, env=None):
+      p = subprocess.run(command, capture_output=True, text=True, cwd=REPO, env=env)
+      if p.returncode:
+          said = (p.stderr.strip() or p.stdout.strip() or "no message").splitlines()
+          raise RuntimeError(f"{command[0]} exited {p.returncode}: {said[-1]}")
+      return p.stdout.strip()
+
+  def latest():
+      return output("gh", "release", "view", "-R", GITHUB, "--json", "tagName", "-q", ".tagName")
+
+  def binary_for(system):
+      arch = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x64"
+      return f"trs-{system.lower()}-{arch}" + (".exe" if system == "Windows" else "")
+
+  def download(tag, names, folder):
+      paths = [os.path.join(folder, name) for name in names]
+      if not all(map(os.path.exists, [*paths, os.path.join(folder, "SHA256SUMS")])):
+          patterns = [arg for name in [*names, "SHA256SUMS"] for arg in ("-p", name)]
+          output("gh", "release", "download", tag, "-R", GITHUB, "-D", folder, "--clobber", *patterns)
+      with open(os.path.join(folder, "SHA256SUMS")) as f:
+          sums = f.read().splitlines()
+      for name, path in zip(names, paths):
+          with open(path, "rb") as f:
+              if f"{hashlib.sha256(f.read()).hexdigest()}  {name}" not in sums:
+                  raise RuntimeError(f"{path} does not match its SHA256SUMS")
+          os.chmod(path, 0o755)
+      return paths
+
+**release.py**
+  class NotYet(RuntimeError)
+  def stop(why)
+  def read(path)
+  def write(path, text)
+  def current()
+  def numbers(version)
+  def contains(branch, commit)
+  def step(*command, ok=(0,))
+  def repin(old, new)
+  def prepare(new)
+  def check_run(tag)
+  def platform_packages()
+  def check_binaries(tag, tmp)
+  def check_npm(tag, _)
+  def view(*what)
+  def check_site(tag, _)
+  def installed(said, tag)
+  def check_install_sh(tag, tmp)
+  def check_npm_install(tag, tmp)
+  def check_linux_binary(tag, tmp)
+  def check_linux_npm(tag, _)
+  def until(check, seconds, pause=10)
+  def verify(version, docker, wait)
+  def self_test()
 
 **reread-overlap.py**
   def kind(name, command)
@@ -2070,6 +2187,46 @@ if [ -n "${1:-}" ]; then
           print(doc.strip())
       else:
           sys.exit(doc.strip())
+
+**with-target.sh**
+  #!/usr/bin/env bash
+
+  set -euo pipefail
+  [ $# -gt 0 ] || { sed -n '2,/^$/p' "$0" >&2; exit 2; }
+  ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+  [ "${WITH_TARGET_ROOT:-}" != "$ROOT" ] || exec "$@"
+
+  if [ "$1" = --have-lock ]; then
+    shift
+    LAST="$CARGO_TARGET_DIR/.with-target.last"
+    if [ "$(cat "$LAST" 2>/dev/null)" != "$ROOT" ]; then
+      (cd "$ROOT" && git ls-files -coz --exclude-standard src tests Cargo.toml | xargs -0 touch -c)
+      echo "$ROOT" >"$LAST"
+    fi
+    export WITH_TARGET_ROOT="$ROOT"
+    exec "$@"
+  fi
+
+  COMMON=$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)
+  if [ "$COMMON" != "$(git -C "$ROOT" rev-parse --path-format=absolute --git-dir)" ]; then
+    export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}" RUST_TEST_THREADS="${RUST_TEST_THREADS:-4}"
+  fi
+  export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${COMMON%/.git}/target}"
+  mkdir -p "$CARGO_TARGET_DIR"
+
+  LOCK="$CARGO_TARGET_DIR/.with-target.lock"
+  AGAIN=(bash "$ROOT/scripts/with-target.sh" --have-lock "$@")
+  if command -v lockf >/dev/null; then
+    TRY=(lockf -k -s -t 0) WAIT=(lockf -k)
+  elif command -v flock >/dev/null; then
+    TRY=(flock -n) WAIT=(flock -o)
+  else
+    exec "${AGAIN[@]}" # Git Bash has neither
+  fi
+  "${TRY[@]}" "$LOCK" true ||
+    echo "with-target: waiting for the command in $(cat "$CARGO_TARGET_DIR/.with-target.last" 2>/dev/null)" >&2
+  exec "${WAIT[@]}" "$LOCK" "${AGAIN[@]}"
 
 ## src/
 
@@ -2732,6 +2889,7 @@ pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
   fn test_check_dep_missing_required()
   fn test_check_config_dir()
   fn test_check_history_writable()
+  fn history_checks_at_the_same_time_do_not_see_each_other()
   fn test_run_checks_returns_all()
   fn test_check_status_display()
   fn test_count_hooks_via_init()
@@ -2747,6 +2905,7 @@ pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
 
 **exec_pipeline.rs**
   pub struct Pipeline<'a>
+  fn parser_input(text: &str) -> std::io::Result<tempfile::TempPath>
   pub fn new(
   pub fn code(&self) -> i32
   pub fn wants_format(&self) -> bool
@@ -2769,6 +2928,7 @@ pub(crate) fn dir(home: &std::path::Path) -> std::path::PathBuf {
   pub fn generic_compress(input: &str) -> String
   fn collapse_whitespace(s: &str) -> String
   mod tests
+  fn the_file_for_the_parser_is_private_and_does_not_stay()
   fn a_carriage_return_at_the_end_of_a_line_keeps_the_line()
   fn indentation_is_data_and_padding_is_not()
 
@@ -4949,7 +5109,7 @@ pub(super) fn scan_assets(root: &Path) -> (String, usize, u64)
   pub fn read_digest(name: Option<&str>, project_path: &Path) -> Result<()>
   fn saved_digests(base: &Path) -> Vec<(String, String, PathBuf)>
   fn ingest_store_dir() -> Option<PathBuf>
-  fn get_repo_identity(root: &Path) -> (String, String)
+  pub(super) fn get_repo_identity(root: &Path) -> (String, String)
   fn resolved(path: &Path) -> PathBuf
   pub(super) fn save_to_store(content: &str, config: &IngestConfig) -> std::io::Result<String>
   pub(super) fn digest_path_for(root: &Path) -> Option<PathBuf>
@@ -6759,4 +6919,4 @@ pub(crate) enum LogLevel {
   fn test_replace_output_round_trip()
 
 ---
-*trs ingest v0.14.2 | 1537ms | 242.6KB*
+*trs ingest v0.14.3 | 164ms | 248.8KB*

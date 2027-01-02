@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.14.3] - 2027-01-02
+
+### Bug Fixes
+
+- **json:** The panics of cargo test keep one order; a script compares each build with the last release (#429)
+- **ingest:** A digest carries the name of its repo; scripts for the release and for worktrees (#430)
+- **doctor:** Each write check uses a file of its own, so two at once do not fail (#432)
+- **exec:** The output on its way to a parser is in a private temporary file; one test program (#433)
+
+### CI / Build
+
+- A tag does not repeat the suite that main passed; the release build runs beside the tests (#431)
+
 ## [0.14.2] - 2027-01-01
 
 ### Bug Fixes
