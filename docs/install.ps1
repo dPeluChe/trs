@@ -137,7 +137,9 @@ try {
             Write-Err "SHA256SUMS of $version has no entry for $asset, so the binary was not installed"
         }
         $expected = ($line -split '\s+')[0]
-        $actual = (Get-FileHash -Algorithm SHA256 $tmp).Hash.ToLower()
+        # Not Get-FileHash: Windows PowerShell started from PowerShell 7 does not find it.
+        $hash = [Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($tmp))
+        $actual = -join ($hash | ForEach-Object { $_.ToString("x2") })
         if ($expected -ne $actual) {
             Write-Err "checksum mismatch for $asset (expected $expected, got $actual), so the binary was not installed"
         }
