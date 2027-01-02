@@ -1,5 +1,6 @@
 //! `trs upgrade` — detect how trs was installed and re-run the install
-//! path to pick up the latest release.
+//! path to pick up the latest release. `upgrade_finish.rs` checks the result
+//! and refreshes the agents' configs.
 //!
 //! Two install channels supported today: the `curl|sh` script and npm.
 //! Source builds and Homebrew installs are detected but surfaced as
@@ -11,10 +12,15 @@
 //! so the running binary's parent directory uniquely identifies the
 //! channel that put it there.
 
-use crate::classifier::build_command;
 use crate::path_display::display_path;
+use crate::update_check::newer;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+pub(crate) use finish::{finish, CHILD_ENV};
+
+#[path = "upgrade_finish.rs"]
+mod finish;
 
 /// The install command of the docs, for this system.
 pub(crate) const INSTALL_COMMAND: &str = if cfg!(windows) {
@@ -22,6 +28,11 @@ pub(crate) const INSTALL_COMMAND: &str = if cfg!(windows) {
 } else {
     "curl -fsSL https://usetrs.dev/install.sh | sh"
 };
+
+/// The files of each release. Not the site, which serves whatever is in `main`.
+const RELEASE_FILES: &str = "https://raw.githubusercontent.com/dPeluChe/trs";
+
+const CURRENT: &str = env!("CARGO_PKG_VERSION");
 
 /// npm package name.
 const NPM_PACKAGE: &str = "@dpeluche/trs";
@@ -61,9 +72,11 @@ impl InstallMethod {
     }
 }
 
-pub(crate) fn run_upgrade(check_only: bool, skip_confirm: bool, binary_only: bool) {
+/// False when there was something to do and it was not done.
+pub(crate) fn run_upgrade(check_only: bool, skip_confirm: bool, binary_only: bool) -> bool {
     let exe = std::env::current_exe().ok();
     let method = detect_install_method(exe.as_deref());
+    let latest = crate::update_check::latest_release();
 
     println!();
     println!("trs upgrade");
@@ -71,44 +84,48 @@ pub(crate) fn run_upgrade(check_only: bool, skip_confirm: bool, binary_only: boo
     if let Some(p) = &exe {
         println!("  current binary: {}", p.display());
     }
-    println!("  current version: {}", env!("CARGO_PKG_VERSION"));
-    match crate::update_check::latest_release() {
-        Some(v) => println!("  latest release:  {}", v),
+    println!("  current version: {CURRENT}");
+    match &latest {
+        Some(v) => println!("  latest release:  {v}"),
         None => println!("  latest release:  unknown (could not reach GitHub)"),
     }
     println!("  detected method: {}", method.label());
     println!();
 
-    match method {
-        InstallMethod::Curl | InstallMethod::Npm => {
-            let npm = format!("npm install -g {NPM_PACKAGE}@latest");
-            let cmd = match method {
-                InstallMethod::Npm => npm.as_str(),
-                _ => INSTALL_COMMAND,
+    match (method, exe) {
+        (InstallMethod::Curl | InstallMethod::Npm, Some(exe)) => {
+            let Some(latest) = latest else {
+                eprintln!("Without the latest release there is nothing to upgrade to.");
+                eprintln!("Try again in a moment, or install by hand: {DOCS_INSTALL_URL}");
+                return false;
             };
+            if !newer(&latest, CURRENT) {
+                println!("Already on the latest version, nothing to update.");
+                println!("To refresh the agents' configs: trs init --all --global --force");
+                return true;
+            }
+            let plan = plan(method, &exe, &latest);
             if cfg!(windows) {
                 println!("Windows does not replace a program while it runs, so run this yourself:");
             } else {
                 println!("Will run:");
             }
-            println!("  {}", cmd);
+            println!("  {}", plan.command);
             if !binary_only {
                 println!("Then refresh (via the new binary):");
                 println!("  trs init --all --global --force");
                 println!("  trs output-saver --refresh");
             }
             if check_only || cfg!(windows) {
-                return;
+                return true;
             }
             if !skip_confirm && !crate::prompt::confirm("Proceed?", "pass --yes") {
                 println!("aborted.");
-                return;
+                return true;
             }
-            if run_shell(cmd) && !binary_only {
-                refresh_configs();
-            }
+            return run_shell(&plan.command) && finish(&plan.new_trs, CURRENT, !binary_only);
         }
-        InstallMethod::Cargo => {
+        (InstallMethod::Cargo, _) => {
             println!("This trs was built from source, so trs upgrade cannot update it.");
             println!();
             println!("Rebuild from your clone:");
@@ -116,13 +133,13 @@ pub(crate) fn run_upgrade(check_only: bool, skip_confirm: bool, binary_only: boo
             println!("Or switch to the release binary:");
             println!("  {INSTALL_COMMAND}");
         }
-        InstallMethod::Brew => {
+        (InstallMethod::Brew, _) => {
             println!("trs upgrade does not support Homebrew yet");
             println!("(tap not published, tracked on the roadmap).");
             println!();
             println!("For now, see: {}", DOCS_INSTALL_URL);
         }
-        InstallMethod::Unknown => {
+        _ => {
             println!("Could not identify the install channel from the binary path.");
             println!("The binary may have been moved, symlinked, or built from source.");
             println!();
@@ -132,6 +149,39 @@ pub(crate) fn run_upgrade(check_only: bool, skip_confirm: bool, binary_only: boo
             println!();
             println!("More: {}", DOCS_INSTALL_URL);
         }
+    }
+    true
+}
+
+/// What the upgrade runs, and where the new trs is afterwards.
+struct Plan {
+    command: String,
+    new_trs: PathBuf,
+}
+
+/// The installer of the release itself, pinned to it, and into the folder of the
+/// trs that runs: left to choose, it can put the new one in another.
+fn plan(method: InstallMethod, exe: &Path, latest: &str) -> Plan {
+    if method == InstallMethod::Npm {
+        return Plan {
+            command: format!("npm install -g {NPM_PACKAGE}@{latest}"),
+            new_trs: exe.to_path_buf(),
+        };
+    }
+    let script = format!("{RELEASE_FILES}/v{latest}/docs/install");
+    if cfg!(windows) {
+        return Plan {
+            command: format!("irm {script}.ps1 | iex"),
+            new_trs: exe.to_path_buf(),
+        };
+    }
+    let dir = exe.parent().unwrap_or(Path::new("."));
+    let quoted = dir.to_string_lossy().replace('\'', r"'\''");
+    Plan {
+        command: format!(
+            "curl -fsSL {script}.sh | TRS_VERSION=v{latest} TRS_INSTALL_DIR='{quoted}' sh"
+        ),
+        new_trs: dir.join("trs"),
     }
 }
 
@@ -182,172 +232,47 @@ fn cargo_bin(home: Option<&Path>) -> Option<PathBuf> {
 /// `--json` they land in the document instead.
 fn run_shell(cmd: &str) -> bool {
     println!();
-    let status = Command::new("sh").arg("-c").arg(cmd).status();
-    match status {
-        Ok(s) if s.success() => {
-            println!();
-            println!("binary upgrade complete.");
-            true
-        }
+    match Command::new("sh").arg("-c").arg(cmd).status() {
+        Ok(s) if s.success() => true,
         Ok(s) => {
-            eprintln!(
-                "\nupgrade command exited with code {}",
-                crate::process::exit_code_of(&s)
-            );
+            let code = crate::process::exit_code_of(&s);
+            eprintln!("\nupgrade command exited with code {code}");
             false
         }
         Err(e) => {
-            eprintln!("\nfailed to spawn upgrade command: {}", e);
+            eprintln!("\nfailed to spawn upgrade command: {e}");
             false
         }
     }
-}
-
-/// Set on every `trs` process upgrade spawns. Those children inherit stdout,
-/// so anything they print lands inside upgrade's own output.
-pub(crate) const CHILD_ENV: &str = "TRS_UPGRADE_CHILD";
-
-/// After the binary is replaced on disk, spawn the new `trs` to
-/// refresh hook templates and re-install the output-saver block where
-/// it's already present. The current process is still running the old
-/// binary — spawning a subprocess picks up the new binary via PATH.
-///
-/// Runs three validations before touching any config:
-///
-/// 1. **Spawn sanity** — invoke the new `trs --version` and confirm it
-///    executes cleanly. If the installer wrote a corrupt binary,
-///    refuse to proceed so we don't pipe user configs into a broken
-///    tool.
-/// 2. **Version bump** — confirm the new binary reports a version
-///    greater than the one that was running. Catches silent no-ops
-///    (npm shim pointing at an old cached package, curl install
-///    restoring same version, etc.).
-/// 3. **JSON validity** — parse every agent hook config that `init`
-///    would touch. If any is corrupt, abort refresh with the file
-///    path so the user can fix it manually rather than have our
-///    merge layer compound the damage.
-///
-/// Failures surface as explicit warnings; the binary upgrade itself
-/// has already happened and the refresh commands are idempotent, so
-/// the user can always re-run them manually.
-fn refresh_configs() {
-    let old_version = env!("CARGO_PKG_VERSION");
-
-    println!();
-    println!("Running post-install checks...");
-
-    // 1. Spawn sanity — new binary must execute.
-    let new_version = match build_command("trs", &["--version"]).output() {
-        Ok(out) if out.status.success() => {
-            let stdout = String::from_utf8_lossy(&out.stdout);
-            stdout
-                .lines()
-                .next()
-                .and_then(|l| l.split_whitespace().nth(1))
-                .unwrap_or("unknown")
-                .to_string()
-        }
-        Ok(_) | Err(_) => {
-            eprintln!("  ! new trs binary did not respond to --version");
-            eprintln!("    skipping config refresh. Verify the install manually.");
-            return;
-        }
-    };
-    println!("  ok  new binary responds to --version ({})", new_version);
-
-    // 2. Version bump — the new one should be greater.
-    if new_version == old_version {
-        // The installer fetches the latest release, so an unchanged version
-        // means you were already on it — not a failed update. Say so plainly.
-        println!(
-            "  ok  already on the latest version ({}), nothing to update.",
-            new_version
-        );
-        println!("      Configs left as-is (re-run `trs init --all --global --force` to refresh templates).");
-        return;
-    }
-    println!("  ok  version bumped: {} -> {}", old_version, new_version);
-
-    // 3. JSON validity of hook configs we're about to touch.
-    if let Some(bad_path) = first_broken_hook_json() {
-        eprintln!("  ! hook config {} is not valid JSON", bad_path.display());
-        eprintln!("    fix that file manually, then re-run: trs init --all --global --force");
-        eprintln!("    skipping config refresh for now.");
-        return;
-    }
-    println!("  ok  existing hook configs parse as valid JSON");
-
-    // State both commands once, up front, then let each subcommand's own
-    // output follow. Echoing each command right before running it put two
-    // lines starting with "trs init" back to back at different indents, one
-    // of them the echo and one the subcommand's header, which read as
-    // duplicated text rather than as a command and its result.
-    println!();
-    println!(
-        "Refreshing agent integrations with v{} templates:",
-        new_version
-    );
-    println!("  trs init --all --global --force");
-    println!("  trs output-saver --refresh");
-    println!();
-
-    let init_ok = build_command("trs", &["init", "--all", "--global", "--force"])
-        .env(CHILD_ENV, "1")
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false);
-    if !init_ok {
-        eprintln!("  warning: hook refresh failed, run manually if needed");
-    }
-
-    println!();
-    let refresh_ok = build_command("trs", &["output-saver", "--refresh"])
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false);
-    if !refresh_ok {
-        eprintln!("  warning: output-saver refresh failed, run manually if needed");
-    }
-
-    println!();
-    println!("upgrade complete. Restart any open shells to pick up the new binary.");
-    crate::report::print_hint();
-}
-
-/// Return the first hook-config JSON file in `$HOME` that fails to
-/// parse. Used by `refresh_configs` to bail out before our JSON merge
-/// layer tries to edit a corrupt file. Returns `None` when everything
-/// is clean (or when no configs exist yet).
-fn first_broken_hook_json() -> Option<std::path::PathBuf> {
-    let home = crate::tracker::home_dir()?;
-    let candidates = [
-        ".claude/settings.json",
-        ".claude/hooks.json",
-        ".gemini/settings.json",
-        ".cursor/hooks.json",
-        ".factory/settings.json",
-    ];
-    for rel in candidates {
-        let path = crate::agent_home::path(&home, rel);
-        if !path.exists() {
-            continue;
-        }
-        let Ok(content) = std::fs::read_to_string(&path) else {
-            continue; // unreadable isn't "corrupt", init's own error path will handle
-        };
-        if content.trim().is_empty() {
-            continue;
-        }
-        if serde_json::from_str::<serde_json::Value>(&content).is_err() {
-            return Some(path);
-        }
-    }
-    None
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn the_installer_is_the_one_of_the_release_and_keeps_the_folder() {
+        let p = plan(
+            InstallMethod::Curl,
+            Path::new("/home/o'hara/bin/trs"),
+            "9.9.9",
+        );
+        assert_eq!(
+            p.command,
+            "curl -fsSL https://raw.githubusercontent.com/dPeluChe/trs/v9.9.9/docs/install.sh \
+             | TRS_VERSION=v9.9.9 TRS_INSTALL_DIR='/home/o'\\''hara/bin' sh"
+        );
+        assert_eq!(p.new_trs, Path::new("/home/o'hara/bin/trs"));
+    }
+
+    #[test]
+    fn npm_installs_the_version_that_was_shown() {
+        let exe = Path::new("/n/node_modules/@dpeluche/trs/node_modules/@dpeluche/trs-cli/trs");
+        let p = plan(InstallMethod::Npm, exe, "9.9.9");
+        assert_eq!(p.command, "npm install -g @dpeluche/trs@9.9.9");
+        assert_eq!(p.new_trs, exe);
+    }
 
     #[test]
     fn detects_npm_install() {

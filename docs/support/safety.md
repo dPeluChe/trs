@@ -78,8 +78,10 @@ trs only approves a command when you allowed it (or it only reads). Details:
   (not recommended).
 - **Pre-upgrade validation.** `trs upgrade` runs three guards before
   touching any config file: spawn sanity (new binary executes),
-  version bump (not a silent no-op), and JSON validity on hook
-  configs that would be edited. See [`docs/features/upgrade.md`](../features/upgrade.md).
+  version bump (a higher version, not the same or an older one), and
+  JSON validity on hook configs that would be edited. It runs the
+  installer of the release's tag, which checks the download against
+  `SHA256SUMS`. See [`docs/features/upgrade.md`](../features/upgrade.md).
 
 ## See also
 
