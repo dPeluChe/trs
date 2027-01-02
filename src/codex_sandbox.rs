@@ -5,7 +5,6 @@
 //! (`default_permissions`) can't be extended without changing the user's
 //! posture, so for those doctor prints the line to add instead.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use toml_edit::{Array, DocumentMut, Item, Value};
@@ -35,11 +34,7 @@ fn config_file() -> Option<PathBuf> {
 }
 
 fn read_doc(path: &Path) -> Result<DocumentMut, String> {
-    let text = match fs::read_to_string(path) {
-        Ok(t) => t,
-        Err(e) if crate::rewrite_rules::is_missing(&e) => String::new(),
-        Err(e) => return Err(format!("Cannot read {}: {}", path.display(), e)),
-    };
+    let text = crate::fs_atomic::read_config(path)?;
     text.parse::<DocumentMut>().map_err(|e| {
         format!(
             "{} is not valid TOML, left untouched: {}",

@@ -120,7 +120,8 @@ cargo test --no-fail-fast
 - Never make a summary worse than the raw output: if in doubt, print raw and
   save the full text (see the 3-tier fallback in
   [`ARCHITECTURE.md`](ARCHITECTURE.md)).
-- Anything that edits a file the user also edits goes through `fs_atomic`.
+- Anything that edits a file the user also edits goes through `fs_atomic`, and
+  reads it with `read_config`: a file that cannot be read is not an empty one.
 
 ## Writing
 

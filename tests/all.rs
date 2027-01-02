@@ -46,6 +46,7 @@ mod cli_ingest_untrusted;
 mod cli_init_claude_settings;
 mod cli_init_global_scope;
 mod cli_init_help_lists_every_agent;
+mod cli_init_keeps_configs;
 mod cli_init_last_lines;
 mod cli_input_bytes;
 mod cli_isclean;

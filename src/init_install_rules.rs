@@ -9,7 +9,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::init::{file_has_any_trs_marker, has_trs_marker, home_dir, InstallOpts};
+use crate::init::{file_has_any_trs_marker, has_trs_marker, home_dir, AiTool, InstallOpts};
 use crate::init_templates::{
     ANTIGRAVITY_RULES_SECTION, ANTIGRAVITY_RULES_SENTINEL_END, ANTIGRAVITY_RULES_SENTINEL_START,
     CODEX_AGENTS_SECTION, CODEX_AGENTS_SENTINEL_END, CODEX_AGENTS_SENTINEL_START, CODEX_HOOKS,
@@ -23,11 +23,35 @@ const LEGACY_RULES_HEADING: &str = "## Terminal Output Optimization";
 
 /// Global-only step after the AGENTS.md row: the PreToolUse rewrite hook
 /// (applied by codex-cli 0.134 and newer).
-pub(crate) fn install_codex_hook(opts: InstallOpts) {
+pub(crate) fn install_codex_hook(opts: InstallOpts) -> bool {
     match codex_hook_step(opts) {
         Some(Ok(msg)) => crate::init::detail_row(&msg),
-        Some(Err(e)) => eprintln!("  warning: {}", e),
+        Some(Err(e)) => {
+            eprintln!("  warning: {}", e);
+            return false;
+        }
         None => {}
+    }
+    true
+}
+
+/// Write `trs.md` (output-saver + input-rewrite rules) for agents that load
+/// it via an `@import` line (Claude Code, Gemini CLI). No-op for other agents.
+pub(crate) fn install_trs_md_for(tool: &AiTool, quiet: bool) {
+    let agent_id = match tool {
+        AiTool::Claude => "claude",
+        AiTool::Gemini => "gemini",
+        _ => return,
+    };
+    match crate::output_saver::install_agent(agent_id) {
+        // In batch mode the agent already has its own aligned row; the trs.md
+        // write is an implementation detail, so stay silent unless it fails.
+        Ok(msg) => {
+            if !quiet {
+                println!("  trs.md: {}", msg);
+            }
+        }
+        Err(e) => eprintln!("  note: trs.md install failed for {}: {}", tool.name(), e),
     }
 }
 
@@ -105,7 +129,7 @@ pub(crate) fn refresh_sentinel_block(
 /// Codex (project + global) and Zed (project only) — one template, no copies.
 fn write_agents_md_block(path: &Path, opts: InstallOpts) -> Result<String, String> {
     if path.exists() {
-        let content = fs::read_to_string(path).map_err(|e| e.to_string())?;
+        let content = crate::fs_atomic::read_config(path)?;
 
         // Sentinel block present: refresh it when the template moved, the way
         // the plugin installer already does. Without this a rules-text fix
@@ -184,7 +208,7 @@ pub(crate) fn install_antigravity_rules(opts: InstallOpts) -> Result<String, Str
     let path = home_dir()?.join(".gemini").join("GEMINI.md");
 
     if path.exists() {
-        let content = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let content = crate::fs_atomic::read_config(&path)?;
 
         // Same refresh-on-drift the codex block gets. The fuzzy marker used to
         // be checked FIRST here, so a file with a perfectly good sentinel pair
@@ -265,7 +289,7 @@ pub(crate) fn install_rules(
 ) -> Result<String, String> {
     let path = PathBuf::from(path_rel);
     if path.exists() {
-        let existing = fs::read_to_string(&path).unwrap_or_default();
+        let existing = crate::fs_atomic::read_config(&path)?;
         let own = is_own_rules_file(&path);
         let (updated, action) = if !has_trs_marker(&existing) && !own {
             let joined = format!("{}\n\n{}", existing.trim_end(), content.trim_start());

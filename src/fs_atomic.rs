@@ -6,6 +6,16 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
 
+/// The text of a file the user also edits, empty when there is no file. One that
+/// cannot be read (no permission, UTF-16 from PowerShell) is an error: taken for
+/// empty, trs wrote its own text over it.
+pub(crate) fn read_config(path: &Path) -> Result<String, String> {
+    match fs::read_to_string(path) {
+        Err(e) if crate::rewrite_rules::is_missing(&e) => Ok(String::new()),
+        read => read.map_err(|e| format!("Cannot read {}, left as it is: {e}", path.display())),
+    }
+}
+
 /// Replace `path` with `content` through a temp file in the same directory.
 /// A symlinked file is written through, so the link survives.
 pub(crate) fn write_atomic(path: &Path, content: &str) -> io::Result<()> {
@@ -48,7 +58,8 @@ pub(crate) fn private_dir(dir: &Path) -> io::Result<()> {
 /// each overwrite the other's read-modify-write.
 /// `content` takes the line endings of `base`, so a CRLF file stays CRLF.
 pub(crate) fn write_if_unchanged(path: &Path, base: &str, content: &str) -> io::Result<()> {
-    if fs::read_to_string(path).is_ok_and(|now| now != base) {
+    let now = read_config(path).map_err(io::Error::other)?;
+    if now != base && path.exists() {
         return Err(io::Error::other(format!(
             "{} changed while trs was updating it; nothing written, run the command again",
             path.display()
@@ -118,6 +129,17 @@ mod tests {
         write_atomic(&p, "new").unwrap();
         assert_eq!(fs::read_to_string(&p).unwrap(), "new");
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_file_that_is_not_text_is_never_written_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("CLAUDE.md");
+        assert_eq!(read_config(&p).unwrap(), "");
+        fs::write(&p, b"espa\xf1ol").unwrap();
+        assert!(read_config(&p).unwrap_err().contains("left as it is"));
+        write_if_unchanged(&p, "", "new").unwrap_err();
+        assert_eq!(fs::read(&p).unwrap(), b"espa\xf1ol");
     }
 
     #[test]

@@ -1,4 +1,5 @@
 use super::*;
+use std::fs;
 
 const DIR: &str = "/home/me/.trs";
 

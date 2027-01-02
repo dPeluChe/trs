@@ -12,7 +12,7 @@ use crate::init_install::{install_from_spec, Outcome};
 use crate::init_install_plugins::{install_hermes_plugin, install_openclaw_plugin};
 use crate::init_install_rules::{
     install_antigravity_rules, install_codex_agents, install_codex_hook, install_rules,
-    install_zed_agents,
+    install_trs_md_for, install_zed_agents,
 };
 use crate::init_templates::{DEVIN_RULE, WINDSURF_RULES};
 
@@ -195,9 +195,8 @@ pub(crate) fn install_hook(tool: &AiTool, opts: InstallOpts, batch: bool) -> Out
             Outcome::Failed
         }
     };
-    if opts.global && matches!(tool, AiTool::Codex) {
-        install_codex_hook(opts);
-    }
+    let hook_ok = !opts.global || !matches!(tool, AiTool::Codex) || install_codex_hook(opts);
+    let outcome = if hook_ok { outcome } else { Outcome::Failed };
     if outcome != Outcome::Failed && matches!(tool, AiTool::Claude) {
         retire_unread_claude_hook(opts);
     }
@@ -220,34 +219,16 @@ fn retire_unread_claude_hook(opts: InstallOpts) {
     }
 }
 
-/// Write `trs.md` (output-saver + input-rewrite rules) for agents that load
-/// it via an `@import` line (Claude Code, Gemini CLI). No-op for other agents.
-fn install_trs_md_for(tool: &AiTool, quiet: bool) {
-    let agent_id = match tool {
-        AiTool::Claude => "claude",
-        AiTool::Gemini => "gemini",
-        _ => return,
-    };
-    match crate::output_saver::install_agent(agent_id) {
-        // In batch mode the agent already has its own aligned row; the trs.md
-        // write is an implementation detail, so stay silent unless it fails.
-        Ok(msg) => {
-            if !quiet {
-                println!("  trs.md: {}", msg);
-            }
-        }
-        Err(e) => eprintln!("  note: trs.md install failed for {}: {}", tool.name(), e),
-    }
-}
-
 /// Install hooks for all detected tools, skipping already-configured ones.
 /// Tools not detected on the system are reported but not installed.
-pub(crate) fn install_all(opts: InstallOpts) {
+/// False if an agent could not be set up; the rows say which.
+pub(crate) fn install_all(opts: InstallOpts) -> bool {
     let tools = AiTool::all_tools();
     let mut installed = 0;
     let mut refreshed = 0;
     let mut configured = 0;
     let mut skipped = 0;
+    let mut failed = 0;
 
     // Announce the write root once so per-agent rows don't repeat the
     // shared `~/` (global) or `./` (project) prefix on every line.
@@ -266,7 +247,9 @@ pub(crate) fn install_all(opts: InstallOpts) {
             agent_row('+', tool.name(), "already configured");
             configured += 1;
             // Ensure trs.md is present even when hooks are already wired up.
-            install_trs_md_for(tool, true);
+            if !opts.dry_run {
+                install_trs_md_for(tool, true);
+            }
         } else if !configured_here && !tool.detect_installed() {
             agent_row('-', tool.name(), "not detected");
             skipped += 1;
@@ -280,7 +263,7 @@ pub(crate) fn install_all(opts: InstallOpts) {
                 Outcome::Installed => installed += 1,
                 Outcome::Refreshed => refreshed += 1,
                 Outcome::Unchanged => configured += 1,
-                Outcome::Failed => {}
+                Outcome::Failed => failed += 1,
             }
         }
     }
@@ -295,11 +278,16 @@ pub(crate) fn install_all(opts: InstallOpts) {
         (n, true) => format!("{n} would refresh · "),
         (n, false) => format!("{n} refreshed · "),
     };
+    let failed_part = match failed {
+        0 => String::new(),
+        n => format!("{n} failed · "),
+    };
     println!(
-        "\n  {} {} · {}{} already configured · {} skipped · {} total",
+        "\n  {} {} · {}{}{} already configured · {} skipped · {} total",
         installed,
         verb,
         refreshed_part,
+        failed_part,
         configured,
         skipped,
         tools.len()
@@ -325,6 +313,7 @@ pub(crate) fn install_all(opts: InstallOpts) {
         println!("  trs init --all --global --force");
     }
     install_finished(opts);
+    failed == 0
 }
 
 /// The tail every user-invoked install path ends with. One owner, so `--all`

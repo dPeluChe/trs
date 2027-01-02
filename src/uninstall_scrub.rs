@@ -6,9 +6,11 @@
 use std::fs;
 use std::path::Path;
 
+use crate::fs_atomic::read_config;
 use crate::hook_json::drop_trs;
 use crate::init::{file_has_any_trs_marker, AiTool};
 use crate::init_install_rules::{is_own_rules_file, plain_rules_range};
+use crate::output_saver::IMPORT_FILENAME;
 use crate::output_saver_core::{scan_agent, Agent, Status, Target, AGENTS};
 
 /// Filter `hooks.*[]` arrays in a JSON config to drop entries whose
@@ -133,6 +135,7 @@ pub(crate) fn delete_rules_file(path: &Path, dry_run: bool) -> Result<Option<Str
 
 pub(crate) fn remove_output_saver(agent_id: &str, dry_run: bool) -> Result<String, String> {
     if dry_run {
+        config_of(agent_id)?;
         return Ok(format!("would remove output-saver block ({})", agent_id));
     }
     crate::output_saver::remove_agent(agent_id)
@@ -143,11 +146,22 @@ pub(crate) fn has_output_saver_installed(agent_id: &str) -> bool {
     if matches!(scan_agent(agent_id), Status::AlreadyInstalled) {
         return true;
     }
-    // A `trs.md` whose import line is gone is still ours to delete.
+    // A `trs.md` whose import line is gone is still ours to delete. And a file
+    // that cannot be read may hold the block: removing it says so.
     let home = crate::tracker::home_dir();
     match crate::output_saver_core::resolve_target_with_home(agent_id, home.as_deref()) {
-        Target::Imported { dir, .. } => dir.join(crate::output_saver::IMPORT_FILENAME).exists(),
-        _ => false,
+        Target::Imported { dir, .. } if dir.join(IMPORT_FILENAME).exists() => true,
+        _ => config_of(agent_id).is_err(),
+    }
+}
+
+/// The user's file that holds the block or its import line, if it is such a file.
+fn config_of(agent_id: &str) -> Result<String, String> {
+    let home = crate::tracker::home_dir();
+    match crate::output_saver_core::resolve_target_with_home(agent_id, home.as_deref()) {
+        Target::Imported { dir, root_file } => read_config(&dir.join(root_file)),
+        Target::InlineFile { path } => read_config(&path),
+        _ => Ok(String::new()),
     }
 }
 

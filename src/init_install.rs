@@ -160,7 +160,7 @@ pub(crate) fn merge_json_hook(
         .get("hooks")
         .ok_or_else(|| "internal: template has no `hooks` key".to_string())?;
 
-    let base = fs::read_to_string(path).unwrap_or_default();
+    let base = crate::fs_atomic::read_config(path)?;
     let mut root = if path.exists() {
         let content = base.trim_start_matches('\u{feff}');
         if content.trim().is_empty() {
