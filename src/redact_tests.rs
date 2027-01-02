@@ -1,4 +1,4 @@
-use super::{redact_output, redact_secrets};
+use super::{redact_output, redact_secrets, MASK, OUTPUT_RULES, RULES};
 
 /// Apart from the value, so secret scanners do not take these cases for real.
 const USER: &str = "-u";
@@ -100,7 +100,7 @@ fn with_secrets(text: &str) -> String {
         .replace("<u>", "postgres://")
 }
 
-const COMMANDS: [&str; 34] = [
+const COMMANDS: [&str; 43] = [
     "mysql -p<s>",
     "mysqldump -u root -p'<s>' shop",
     "sudo mariadb -h db -p<s> shop",
@@ -134,6 +134,15 @@ const COMMANDS: [&str; 34] = [
     "psql <u>app:<s>@db/shop",
     "redis-cli -u redis://:<s>@db:6379",
     "foo {\\\"password\\\": \\\"<s>\\\"}",
+    "curl -d '{\"passphrase\"  : \"<s>\", \"aws_access_key\":\"<s>\"}' x.dev",
+    "curl -H 'Cookie: a=<s>' --cookie b=<s> x.dev",
+    "curl -b a=<s> --cookie b=<s> x.dev",
+    "curl --user me:<s> x.dev",
+    "contraseña_password=<s> ./run",
+    "sh -c 'mysql -p<s> shop'",
+    "cat > c.yml <<EOF\n  db_password: <s> <s>\nEOF",
+    "cat > c.ini <<EOF\nsmtp_pass = <s>\nEOF",
+    "aws configure set aws_access_key_id AKIA<s>ABCDEFGHIJ --secret-access-key <s>",
     "echo '-----BEGIN RSA <k>-----\n<s>\n-----END RSA <k>-----' > k",
 ];
 
@@ -177,6 +186,19 @@ fn a_flag_that_is_not_a_password_stays() {
         "curl http://localhost:3000/a?page=2&sort=key",
     ] {
         assert_eq!(redact_secrets(cmd), cmd);
+    }
+}
+
+#[test]
+fn a_rule_never_matches_without_one_of_its_hints() {
+    let text = COMMANDS.map(with_secrets).join("\n");
+    for text in COMMANDS.map(with_secrets).iter().chain([&text]) {
+        let lower = text.to_ascii_lowercase();
+        for rule in RULES.iter().chain(&OUTPUT_RULES) {
+            if !rule.may_match(&lower) {
+                assert_eq!(rule.regex().replace_all(text, MASK), *text);
+            }
+        }
     }
 }
 

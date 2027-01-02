@@ -42,6 +42,12 @@ fn fixture() -> Fixture {
              -----END PRIVATE KEY-----\n"
         ),
     );
+    // Saved before the key was whole: what comes after it in the report stays.
+    write_file(
+        &root,
+        "trs/tee/2_2_deploy.log",
+        "cut log\n-----BEGIN PRIVATE KEY-----\nKEYSECRET\n",
+    );
     fs::create_dir(root.join("tmp")).unwrap();
     Fixture { _dir: dir, root }
 }
@@ -88,7 +94,9 @@ fn debug_info_masks_the_saved_output_and_writes_a_private_file() {
     let printed = f.trs(&["debug-info"]);
     let printed = String::from_utf8_lossy(&printed.stdout).into_owned();
     assert_no_secret(&printed);
-    assert!(printed.contains("deploy started"), "{printed}");
+    for kept in ["deploy started", "cut log", "=== end debug-info ==="] {
+        assert!(printed.contains(kept), "no {kept:?} in {printed}");
+    }
 
     let file = f.root.join("debug.txt");
     f.trs(&["debug-info", "-o", file.to_str().unwrap()]);

@@ -8,149 +8,200 @@ use std::sync::OnceLock;
 
 use regex::Regex;
 
-/// One shape. `$1` is the part that stays, before the secret.
+/// One shape. `$1` is what stays before the secret, and `$2` after it.
 struct Rule {
-    /// The rule is compiled only for a text with one of these, in lower case:
-    /// all of them took 1.6 ms of every command.
+    /// The rule is compiled only for a text with one of `hints` and one of `also`,
+    /// in lower case, and each match holds both. All the rules take 1.7 ms, and
+    /// this runs on every command.
     hints: &'static [&'static str],
-    /// `WORD` is a shell word; `FIELD`, one that also ends at `;`, `&` or `|`.
+    also: &'static [&'static str],
+    /// Written with the names in `PARTS`.
     pattern: &'static str,
-    replace: &'static str,
-    regex: OnceLock<Option<Regex>>,
+    regex: OnceLock<Regex>,
 }
 
 const fn rule(
     hints: &'static [&'static str],
+    also: &'static [&'static str],
     pattern: &'static str,
-    replace: &'static str,
 ) -> Rule {
     Rule {
         hints,
+        also,
         pattern,
-        replace,
         regex: OnceLock::new(),
     }
 }
 
-const MASK: &str = "$1[REDACTED]";
+impl Rule {
+    fn may_match(&self, lower: &str) -> bool {
+        let has = |any: &[&str]| any.iter().any(|hint| lower.contains(hint));
+        has(self.hints) && has(self.also)
+    }
 
-/// A value that starts with `$` is a reference, not a secret.
-const WORD: &str = r#"(?:"[^"$][^"]*"|'[^']+'|[^\s'"$][^\s'"]*)"#;
-const FIELD: &str = r#"(?:"[^"$][^"]*"|'[^']+'|[^\s'"$;&|][^\s'";&|]*)"#;
+    fn regex(&self) -> &Regex {
+        self.regex.get_or_init(|| {
+            let pattern = PARTS
+                .iter()
+                .fold(self.pattern.to_string(), |p, (name, part)| {
+                    p.replace(name, part)
+                });
+            Regex::new(&pattern).expect("valid pattern")
+        })
+    }
+}
 
-static RULES: [Rule; 22] = [
+const MASK: &str = "$1[REDACTED]$2";
+
+const PARTS: [(&str, &str); 5] = [
+    // A shell word. One that starts with `$` is a reference, not a secret.
+    ("WORD", r#"(?:"[^"$][^"]*"|'[^']+'|[^\s'"$][^\s'"]*)"#),
+    // The same, and it also ends at `;`, `&` or `|`.
+    (
+        "FIELD",
+        r#"(?:"[^"$][^"]*"|'[^']+'|[^\s'"$;&|][^\s'";&|]*)"#,
+    ),
+    // The other arguments of the same command.
+    ("ARGS", r"(?:[^;&|\n]*?\s)??"),
+    (
+        "NAME",
+        "(?:token|secret|password|passwd|passphrase|_pass|(?:api|access|private)[-_]?key)",
+    ),
+    // `a=b; c=d`.
+    (
+        "COOKIES",
+        r#"[^\s'"=;$]+=[^\s'";]*(?:;\s*[^\s'"=;]+=[^\s'";]*)*"#,
+    ),
+];
+
+/// The hint is enough.
+const ANY: &[&str] = &[""];
+
+/// One of these is in each `NAME`.
+const NAME_HINTS: &[&str] = &["token", "secret", "pass", "key"];
+
+static RULES: [Rule; 23] = [
     // curl basic auth: the user stays.
-    rule(&["-u"], r#"((?:^|\s)-u\s*[^\s:]+:)[^\s'"]+"#, MASK),
-    rule(&["--user"], r#"(--user[= ][^\s:]+:)[^\s'"]+"#, MASK),
     rule(
-        &["--pass", "token", "key", "secret", "oauth2"],
+        &["-u"],
+        &[":"],
+        r#"((?:(?:^|\s)-u\s*|--user[= ])[^\s:]+:)[^\s'"]+"#,
+    ),
+    rule(
+        &[
+            "--pass", "--token", "--_token", "--auth", "--access", "--api", "--secret", "--client",
+            "--oauth2",
+        ],
+        ANY,
         r"(?i)(--(?:password|passwd|passphrase|(?:auth|access)?[-_]?token|api[-_]?key|secret[-_]?access[-_]?key|client[-_]?secret|oauth2-bearer)[= ])WORD",
-        MASK,
     ),
     // `-p` is the password only for some programs. mysql wants it attached: after
     // `-p ` comes the database.
     rule(
         &["mysql", "mariadb"],
-        r"((?:^|[\s;&|/(])(?:mysql|mariadb)[a-z-]*(?:\s[^;&|\n]*?)?\s-p)WORD",
-        MASK,
+        &["-p"],
+        r#"((?:^|[\s;&|/('"])(?:mysql|mariadb)[a-z-]*(?:\s[^;&|\n]*?)?\s-p)WORD"#,
     ),
     rule(
         &["login"],
-        r"(\b(?:docker|podman|nerdctl|buildah|skopeo|helm|oras|crane|oc|az)\s(?:[^;&|\n]*?\s)??login\s(?:[^;&|\n]*?\s)??-p[ =]?)WORD",
-        MASK,
+        &["-p"],
+        r"(\b(?:docker|podman|nerdctl|buildah|skopeo|helm|oras|crane|oc|az)\sARGSlogin\sARGS-p[ =]?)WORD",
     ),
     // Without a user it is the port of `docker run --name mongo -p 27017:27017`.
     rule(
         &["mongo"],
-        r"(\bmongo[a-z]*\s(?:[^;&|\n]*?\s)??(?:-u|--username)[ =][^;&|\n]*?\s-p[ =]?)WORD",
-        MASK,
+        &["-p"],
+        r"(\bmongo[a-z]*\sARGS(?:-u|--username)[ =][^;&|\n]*?\s-p[ =]?)WORD",
     ),
-    rule(
-        &["sshpass"],
-        r"(\bsshpass\s(?:[^;&|\n]*?\s)??-p[ =]?)WORD",
-        MASK,
-    ),
-    rule(
-        &["redis-cli"],
-        r"(\bredis-cli\s(?:[^;&|\n]*?\s)??-a[ =]?)WORD",
-        MASK,
-    ),
+    rule(&["sshpass"], ANY, r"(\bsshpass\sARGS-p[ =]?)WORD"),
+    rule(&["redis-cli"], &["-a"], r"(\bredis-cli\sARGS-a[ =]?)WORD"),
     // `Authorization: <scheme> <value>`, and then a key with no scheme: one long
     // word or one with something other than letters.
     rule(
         &["authorization"],
+        ANY,
         r#"(?i)(authorization:[ \t]*[a-z]{1,12}[ \t]+)[^\s'"$][^\s'"]*"#,
-        MASK,
     ),
     rule(
         &["authorization"],
+        ANY,
         r#"(?i)(authorization:[ \t]*)(?:[a-z]{13,}|[a-z]*[^a-z\s'"$\[])[^\s'"]*"#,
-        MASK,
     ),
     rule(
         &["key:", "token:"],
+        ANY,
         r#"(?i)((?:api-key|private-token|auth-token|x-[a-z-]*-token):\s*)[^\s'"$][^\s'"]*"#,
-        MASK,
     ),
     // The values can have lost their quotes: history joins the arguments.
+    rule(&["cookie:"], ANY, r#"(?i)(cookie:\s*['"]?)COOKIES"#),
     rule(
-        &["cookie"],
-        r#"(?i)((?:cookie:|\bcurl\s(?:[^;&|\n]*?\s)??--cookie[= ])\s*['"]?)[^\s'"=;$]+=[^\s'";]*(?:;\s*[^\s'"=;]+=[^\s'";]*)*"#,
-        MASK,
+        &["--cookie"],
+        &["curl"],
+        r#"(?i)(\bcurl\sARGS--cookie[= ]\s*['"]?)COOKIES"#,
     ),
-    rule(
-        &["-b"],
-        r#"(\bcurl\s(?:[^;&|\n]*?\s)??-b\s*['"]?)[^\s'"=;$]+=[^\s'";]*(?:;\s*[^\s'"=;]+=[^\s'";]*)*"#,
-        MASK,
-    ),
+    rule(&["-b"], &["curl"], r#"(\bcurl\sARGS-b\s*['"]?)COOKIES"#),
     // `{"password": "x"}`, also with its quotes escaped inside another JSON.
     rule(
-        &["\":", "\" :"],
-        r#"(?i)("(?:password|passwd|secret|token|api[-_]?key|access_token|refresh_token|client_secret|private_key)\\?"\s*:\s*\\?")[^"$\\]+"#,
-        MASK,
+        NAME_HINTS,
+        &["\""],
+        r#"(?i)("[a-z0-9_-]*NAME\\?"\s*:\s*\\?")[^"$\\]+"#,
     ),
-    rule(&["key="], r#"(?i)([?&]key=)[^\s'"&$]+"#, MASK),
+    rule(&["key="], ANY, r#"(?i)([?&]key=)[^\s'"&$]+"#),
+    // A line of a YAML or INI file, which a command can write: `db_password: x`.
+    rule(
+        NAME_HINTS,
+        &[": ", ":\t", "= ", "=\t"],
+        r#"(?im)^([ \t>+-]*["']?[a-z0-9_.-]*NAME["']?(?:[ \t]*:[ \t]+|[ \t]+=[ \t]+))[^\s$].*$"#,
+    ),
     // `NAME_TOKEN=x`, and `password=x` in a query, a body or an .env file.
     rule(
-        &["token=", "secret=", "passw", "phrase=", "key=", "_pass="],
-        r"(?i)\b([a-z0-9_.-]*(?:token|secret|password|passwd|passphrase|api[-_]?key|access[-_]?key|private[-_]?key|_pass)=)FIELD",
-        MASK,
+        &[
+            "token=",
+            "secret=",
+            "password=",
+            "passwd=",
+            "passphrase=",
+            "_pass=",
+            "key=",
+        ],
+        ANY,
+        r"(?i)(?-u:\b)([a-z0-9_.-]*NAME=)FIELD",
     ),
     // Basic auth in a URL: scheme://user:pass@host.
-    rule(&["://"], r"(://[^/\s:]*:)[^@\s]+@", "$1[REDACTED]@"),
+    rule(&["://"], &["@"], r"(://[^/\s:]*:)[^@\s]+(@)"),
     // Known tokens by their prefix.
     rule(
         &[
             "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "npm_", "hf_", "k_live_", "sk_test_",
         ],
+        ANY,
         r"\b(gh[opusr]_|npm_|hf_|[sr]k_live_|sk_test_)[A-Za-z0-9]{20,}",
-        MASK,
     ),
     rule(
         &["github_pat_", "aiza", "sk-", "glpat-", "xox"],
+        ANY,
         r"\b(github_pat_|AIza|sk-|glpat-|xox[baprs]-)[A-Za-z0-9_-]{20,}",
-        MASK,
     ),
-    rule(&["akia", "asia"], r"\b(AKIA|ASIA)[0-9A-Z]{16}\b", MASK),
+    rule(&["akia", "asia"], ANY, r"\b(AKIA|ASIA)[0-9A-Z]{16}\b"),
     rule(
         &["eyj"],
-        r"\b()eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+",
-        MASK,
+        ANY,
+        r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+",
     ),
     // To the end of the text when the output was cut before the last line.
     rule(
         &["private key"],
+        ANY,
         r"(?s)(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----).*?(-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|\z)",
-        "$1[REDACTED]$2",
     ),
 ];
 
-/// A line of an .env, YAML or INI file: `db_password: x`. Only for the output of
-/// commands: in a command it would take the rest of the line.
+/// A line `NAME=x y` of an .env file. Only for the output of commands: in
+/// `NAME=x cmd` it would take the command too.
 static OUTPUT_RULES: [Rule; 1] = [rule(
-    &["token", "secret", "passw", "passphrase", "key"],
-    r#"(?im)^([ \t>+-]*["']?[\w.-]*(?:token|secret|password|passwd|passphrase|api[-_]?key|access[-_]?key|private[-_]?key)["']?[ \t]*[:=][ \t]*)[^\s$].*$"#,
-    MASK,
+    NAME_HINTS,
+    &[":", "="],
+    r#"(?im)^([ \t>+-]*["']?[a-z0-9_.-]*NAME["']?[ \t]*[:=][ \t]*)[^\s$].*$"#,
 )];
 
 /// `cmd` with `[REDACTED]` in place of what looks like a credential.
@@ -167,14 +218,8 @@ fn apply(rules: &[Rule], text: &str) -> String {
     let lower = text.to_ascii_lowercase();
     let mut out = text.to_string();
     for rule in rules {
-        if !rule.hints.iter().any(|hint| lower.contains(hint)) {
-            continue;
-        }
-        let regex = rule.regex.get_or_init(|| {
-            Regex::new(&rule.pattern.replace("WORD", WORD).replace("FIELD", FIELD)).ok()
-        });
-        if let Some(regex) = regex {
-            out = regex.replace_all(&out, rule.replace).into_owned();
+        if rule.may_match(&lower) {
+            out = rule.regex().replace_all(&out, MASK).into_owned();
         }
     }
     out

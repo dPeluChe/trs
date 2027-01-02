@@ -20,23 +20,23 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::fs_atomic;
+use crate::path_display::hide_home;
 
 const REPO: &str = "dPeluChe/trs";
 
-/// Rewrite the home directory to `~` and mask credential shapes.
+/// The output of a command with the home directory as `~` and credential shapes
+/// masked. Each output before it is cut or joined to another: a private key with
+/// no last line is masked to the end of the text.
 ///
 /// Deliberately not exhaustive, and the caller is told so: an internal
 /// hostname or a client's project name is not a pattern anything can detect.
 pub(crate) fn scrub(text: &str) -> String {
-    let masked = crate::redact::redact_output(text);
-    let Some(home) = crate::tracker::home_dir() else {
-        return masked;
-    };
-    // Windows writes the same folder with either separator.
-    let typed = home.to_string_lossy();
-    masked
-        .replace(typed.as_ref(), "~")
-        .replace(&crate::path_display::display_path(&home), "~")
+    hide_home(&crate::redact::redact_output(text))
+}
+
+/// The same for a command.
+pub(crate) fn scrub_command(cmd: &str) -> String {
+    hide_home(&crate::redact::redact_secrets(cmd))
 }
 
 fn gh_available() -> bool {
@@ -51,7 +51,7 @@ fn gh_available() -> bool {
 fn write_payload(body: &str, output: Option<&str>, name: &str) -> Option<PathBuf> {
     let written = match output {
         Some(path) => fs_atomic::write_private(Path::new(path), body).map(|()| path.into()),
-        None => fs_atomic::new_private_temp(name, ".md", body),
+        None => fs_atomic::private_temp(name, ".md", body).and_then(|file| Ok(file.keep()?)),
     };
     written
         .inspect_err(|e| {
@@ -106,10 +106,6 @@ fn finish(title: &str, path: Option<PathBuf>, submit: bool) {
 pub(crate) fn run_coverage(days: Option<u64>, output: Option<&str>, submit: bool) {
     let mut entries = crate::tracker::read_history();
     entries.retain(|e| e.counts_toward_totals());
-    // Before they are JSON: there the quotes and Windows paths are escaped.
-    for entry in &mut entries {
-        entry.cmd = scrub(&entry.cmd);
-    }
     if entries.is_empty() {
         eprintln!("no history yet. Use trs for a few days, then run this again.");
         return;

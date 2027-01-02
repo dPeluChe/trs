@@ -20,7 +20,8 @@ use std::path::{Path, PathBuf};
 
 use crate::doctor;
 use crate::fs_atomic::write_private;
-use crate::report::scrub;
+use crate::path_display::hide_home;
+use crate::report::{scrub, scrub_command};
 use crate::tracker;
 
 /// Cap on history lines included so the report doesn't balloon on
@@ -61,14 +62,14 @@ pub(crate) fn build_report() -> String {
          Review it first for any paths or data you don't want public.\n\n",
     );
 
-    section(&mut out, "version", version_section());
-    section(&mut out, "platform", platform_section());
-    section(&mut out, "doctor", doctor_section());
+    section(&mut out, "version", hide_home(&version_section()));
+    section(&mut out, "platform", hide_home(&platform_section()));
+    section(&mut out, "doctor", scrub(&doctor_section()));
     section(&mut out, "recent history", history_section());
     section(&mut out, "recent tee logs", tee_section());
 
     out.push_str("=== end debug-info ===\n");
-    scrub(&out)
+    out
 }
 
 fn section(out: &mut String, title: &str, body: String) {
@@ -153,7 +154,7 @@ fn history_section() -> String {
             .as_deref()
             .map(|a| format!(" agent={}", a))
             .unwrap_or_default();
-        let cmd = truncate_for_report(&e.cmd, 90);
+        let cmd = truncate_for_report(&scrub_command(&e.cmd), 90);
         let _ = writeln!(
             s,
             "  {} | {}B -> {}B ({}%){} | {}",
@@ -196,7 +197,7 @@ fn tee_section() -> String {
 
     let mut s = String::new();
     for (path, _) in files {
-        let _ = writeln!(s, "# {}", path.display());
+        let _ = writeln!(s, "# {}", hide_home(&path.display().to_string()));
         match fs::read_to_string(&path) {
             Ok(content) => {
                 // Before the cut, which could leave half a secret.

@@ -4,7 +4,7 @@
 
 use std::fs;
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// Replace `path` with `content` through a temp file in the same directory.
 /// A symlinked file is written through, so the link survives.
@@ -38,27 +38,50 @@ pub(crate) fn write_if_unchanged(path: &Path, base: &str, content: &str) -> io::
     )
 }
 
-/// Write `content` to `path`. A file it creates is for its owner only (0600).
-pub(crate) fn write_private(path: &Path, content: &str) -> io::Result<()> {
+/// Create `path` or open it, for its owner only (0600) when it is new.
+fn owner_only() -> fs::OpenOptions {
     let mut opts = fs::OpenOptions::new();
-    opts.create(true).truncate(true).write(true);
+    opts.create(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
         opts.mode(0o600);
     }
-    opts.open(path)?.write_all(content.as_bytes())
+    opts
 }
 
-/// `content` in a new file of the temporary folder, for its owner only. The name
-/// is random: with a known one, another user can leave a link there first.
-pub(crate) fn new_private_temp(prefix: &str, suffix: &str, content: &str) -> io::Result<PathBuf> {
+/// Open a file that only grows and only its owner reads: the command lines in it
+/// can carry tokens.
+pub(crate) fn append_private(path: &Path) -> io::Result<fs::File> {
+    owner_only().append(true).open(path)
+}
+
+/// Write `content` to `path`, for its owner only (0600), also when the file was
+/// there with other permissions.
+pub(crate) fn write_private(path: &Path, content: &str) -> io::Result<()> {
+    let mut file = owner_only().write(true).truncate(true).open(path)?;
+    #[cfg(unix)]
+    if file.metadata()?.is_file() {
+        use std::os::unix::fs::PermissionsExt;
+        file.set_permissions(fs::Permissions::from_mode(0o600))?;
+    }
+    file.write_all(content.as_bytes())
+}
+
+/// `content` in a new file of the temporary folder, for its owner only, and gone
+/// when dropped. The folder is shared on Linux: with a known name, another user
+/// can leave a link there first.
+pub(crate) fn private_temp(
+    prefix: &str,
+    suffix: &str,
+    content: &str,
+) -> io::Result<tempfile::TempPath> {
     let mut file = tempfile::Builder::new()
         .prefix(prefix)
         .suffix(suffix)
         .tempfile()?;
     file.write_all(content.as_bytes())?;
-    Ok(file.keep()?.1)
+    Ok(file.into_temp_path())
 }
 
 #[cfg(test)]
@@ -86,13 +109,35 @@ mod tests {
     }
 
     #[test]
-    fn two_reports_in_the_temporary_folder_are_two_files() {
-        let paths = ["a", "b"].map(|text| new_private_temp("trs-test-", ".md", text).unwrap());
-        assert_ne!(paths[0], paths[1]);
-        for (path, text) in paths.iter().zip(["a", "b"]) {
-            assert_eq!(fs::read_to_string(path).unwrap(), text);
-            fs::remove_file(path).unwrap();
-        }
+    fn a_private_temp_is_a_file_of_its_own_and_does_not_stay() {
+        let [one, two] = ["a", "b"].map(|text| private_temp("trs-test-", ".md", text).unwrap());
+        assert_eq!(fs::read_to_string(&one).unwrap(), "a");
+        assert_eq!(fs::read_to_string(&two).unwrap(), "b");
+        #[cfg(unix)]
+        assert_eq!(mode(&one), 0o600);
+        let path = one.to_path_buf();
+        drop(one);
+        assert!(!path.exists());
+    }
+
+    #[cfg(unix)]
+    fn mode(path: &Path) -> u32 {
+        use std::os::unix::fs::PermissionsExt;
+        fs::metadata(path).unwrap().permissions().mode() & 0o777
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_report_over_a_file_others_could_read_is_private_too() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("trs.txt");
+        fs::write(&path, "an older and longer report").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        write_private(&path, "new").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "new");
+        assert_eq!(mode(&path), 0o600);
+        write_private(Path::new("/dev/null"), "not a file").unwrap();
     }
 
     #[test]

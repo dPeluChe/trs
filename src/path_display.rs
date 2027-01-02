@@ -32,6 +32,16 @@ pub(crate) fn tilde(s: &str) -> String {
     }
 }
 
+/// `text` with the home folder as `~` wherever it appears, for what is shared.
+pub(crate) fn hide_home(text: &str) -> String {
+    let Some(home) = crate::tracker::home_dir() else {
+        return text.to_string();
+    };
+    // Windows writes the same folder with either separator.
+    text.replace(home.to_string_lossy().as_ref(), "~")
+        .replace(&display_path(&home), "~")
+}
+
 /// The working directory plus a trailing separator, in the native form a
 /// tool prints it, for cutting absolute paths down to project-relative ones.
 /// Empty when the cwd is unknown.
