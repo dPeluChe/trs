@@ -3,8 +3,8 @@
 //! the new binary: `trs` in the PATH can be another install.
 
 use std::path::Path;
-use std::process::Command;
 
+use crate::classifier::build_command;
 use crate::update_check::newer;
 
 /// Set on every `trs` process upgrade spawns. Those children inherit stdout,
@@ -67,8 +67,7 @@ pub(crate) fn finish(new_trs: &Path, old: &str, refresh: bool) -> bool {
 }
 
 fn run(trs: &Path, args: &[&str]) -> bool {
-    Command::new(trs)
-        .args(args)
+    build_command(trs, args)
         .env(CHILD_ENV, "1")
         .status()
         .is_ok_and(|s| s.success())
@@ -76,7 +75,7 @@ fn run(trs: &Path, args: &[&str]) -> bool {
 
 /// The second word of `trs 1.2.3`.
 fn version_of(trs: &Path) -> Option<String> {
-    let out = Command::new(trs).arg("--version").output().ok()?;
+    let out = build_command(trs, &["--version"]).output().ok()?;
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     let version = text.split_whitespace().nth(1)?.to_string();
     out.status.success().then_some(version)
@@ -113,11 +112,11 @@ fn first_broken_hook_json() -> Option<std::path::PathBuf> {
     None
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
 
+    #[cfg(unix)]
     /// A `trs` that says it is `version`, and the calls it got after `finish`.
     fn finish_with(version: &str, refresh: bool) -> (bool, String) {
         let dir = tempfile::tempdir().unwrap();
@@ -128,11 +127,13 @@ mod tests {
             calls.display()
         );
         std::fs::write(&trs, body).unwrap();
+        use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&trs, std::fs::Permissions::from_mode(0o755)).unwrap();
         let done = finish(&trs, "0.10.9", refresh);
         (done, std::fs::read_to_string(calls).unwrap_or_default())
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_newer_trs_refreshes_the_configs_itself() {
         let (done, calls) = finish_with("0.10.10", true);
@@ -143,6 +144,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn the_same_or_an_older_trs_changes_no_config() {
         for version in ["0.10.9", "0.9.99", "", "garbage"] {
@@ -154,6 +156,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn binary_only_checks_the_version_and_stops() {
         assert_eq!(finish_with("0.11.0", false), (true, String::new()));
