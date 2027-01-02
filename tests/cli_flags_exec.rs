@@ -1,7 +1,7 @@
 use assert_cmd::Command;
 use predicates::prelude::*;
 
-mod support;
+use crate::support;
 
 // ============================================================
 // Global Flags Tests

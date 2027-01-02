@@ -1,6 +1,6 @@
 //! Two install bugs found through a user whose Copilot CLI never ran trs.
 
-mod support;
+use crate::support;
 
 use assert_cmd::Command;
 use std::path::Path;

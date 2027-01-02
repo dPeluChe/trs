@@ -4,7 +4,7 @@
 
 use std::process::Command;
 
-mod support;
+use crate::support;
 
 /// Answers by image: a healthy trs, one with a failed check, a trs that cannot
 /// start, and an image Docker cannot run.

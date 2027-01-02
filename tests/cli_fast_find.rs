@@ -3,7 +3,7 @@
 
 use assert_cmd::Command;
 
-mod support;
+use crate::support;
 
 fn trs(dir: &std::path::Path, args: &[&str]) -> std::process::Output {
     Command::cargo_bin("trs")

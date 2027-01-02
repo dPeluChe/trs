@@ -1,7 +1,7 @@
 // Test file to verify that line numbers are returned in search results
 // This test file specifically addresses the requirement: "return line numbers"
 
-mod support;
+use crate::support;
 
 /// Test that line numbers are present in compact format output
 #[test]

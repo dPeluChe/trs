@@ -5,8 +5,7 @@
 use assert_cmd::Command;
 use std::path::Path;
 
-mod support;
-use support::git;
+use crate::support::git;
 
 fn repo_with_changed_lines(n: usize) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();

@@ -9,6 +9,7 @@ use crate::tee_output::save_tee_output;
 use crate::Commands;
 use std::borrow::Cow;
 use std::cell::Cell;
+use std::io::Write;
 
 /// Raw size from which a >=90% cut also saves the raw output and prints its
 /// path, for parsers that summarize without saying so. Ones that drop content
@@ -22,6 +23,14 @@ pub(crate) struct Pipeline<'a> {
     run: JsonRun<'a>,
     /// Both streams were printed uncut: a failure needs no path to them.
     shown_whole: Cell<bool>,
+}
+
+/// The captured output in a file only this user can read, gone when dropped:
+/// the temp folder is shared on Linux, and the output may hold secrets.
+fn parser_input(text: &str) -> std::io::Result<tempfile::TempPath> {
+    let mut file = tempfile::Builder::new().prefix("trs_pipe_").tempfile()?;
+    file.write_all(text.as_bytes())?;
+    Ok(file.into_temp_path())
 }
 
 impl<'a> Pipeline<'a> {
@@ -191,10 +200,9 @@ impl<'a> Pipeline<'a> {
     /// None when it errored or panicked.
     fn run_parser(&self, parser: ParseCommands, input: &str) -> Option<String> {
         let router = Router::new();
-        let tmpfile = std::env::temp_dir().join(format!("trs_pipe_{}.tmp", std::process::id()));
-        std::fs::write(&tmpfile, input.as_bytes()).ok()?;
+        let file = parser_input(input).ok()?;
         let parse_cmd = Commands::Parse {
-            parser: parser.with_file(tmpfile.clone()),
+            parser: parser.with_file(file.to_path_buf()),
         };
         let mut ok = false;
         let parsed = crate::parse_out::capture(|| {
@@ -203,7 +211,6 @@ impl<'a> Pipeline<'a> {
             }));
             ok = matches!(result, Ok(Ok(())));
         });
-        let _ = std::fs::remove_file(&tmpfile);
         ok.then_some(parsed)
     }
 
@@ -390,7 +397,23 @@ fn collapse_whitespace(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{collapse_whitespace, generic_compress};
+    use super::{collapse_whitespace, generic_compress, parser_input};
+
+    #[test]
+    fn the_file_for_the_parser_is_private_and_does_not_stay() {
+        let (one, two) = (parser_input("a").unwrap(), parser_input("b").unwrap());
+        assert_eq!(std::fs::read_to_string(&one).unwrap(), "a");
+        assert_eq!(std::fs::read_to_string(&two).unwrap(), "b");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&one).unwrap().permissions().mode();
+            assert_eq!(mode & 0o077, 0, "{mode:o}");
+        }
+        let path = one.to_path_buf();
+        drop(one);
+        assert!(!path.exists());
+    }
 
     #[test]
     fn a_carriage_return_at_the_end_of_a_line_keeps_the_line() {

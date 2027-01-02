@@ -7,8 +7,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-mod support;
-use support::{fake_program, git, path_with, write_file};
+use crate::support::{fake_program, git, path_with, write_file};
 
 struct Fixture {
     _dir: tempfile::TempDir,

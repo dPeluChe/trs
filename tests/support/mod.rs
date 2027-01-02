@@ -1,6 +1,4 @@
-//! Helpers shared by integration tests: `mod support;`. Each test file uses a
-//! subset, hence the `dead_code` allowance.
-#![allow(dead_code)]
+//! Helpers shared by the integration tests: `use crate::support;`.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

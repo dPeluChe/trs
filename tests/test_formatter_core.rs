@@ -4,7 +4,7 @@
 use assert_cmd::Command;
 use predicates::prelude::*;
 
-mod support;
+use crate::support;
 
 // ============================================================
 // JSON Format Tests

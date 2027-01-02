@@ -1,6 +1,7 @@
 //! Output shapes that used to lose the one line that mattered.
 
-mod support;
+#[cfg(unix)]
+use crate::support;
 
 use assert_cmd::Command;
 

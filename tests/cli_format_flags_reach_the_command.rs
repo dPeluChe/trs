@@ -6,8 +6,7 @@
 use assert_cmd::Command;
 use std::path::Path;
 
-mod support;
-use support::{fake_program, path_with};
+use crate::support::{fake_program, path_with};
 
 fn trs(dir: &Path, args: &[&str]) -> String {
     let out = Command::cargo_bin("trs")

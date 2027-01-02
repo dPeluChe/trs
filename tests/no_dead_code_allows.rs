@@ -2,7 +2,7 @@
 //! compiler. In a binary crate the unused lints are the only unused-code
 //! signal, so shipped code keeps them on: delete what is unused instead.
 
-mod support;
+use crate::support;
 
 #[test]
 fn production_code_does_not_silence_unused_lints() {

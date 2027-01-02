@@ -7,7 +7,7 @@
 use assert_cmd::Command;
 use predicates::prelude::*;
 
-mod fixtures;
+use crate::fixtures;
 
 // ============================================================
 // Grep Parser Tests

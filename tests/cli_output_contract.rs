@@ -3,7 +3,7 @@
 
 use assert_cmd::Command;
 
-mod support;
+use crate::support;
 
 #[cfg(unix)]
 const FAILING: [&str; 3] = ["sh", "-c", "echo error: x; echo bad >&2; exit 3"];

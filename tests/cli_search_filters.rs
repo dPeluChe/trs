@@ -1,6 +1,6 @@
 use assert_cmd::Command;
 
-mod support;
+use crate::support;
 
 #[test]
 fn test_search_extension_filter_json_output() {

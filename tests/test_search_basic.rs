@@ -9,7 +9,7 @@
 
 use predicates::prelude::*;
 
-mod support;
+use crate::support;
 
 // ============================================================
 // Basic Search Tests

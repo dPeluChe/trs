@@ -1,11 +1,9 @@
 //! Droid matches its command lists against the REWRITTEN command and a hook
 //! `allow` skips them, so the Droid hook applies them to the original one.
 
-mod support;
-
+use crate::support::{decision, run_hook, write_file as write};
 use serde_json::{json, Value};
 use std::path::Path;
-use support::{decision, run_hook, write_file as write};
 
 /// Run `trs rewrite --caller droid` with `home` as `FACTORY_HOME_OVERRIDE`.
 fn hook(home: &Path, cwd: &Path, cmd: &str, mode: &str) -> Option<Value> {

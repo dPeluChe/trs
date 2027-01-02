@@ -1,8 +1,7 @@
 use assert_cmd::Command;
 use predicates::prelude::*;
 
-mod fixtures;
-use fixtures::*;
+use crate::fixtures::*;
 
 // Git Status Fixture Tests
 // ============================================================

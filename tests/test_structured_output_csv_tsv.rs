@@ -7,7 +7,7 @@
 use assert_cmd::Command;
 use std::io::Write;
 
-mod support;
+use crate::support;
 
 // ============================================================
 // CSV Format Validation Tests

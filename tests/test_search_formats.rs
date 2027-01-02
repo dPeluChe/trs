@@ -13,7 +13,7 @@
 
 use predicates::prelude::*;
 
-mod support;
+use crate::support;
 
 // ============================================================
 // CSV Output Format Tests

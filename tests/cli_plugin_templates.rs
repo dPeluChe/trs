@@ -5,7 +5,7 @@
 
 use assert_cmd::Command;
 
-mod support;
+use crate::support;
 
 fn rewrite(cmd: &str) -> String {
     let out = support::clear_agent_homes(&mut Command::cargo_bin("trs").unwrap())

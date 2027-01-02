@@ -66,6 +66,8 @@ cargo test --no-fail-fast
 | Other integration | `tests/test_{feature}_{category}.rs` | e.g. `test_replace_edge.rs` |
 | Fixtures | `tests/fixture_data/{tool}_{scenario}.txt` | real captured output where possible |
 
+- A new file in `tests/` needs its line in `tests/all.rs`, the one program that
+  holds them all (a test fails without it). `cargo test cli_trim` runs one file.
 - A new parser needs at least three tests: basic input, an edge case, empty
   input.
 - `unwrap()` is fine in tests.

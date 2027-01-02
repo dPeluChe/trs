@@ -1,0 +1,163 @@
+//! Every integration test, in one program: with a program for each file, the
+//! suite took twice as long. A new file in `tests/` needs its line here.
+//! Run one file with `cargo test <its name>`.
+
+mod fixtures;
+mod support;
+
+mod cli_agent_config_dirs;
+mod cli_audit_docs_cursor;
+mod cli_closed_pipe;
+mod cli_codex_sandbox;
+mod cli_compact_summary;
+mod cli_compression_ratchet;
+mod cli_cursor_sandbox;
+mod cli_diff_benchmark_exit;
+mod cli_doctor;
+mod cli_dropped_output_is_recoverable;
+mod cli_error_detection;
+mod cli_exec_routing;
+mod cli_failure_truth;
+mod cli_false_answers;
+mod cli_fast_find;
+mod cli_flags_exec;
+mod cli_format_flags_reach_the_command;
+mod cli_gh_issue_view;
+mod cli_gh_lists_real_output;
+mod cli_gh_pr_checks;
+mod cli_gh_pr_diff_routing;
+mod cli_gh_run_view;
+mod cli_git_diff_fixtures;
+mod cli_git_diff_markers;
+mod cli_git_log_condensed;
+mod cli_git_pull;
+mod cli_git_status_fixtures;
+mod cli_gradle_real_output;
+mod cli_grep;
+mod cli_help;
+mod cli_help_passthrough;
+mod cli_hook_windows_shells;
+mod cli_html2md_url;
+mod cli_ingest_agent;
+mod cli_ingest_args;
+mod cli_ingest_failures;
+mod cli_init_claude_settings;
+mod cli_init_global_scope;
+mod cli_init_help_lists_every_agent;
+mod cli_init_last_lines;
+mod cli_input_bytes;
+mod cli_isclean;
+mod cli_json_formats;
+mod cli_json_search_clean;
+mod cli_json_text_commands;
+mod cli_json_txt2md;
+mod cli_json_verdict;
+mod cli_lint_routing;
+mod cli_lost_detail;
+mod cli_ls;
+mod cli_ls_advanced;
+mod cli_ls_long;
+mod cli_malformed;
+mod cli_maven_real_output;
+mod cli_multibyte_cuts;
+mod cli_output_contract;
+mod cli_parsers_keep_signal;
+mod cli_plugin_templates;
+mod cli_printed_commands_exist;
+mod cli_pytest_real_output;
+mod cli_raw_stdin;
+mod cli_replace;
+mod cli_replace_failures;
+mod cli_rewrite_perm_codex;
+mod cli_rewrite_perm_devin;
+mod cli_rewrite_perm_droid;
+mod cli_rewrite_perm_gemini;
+mod cli_rewrite_permissions;
+mod cli_routing;
+mod cli_safe_folds;
+mod cli_search;
+mod cli_search_filters;
+mod cli_search_flags;
+mod cli_signal;
+mod cli_signal_exit;
+mod cli_stats_by_agent;
+mod cli_stats_by_category;
+mod cli_stats_by_command;
+mod cli_stats_find;
+mod cli_stats_reads;
+mod cli_subcommands_reach_clap;
+mod cli_system_json;
+mod cli_tables;
+mod cli_tail_compact;
+mod cli_tail_streaming;
+mod cli_test_duration;
+mod cli_test_failures;
+mod cli_test_parsers;
+mod cli_test_runners_real_output;
+mod cli_trim;
+mod cli_uninstall_rules;
+mod docs_version_sync;
+mod docs_voice;
+mod file_size;
+mod no_dead_code_allows;
+mod no_fixed_byte_cuts;
+mod quality_harness;
+mod script_docker_smoke;
+mod script_post_release_clean;
+mod script_pre_push;
+mod script_with_target;
+mod spawn_through_build_command;
+mod test_clean_basic;
+mod test_clean_edge_cases;
+mod test_clean_formats;
+mod test_command_routing_core;
+mod test_command_routing_help;
+mod test_conversion_html2md;
+mod test_conversion_txt2md_basic;
+mod test_conversion_txt2md_formats;
+mod test_exit_code_parser_path;
+mod test_formatter_core;
+mod test_formatter_tail;
+mod test_line_numbers;
+mod test_ls_core;
+mod test_ls_stats;
+mod test_never_worse_guard;
+mod test_parser_consistency_and_stats;
+mod test_parser_git_diff;
+mod test_parser_git_status;
+mod test_parser_grep_and_stats;
+mod test_parser_ls_and_logs;
+mod test_replace_basic;
+mod test_replace_edge;
+mod test_replace_formats;
+mod test_replace_json;
+mod test_replace_patterns;
+mod test_run_basic;
+mod test_run_formats;
+mod test_run_stats;
+mod test_search_basic;
+mod test_search_edge_and_stats;
+mod test_search_formats;
+mod test_signal_diff_ls_grep;
+mod test_signal_git;
+mod test_signal_logs_cross_format;
+mod test_structured_output_csv_tsv;
+mod test_structured_output_edge_cases;
+mod test_structured_output_formats;
+mod test_structured_output_json;
+mod test_tail_core;
+mod test_tail_formats;
+mod test_tail_output_formats;
+
+/// Cargo does not look for test files any more, so one without a line never runs.
+#[test]
+fn every_test_file_has_its_line_here() {
+    let listed = include_str!("all.rs");
+    let missing: Vec<String> = std::fs::read_dir("tests")
+        .unwrap()
+        .filter_map(|entry| entry.unwrap().file_name().into_string().ok())
+        .filter_map(|name| name.strip_suffix(".rs").map(String::from))
+        .filter(|name| name != "all" && !listed.contains(&format!("\nmod {name};")))
+        .collect();
+    assert!(missing.is_empty(), "add to tests/all.rs: {missing:?}");
+}

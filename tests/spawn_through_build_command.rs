@@ -1,7 +1,7 @@
 //! `Command::new` on a program name that is not a literal must not run what the
 //! user typed: only `build_command` finds `.cmd` shims on Windows.
 
-mod support;
+use crate::support;
 
 /// Spawns whose program is not user input: the door itself, and trs re-running
 /// its own binary or probing fixed names held in a variable.

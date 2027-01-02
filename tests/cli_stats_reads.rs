@@ -1,7 +1,7 @@
 //! The hook notes the files a shell command reads; `trs stats` shows them.
 #![cfg(unix)]
 
-mod support;
+use crate::support;
 
 use assert_cmd::Command;
 use serde_json::json;

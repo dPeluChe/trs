@@ -4,7 +4,7 @@
 use assert_cmd::Command;
 use std::process::Output;
 
-mod support;
+use crate::support;
 
 /// The run and the digest it wrote. `-o` keeps it out of the shared store.
 fn ingest(root: &std::path::Path) -> (Output, String) {

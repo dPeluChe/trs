@@ -7,7 +7,7 @@
 
 use assert_cmd::Command;
 
-mod fixtures;
+use crate::fixtures;
 
 // ============================================================
 // Logs Signal Preservation Tests

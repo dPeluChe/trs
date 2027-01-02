@@ -2,7 +2,7 @@
 //! compressed but never logged. `trs init cursor --global` lets the sandbox
 //! write the trs dir; uninstall takes it back out.
 
-mod support;
+use crate::support;
 
 use assert_cmd::Command;
 use std::path::Path;
