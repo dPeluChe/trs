@@ -16,25 +16,27 @@
 //! 3. Never post without being asked twice: `--submit` plus a `y` at the
 //!    prompt. The default writes a file and tells you the command.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
+
+use crate::fs_atomic;
+use crate::path_display::hide_home;
 
 const REPO: &str = "dPeluChe/trs";
 
-/// Rewrite the home directory to `~` and mask credential shapes.
+/// The output of a command with the home directory as `~` and credential shapes
+/// masked. Each output before it is cut or joined to another: a private key with
+/// no last line is masked to the end of the text.
 ///
 /// Deliberately not exhaustive, and the caller is told so: an internal
 /// hostname or a client's project name is not a pattern anything can detect.
 pub(crate) fn scrub(text: &str) -> String {
-    let masked = crate::redact::redact_secrets(text);
-    let Some(home) = crate::tracker::home_dir() else {
-        return masked;
-    };
-    // Windows writes the same folder with either separator.
-    let typed = home.to_string_lossy();
-    masked
-        .replace(typed.as_ref(), "~")
-        .replace(&crate::path_display::display_path(&home), "~")
+    hide_home(&crate::redact::redact_output(text))
+}
+
+/// The same for a command.
+pub(crate) fn scrub_command(cmd: &str) -> String {
+    hide_home(&crate::redact::redact_secrets(cmd))
 }
 
 fn gh_available() -> bool {
@@ -45,18 +47,18 @@ fn gh_available() -> bool {
         .unwrap_or(false)
 }
 
-/// Write `body` to `path`, or to a temp file when no path was given.
-fn write_payload(body: &str, output: Option<&str>, default_name: &str) -> Option<PathBuf> {
-    let path = output
-        .map(PathBuf::from)
-        .unwrap_or_else(|| std::env::temp_dir().join(default_name));
-    match std::fs::write(&path, body) {
-        Ok(()) => Some(path),
-        Err(e) => {
-            eprintln!("  could not write {}: {}", path.display(), e);
-            None
-        }
-    }
+/// Write `body` to `output`, or to a new temp file when no path was given.
+fn write_payload(body: &str, output: Option<&str>, name: &str) -> Option<PathBuf> {
+    let written = match output {
+        Some(path) => fs_atomic::write_private(Path::new(path), body).map(|()| path.into()),
+        None => fs_atomic::private_temp(name, ".md", body).and_then(|file| Ok(file.keep()?)),
+    };
+    written
+        .inspect_err(|e| {
+            let path = output.unwrap_or("a temporary file");
+            eprintln!("  could not write {path}: {e}");
+        })
+        .ok()
 }
 
 fn finish(title: &str, path: Option<PathBuf>, submit: bool) {
@@ -123,7 +125,7 @@ pub(crate) fn run_coverage(days: Option<u64>, output: Option<&str>, submit: bool
          Command samples are real, so read them before trusting this.\n\n\
          ```json\n{}\n```\n",
         env!("CARGO_PKG_VERSION"),
-        scrub(json.trim())
+        json.trim()
     );
     println!("{}", body);
     println!("  ---");
@@ -132,7 +134,7 @@ pub(crate) fn run_coverage(days: Option<u64>, output: Option<&str>, submit: bool
     println!("  are not something redaction can detect.");
     finish(
         "parser-coverage report",
-        write_payload(&body, output, "trs-coverage.md"),
+        write_payload(&body, output, "trs-coverage-"),
         submit,
     );
 }
@@ -140,7 +142,7 @@ pub(crate) fn run_coverage(days: Option<u64>, output: Option<&str>, submit: bool
 /// Bug report: version, platform, doctor results and recent history, in the
 /// shape a maintainer can read without a round trip.
 pub(crate) fn run_bug(summary: Option<&str>, output: Option<&str>, submit: bool) {
-    let info = crate::debug_info::build_report();
+    let info = crate::debug_info::build_report(); // scrubbed
     let body = format!(
         "## What happened\n\n{}\n\n\
          ## Environment\n\n\
@@ -149,14 +151,14 @@ pub(crate) fn run_bug(summary: Option<&str>, output: Option<&str>, submit: bool)
          output, so read them before trusting this.\n\n\
          ```\n{}\n```\n",
         summary.unwrap_or("_Describe what you expected and what happened instead._"),
-        scrub(info.trim())
+        info.trim()
     );
     println!("{}", body);
     println!("  ---");
     println!("  That is the whole payload, including recent command output.");
     finish(
         "bug report",
-        write_payload(&body, output, "trs-bug.md"),
+        write_payload(&body, output, "trs-bug-"),
         submit,
     );
 }

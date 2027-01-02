@@ -65,6 +65,7 @@ mod cli_output_contract;
 mod cli_parsers_keep_signal;
 mod cli_plugin_templates;
 mod cli_printed_commands_exist;
+mod cli_private_reports;
 mod cli_pytest_real_output;
 mod cli_raw_stdin;
 mod cli_replace;

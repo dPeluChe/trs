@@ -88,7 +88,7 @@ fn append(dir: &Path, now: u64, lines: &str) {
             let _ = std::fs::remove_file(old);
         }
     }
-    if let Ok(mut file) = crate::tracker::open_user_only(&path) {
+    if let Ok(mut file) = crate::fs_atomic::append_private(&path) {
         let _ = file.write_all(lines.as_bytes());
     }
 }

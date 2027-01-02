@@ -65,7 +65,7 @@ pub(crate) fn save_tee_output(cmd: &str, stdout: &str, stderr: &str) -> Option<S
 
     // mode 0600: tee/*.log can carry response bodies that include
     // credentials or session tokens — user-only readable on Unix.
-    write_user_only(&filepath, content.as_bytes()).ok()?;
+    crate::fs_atomic::write_private(&filepath, &content).ok()?;
     crate::pointer_recall::note_pointer();
     Some(filepath.to_string_lossy().to_string())
 }
@@ -92,20 +92,6 @@ fn truncate_middle(content: String, max_bytes: usize) -> String {
         max_bytes,
         &content[tail_start..]
     )
-}
-
-fn write_user_only(path: &std::path::Path, content: &[u8]) -> std::io::Result<()> {
-    use std::fs::OpenOptions;
-    use std::io::Write;
-    let mut opts = OpenOptions::new();
-    opts.create(true).truncate(true).write(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        opts.mode(0o600);
-    }
-    let mut f = opts.open(path)?;
-    f.write_all(content)
 }
 
 #[cfg(test)]

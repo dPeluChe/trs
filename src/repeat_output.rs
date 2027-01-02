@@ -197,7 +197,7 @@ fn check_in(dir: &Path, key: &str, print: String, at: u64) -> Option<Earlier> {
 
 /// O_APPEND keeps parallel tool calls in one session from tearing lines.
 fn append(path: &Path, line: &str) {
-    if let Ok(mut f) = crate::tracker::open_user_only(path) {
+    if let Ok(mut f) = crate::fs_atomic::append_private(path) {
         let _ = f.write_all(line.as_bytes());
     }
 }

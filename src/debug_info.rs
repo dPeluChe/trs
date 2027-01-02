@@ -9,17 +9,19 @@
 //! redirects to a file for users on slow terminals or when the report
 //! is long.
 //!
-//! Privacy note: the report includes your working directories from
-//! history.jsonl and the raw contents of any recent tee logs. Both can
-//! contain file paths, command arguments, or — in the tee case — the
-//! first N KB of whatever the failing command was processing. Users
-//! should skim the output before pasting it publicly.
+//! Privacy note: the report has commands from history.jsonl and the start of
+//! the newest tee logs, which is whatever the failing command was processing.
+//! Credential shapes are masked and the home folder is `~`, as in `trs report`;
+//! a hostname or a client's name is not a shape, so read it before pasting it.
 
 use std::fmt::Write;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::doctor;
+use crate::fs_atomic::write_private;
+use crate::path_display::hide_home;
+use crate::report::{scrub, scrub_command};
 use crate::tracker;
 
 /// Cap on history lines included so the report doesn't balloon on
@@ -33,7 +35,7 @@ const MAX_TEE_BYTES_PER_FILE: usize = 4000;
 pub(crate) fn run(output: Option<&str>) {
     let report = build_report();
     match output {
-        Some(path) => match fs::write(path, &report) {
+        Some(path) => match write_private(Path::new(path), &report) {
             Ok(_) => {
                 println!("wrote debug report to {}", path);
                 println!();
@@ -60,9 +62,9 @@ pub(crate) fn build_report() -> String {
          Review it first for any paths or data you don't want public.\n\n",
     );
 
-    section(&mut out, "version", version_section());
-    section(&mut out, "platform", platform_section());
-    section(&mut out, "doctor", doctor_section());
+    section(&mut out, "version", hide_home(&version_section()));
+    section(&mut out, "platform", hide_home(&platform_section()));
+    section(&mut out, "doctor", scrub(&doctor_section()));
     section(&mut out, "recent history", history_section());
     section(&mut out, "recent tee logs", tee_section());
 
@@ -152,7 +154,7 @@ fn history_section() -> String {
             .as_deref()
             .map(|a| format!(" agent={}", a))
             .unwrap_or_default();
-        let cmd = truncate_for_report(&e.cmd, 90);
+        let cmd = truncate_for_report(&scrub_command(&e.cmd), 90);
         let _ = writeln!(
             s,
             "  {} | {}B -> {}B ({}%){} | {}",
@@ -195,9 +197,11 @@ fn tee_section() -> String {
 
     let mut s = String::new();
     for (path, _) in files {
-        let _ = writeln!(s, "# {}", path.display());
+        let _ = writeln!(s, "# {}", hide_home(&path.display().to_string()));
         match fs::read_to_string(&path) {
             Ok(content) => {
+                // Before the cut, which could leave half a secret.
+                let content = scrub(&content);
                 let truncated = if content.len() > MAX_TEE_BYTES_PER_FILE {
                     let mut cut = MAX_TEE_BYTES_PER_FILE;
                     while !content.is_char_boundary(cut) {

@@ -2,6 +2,7 @@
 //! commands with poor compression. Used to find gaps in parser coverage
 //! and to give users a one-shot report they can paste into a GitHub issue.
 
+use crate::report::scrub_command;
 use crate::tracker::HistoryEntry;
 
 /// Compression threshold below which an entry counts as "low compression".
@@ -99,7 +100,7 @@ fn parse_cmd(cmd: &str) -> Option<(String, String)> {
     let mut parts = s.split_whitespace();
     let binary = parts.next()?.to_string();
     let binary = if let Some(name) = binary.rsplit('/').next() {
-        if binary.starts_with('/') {
+        if binary.starts_with(['/', '~']) {
             name.to_string()
         } else {
             binary
@@ -135,7 +136,9 @@ fn aggregate(entries: &[HistoryEntry]) -> (AggMap, SubMap) {
     let mut binaries: AggMap = AggMap::new();
     let mut sub_cmds: SubMap = SubMap::new();
     for e in entries {
-        let Some((binary, sub)) = parse_cmd(&e.cmd) else {
+        // Rows from before a rule existed hold what it masks.
+        let cmd = scrub_command(&e.cmd);
+        let Some((binary, sub)) = parse_cmd(&cmd) else {
             continue;
         };
         let b = binaries.entry(binary.clone()).or_default();
@@ -145,7 +148,7 @@ fn aggregate(entries: &[HistoryEntry]) -> (AggMap, SubMap) {
             b.low_count += 1;
         }
         if b.sample.is_empty() && e.in_bytes > 500 && e.saved_pct < LOW_PCT {
-            b.sample = sample_of(&e.cmd);
+            b.sample = sample_of(&cmd);
         }
 
         if !sub.is_empty() && !sub.starts_with('-') {
@@ -156,7 +159,7 @@ fn aggregate(entries: &[HistoryEntry]) -> (AggMap, SubMap) {
                 s.low_count += 1;
             }
             if s.sample.is_empty() && e.in_bytes > 500 && e.saved_pct < LOW_PCT {
-                s.sample = sample_of(&e.cmd);
+                s.sample = sample_of(&cmd);
             }
         }
     }
@@ -407,6 +410,26 @@ mod tests {
         let sample = sample_of(&cmd);
         assert_eq!(sample.chars().count(), 70);
         assert!(sample.ends_with('…'));
+    }
+
+    #[test]
+    fn a_secret_of_an_old_row_is_masked_and_its_program_still_counts() {
+        let home = crate::tracker::home_dir().unwrap();
+        let cmds = [
+            "API_TOKEN=SECRET deploy now".to_string(),
+            format!("{}/bin/deploy now --password=SECRET", home.display()),
+            "deploy now -H 'Authorization: Bearer SECRET'".to_string(),
+        ];
+        let entries = cmds.map(|cmd| {
+            let row = serde_json::json!({"ts": 1, "cmd": cmd, "in_bytes": 900,
+                "out_bytes": 900, "saved_pct": 0, "ms": 1, "cwd": "/x"});
+            serde_json::from_value(row).unwrap()
+        });
+        let (binaries, subs) = aggregate(&entries);
+        assert_eq!(binaries["deploy"].count, 3);
+        assert_eq!(subs[&("deploy".into(), "now".into())].count, 3);
+        let json = coverage_json(&entries, &binaries, &subs, 5);
+        assert!(!json.contains("SECRET"), "{json}");
     }
 
     #[test]

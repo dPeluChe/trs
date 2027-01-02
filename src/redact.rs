@@ -1,70 +1,226 @@
 //! Masks credentials in command text before it is logged or shared.
+//!
+//! By shape only, so it is not a vault: an internal hostname or a password on
+//! its own has nothing to go by. What a rule takes for a secret and is not one
+//! only makes the line less readable.
 
-/// Replace common credential patterns in a command string with `[REDACTED]`
-/// so they don't land in history.jsonl. Patterns covered:
-///
-/// - `-u user:pass` / `--user user:pass` (curl basic auth) — replace pass.
-/// - `--password=...` / `-p ...` (only when followed by non-flag value).
-/// - `--token=...`, `--api-key=...`, `--secret-access-key=...`.
-/// - Bearer / Basic in inline `Authorization:` headers.
-/// - Basic-auth in URLs: `https://user:pass@host`.
-/// - Key headers (`X-Api-Key:`, `PRIVATE-TOKEN:`) and `NAME_TOKEN=value` words.
-/// - Common token prefixes inline: `ghp_` and siblings, `github_pat_`,
-///   `glpat-`, `npm_`, `AIza`, `xoxb-`, `sk-`, `AKIA`, and JWTs.
-///
-/// Deliberately conservative — false positives mangle the cmd but never
-/// drop signal. False negatives are acceptable (heuristic; not a vault).
+use std::sync::OnceLock;
+
+use regex::Regex;
+
+/// One shape. `$1` is what stays before the secret, and `$2` after it.
+struct Rule {
+    /// The rule is compiled only for a text with one of `hints` and one of `also`,
+    /// in lower case, and each match holds both. All the rules take 1.7 ms, and
+    /// this runs on every command.
+    hints: &'static [&'static str],
+    also: &'static [&'static str],
+    /// Written with the names in `PARTS`.
+    pattern: &'static str,
+    regex: OnceLock<Regex>,
+}
+
+const fn rule(
+    hints: &'static [&'static str],
+    also: &'static [&'static str],
+    pattern: &'static str,
+) -> Rule {
+    Rule {
+        hints,
+        also,
+        pattern,
+        regex: OnceLock::new(),
+    }
+}
+
+impl Rule {
+    fn may_match(&self, lower: &str) -> bool {
+        let has = |any: &[&str]| any.iter().any(|hint| lower.contains(hint));
+        has(self.hints) && has(self.also)
+    }
+
+    fn regex(&self) -> &Regex {
+        self.regex.get_or_init(|| {
+            let pattern = PARTS
+                .iter()
+                .fold(self.pattern.to_string(), |p, (name, part)| {
+                    p.replace(name, part)
+                });
+            Regex::new(&pattern).expect("valid pattern")
+        })
+    }
+}
+
+const MASK: &str = "$1[REDACTED]$2";
+
+const PARTS: [(&str, &str); 5] = [
+    // A shell word. One that starts with `$` is a reference, not a secret.
+    ("WORD", r#"(?:"[^"$][^"]*"|'[^']+'|[^\s'"$][^\s'"]*)"#),
+    // The same, and it also ends at `;`, `&` or `|`.
+    (
+        "FIELD",
+        r#"(?:"[^"$][^"]*"|'[^']+'|[^\s'"$;&|][^\s'";&|]*)"#,
+    ),
+    // The other arguments of the same command.
+    ("ARGS", r"(?:[^;&|\n]*?\s)??"),
+    (
+        "NAME",
+        "(?:token|secret|password|passwd|passphrase|_pass|(?:api|access|private)[-_]?key)",
+    ),
+    // `a=b; c=d`.
+    (
+        "COOKIES",
+        r#"[^\s'"=;$]+=[^\s'";]*(?:;\s*[^\s'"=;]+=[^\s'";]*)*"#,
+    ),
+];
+
+/// The hint is enough.
+const ANY: &[&str] = &[""];
+
+/// One of these is in each `NAME`.
+const NAME_HINTS: &[&str] = &["token", "secret", "pass", "key"];
+
+static RULES: [Rule; 23] = [
+    // curl basic auth: the user stays.
+    rule(
+        &["-u"],
+        &[":"],
+        r#"((?:(?:^|\s)-u\s*|--user[= ])[^\s:]+:)[^\s'"]+"#,
+    ),
+    rule(
+        &[
+            "--pass", "--token", "--_token", "--auth", "--access", "--api", "--secret", "--client",
+            "--oauth2",
+        ],
+        ANY,
+        r"(?i)(--(?:password|passwd|passphrase|(?:auth|access)?[-_]?token|api[-_]?key|secret[-_]?access[-_]?key|client[-_]?secret|oauth2-bearer)[= ])WORD",
+    ),
+    // `-p` is the password only for some programs. mysql wants it attached: after
+    // `-p ` comes the database.
+    rule(
+        &["mysql", "mariadb"],
+        &["-p"],
+        r#"((?:^|[\s;&|/('"])(?:mysql|mariadb)[a-z-]*(?:\s[^;&|\n]*?)?\s-p)WORD"#,
+    ),
+    rule(
+        &["login"],
+        &["-p"],
+        r"(\b(?:docker|podman|nerdctl|buildah|skopeo|helm|oras|crane|oc|az)\sARGSlogin\sARGS-p[ =]?)WORD",
+    ),
+    // Without a user it is the port of `docker run --name mongo -p 27017:27017`.
+    rule(
+        &["mongo"],
+        &["-p"],
+        r"(\bmongo[a-z]*\sARGS(?:-u|--username)[ =][^;&|\n]*?\s-p[ =]?)WORD",
+    ),
+    rule(&["sshpass"], ANY, r"(\bsshpass\sARGS-p[ =]?)WORD"),
+    rule(&["redis-cli"], &["-a"], r"(\bredis-cli\sARGS-a[ =]?)WORD"),
+    // `Authorization: <scheme> <value>`, and then a key with no scheme: one long
+    // word or one with something other than letters.
+    rule(
+        &["authorization"],
+        ANY,
+        r#"(?i)(authorization:[ \t]*[a-z]{1,12}[ \t]+)[^\s'"$][^\s'"]*"#,
+    ),
+    rule(
+        &["authorization"],
+        ANY,
+        r#"(?i)(authorization:[ \t]*)(?:[a-z]{13,}|[a-z]*[^a-z\s'"$\[])[^\s'"]*"#,
+    ),
+    rule(
+        &["key:", "token:"],
+        ANY,
+        r#"(?i)((?:api-key|private-token|auth-token|x-[a-z-]*-token):\s*)[^\s'"$][^\s'"]*"#,
+    ),
+    // The values can have lost their quotes: history joins the arguments.
+    rule(&["cookie:"], ANY, r#"(?i)(cookie:\s*['"]?)COOKIES"#),
+    rule(
+        &["--cookie"],
+        &["curl"],
+        r#"(?i)(\bcurl\sARGS--cookie[= ]\s*['"]?)COOKIES"#,
+    ),
+    rule(&["-b"], &["curl"], r#"(\bcurl\sARGS-b\s*['"]?)COOKIES"#),
+    // `{"password": "x"}`, also with its quotes escaped inside another JSON.
+    rule(
+        NAME_HINTS,
+        &["\""],
+        r#"(?i)("[a-z0-9_-]*NAME\\?"\s*:\s*\\?")[^"$\\]+"#,
+    ),
+    rule(&["key="], ANY, r#"(?i)([?&]key=)[^\s'"&$]+"#),
+    // A line of a YAML or INI file, which a command can write: `db_password: x`.
+    rule(
+        NAME_HINTS,
+        &[": ", ":\t", "= ", "=\t"],
+        r#"(?im)^([ \t>+-]*["']?[a-z0-9_.-]*NAME["']?(?:[ \t]*:[ \t]+|[ \t]+=[ \t]+))[^\s$].*$"#,
+    ),
+    // `NAME_TOKEN=x`, and `password=x` in a query, a body or an .env file.
+    rule(
+        &[
+            "token=",
+            "secret=",
+            "password=",
+            "passwd=",
+            "passphrase=",
+            "_pass=",
+            "key=",
+        ],
+        ANY,
+        r"(?i)(?-u:\b)([a-z0-9_.-]*NAME=)FIELD",
+    ),
+    // Basic auth in a URL: scheme://user:pass@host.
+    rule(&["://"], &["@"], r"(://[^/\s:]*:)[^@\s]+(@)"),
+    // Known tokens by their prefix.
+    rule(
+        &[
+            "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "npm_", "hf_", "k_live_", "sk_test_",
+        ],
+        ANY,
+        r"\b(gh[opusr]_|npm_|hf_|[sr]k_live_|sk_test_)[A-Za-z0-9]{20,}",
+    ),
+    rule(
+        &["github_pat_", "aiza", "sk-", "glpat-", "xox"],
+        ANY,
+        r"\b(github_pat_|AIza|sk-|glpat-|xox[baprs]-)[A-Za-z0-9_-]{20,}",
+    ),
+    rule(&["akia", "asia"], ANY, r"\b(AKIA|ASIA)[0-9A-Z]{16}\b"),
+    rule(
+        &["eyj"],
+        ANY,
+        r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+",
+    ),
+    // To the end of the text when the output was cut before the last line.
+    rule(
+        &["private key"],
+        ANY,
+        r"(?s)(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----).*?(-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|\z)",
+    ),
+];
+
+/// A line `NAME=x y` of an .env file. Only for the output of commands: in
+/// `NAME=x cmd` it would take the command too.
+static OUTPUT_RULES: [Rule; 1] = [rule(
+    NAME_HINTS,
+    &[":", "="],
+    r#"(?im)^([ \t>+-]*["']?[a-z0-9_.-]*NAME["']?[ \t]*[:=][ \t]*)[^\s$].*$"#,
+)];
+
+/// `cmd` with `[REDACTED]` in place of what looks like a credential.
 pub(crate) fn redact_secrets(cmd: &str) -> String {
-    use std::sync::OnceLock;
-    static RULES: OnceLock<Vec<(regex::Regex, &'static str)>> = OnceLock::new();
-    let rules = RULES.get_or_init(|| {
-        let raw: &[(&str, &str)] = &[
-            // -u user:pass (curl basic auth) — preserve user, redact pass.
-            // Stops at whitespace OR quote chars so trailing `'` / `"`
-            // from shell-quoted args isn't swallowed.
-            (r#"((?:^|\s)-u\s*[^\s:]+:)[^\s'"]+"#, "$1[REDACTED]"),
-            (r#"(--user[= ][^\s:]+:)[^\s'"]+"#, "$1[REDACTED]"),
-            (
-                r#"(--(?:password|token|api[-_]?key|secret[-_]?access[-_]?key|access[-_]?token|client[-_]?secret|oauth2-bearer)[= ])[^\s'"]+"#,
-                "$1[REDACTED]",
-            ),
-            (r#"(?i)(authorization:\s*(?:bearer|basic)\s+)[^\s'"]+"#, "$1[REDACTED]"),
-            (
-                r#"(?i)((?:x-api-key|api-key|private-token|x-auth-token):\s*)[^\s'"]+"#,
-                "$1[REDACTED]",
-            ),
-            // `?api_key=x`, `{"password": "x"}`.
-            (
-                r#"(?i)([?&](?:api[-_]?key|key|token|access_token|secret|password)=)[^\s'"&$]+"#,
-                "$1[REDACTED]",
-            ),
-            (
-                r#"(?i)("(?:password|passwd|secret|token|api[-_]?key|access_token|client_secret)"\s*:\s*")[^"$]+"#,
-                "$1[REDACTED]",
-            ),
-            // `$VAR` is a reference, not a secret.
-            (
-                r#"\b([A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|ACCESS_KEY|PRIVATE_KEY)=)(?:"[^"$]+"|'[^']+'|[^\s'"$;&|]+)"#,
-                "$1[REDACTED]",
-            ),
-            // Basic-auth embedded in URLs: scheme://user:pass@host.
-            (r"(://[^/\s:]+:)[^@\s]+(@)", "$1[REDACTED]$2"),
-            // Known token shapes by prefix — opaque secret part only.
-            (r"\b(ghp_|gho_|ghu_|ghs_|ghr_)[A-Za-z0-9]{20,}\b", "${1}[REDACTED]"),
-            (r"\b(github_pat_|npm_|AIza)[A-Za-z0-9_-]{20,}", "$1[REDACTED]"),
-            (r"\bglpat-[A-Za-z0-9_-]{16,}", "glpat-[REDACTED]"),
-            (r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+", "[REDACTED]"),
-            (r"\bsk-[A-Za-z0-9_-]{20,}\b", "sk-[REDACTED]"),
-            (r"\bAKIA[0-9A-Z]{16}\b", "AKIA[REDACTED]"),
-            (r"\b(xox[baprs])-[A-Za-z0-9-]{10,}\b", "$1-[REDACTED]"),
-        ];
-        raw.iter()
-            .filter_map(|(pat, repl)| regex::Regex::new(pat).ok().map(|r| (r, *repl)))
-            .collect()
-    });
-    let mut out = cmd.to_string();
-    for (re, repl) in rules.iter() {
-        out = re.replace_all(&out, *repl).into_owned();
+    apply(&RULES, cmd)
+}
+
+/// The same for the output of a command, which can hold whole files.
+pub(crate) fn redact_output(text: &str) -> String {
+    apply(&OUTPUT_RULES, &apply(&RULES, text))
+}
+
+fn apply(rules: &[Rule], text: &str) -> String {
+    let lower = text.to_ascii_lowercase();
+    let mut out = text.to_string();
+    for rule in rules {
+        if rule.may_match(&lower) {
+            out = rule.regex().replace_all(&out, MASK).into_owned();
+        }
     }
     out
 }

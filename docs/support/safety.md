@@ -57,9 +57,22 @@ that from happening.
   not copied, and a failure whose whole output was printed (under 16 KB)
   ends in `[trs] exit N` with no path.
 - **`trs debug-info` bundles.** When reporting a bug or asking for
-  help, `trs debug-info -o /tmp/trs.txt` packages version, platform,
+  help, `trs debug-info -o trs-debug.txt` packages version, platform,
   doctor checks, recent history, and the three most recent tee logs
   into a single paste-ready report.
+
+## Credentials
+
+- **The history masks what looks like a credential** before it writes a command:
+  tokens with a known prefix, `password=...`, `--token ...`, `Authorization:` and
+  `Cookie:` headers, `user:pass@host`, and `-p` for the programs where it is the
+  password (`mysql`, `docker login`, `sshpass`, `mongosh`).
+- **`trs debug-info` and `trs report` mask the saved output too**, private keys and
+  `.env` lines included, and write a file that only you can read.
+- **It goes by shape, so it is not a guarantee.** It does not know a hostname, a
+  client's name or a password on its own. Read a report before you post it.
+- **The logs in `~/.trs/tee/` are not masked.** They are the raw output that a cut
+  summary points to, in a folder that only you can read.
 
 ## Permissions
 
