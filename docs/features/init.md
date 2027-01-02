@@ -149,6 +149,10 @@ replaced.
 trs init --all --global --force
 ```
 
+A config that trs cannot read (no permission, or not UTF-8, such as the UTF-16
+that `>` writes in Windows PowerShell 5) stays as it is. Its row says
+`error: Cannot read …`, the other agents go on, and the command ends with 1.
+
 ## `--global` vs project-local
 
 `--global` writes to the agent's home-dir config (`~/.claude/`,

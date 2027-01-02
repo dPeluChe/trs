@@ -2,8 +2,6 @@
 //! `~/.vibe/hooks.toml`. Appending keeps the user's comments and layout, which
 //! a TOML round trip would lose.
 
-use std::fs;
-use std::io::ErrorKind;
 use std::path::Path;
 
 use crate::init::{home_dir, InstallOpts};
@@ -19,11 +17,7 @@ pub(crate) fn install_vibe_hook(opts: InstallOpts) -> Result<String, String> {
 }
 
 fn install_at(path: &Path, opts: InstallOpts) -> Result<String, String> {
-    let existing = match fs::read_to_string(path) {
-        Ok(content) => content,
-        Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
-        Err(e) => return Err(format!("Cannot read {}: {}", path.display(), e)),
-    };
+    let existing = crate::fs_atomic::read_config(path)?;
     let updated = if existing.contains(VIBE_SENTINEL_START) {
         refresh_sentinel_block(
             &existing,
@@ -53,6 +47,7 @@ fn install_at(path: &Path, opts: InstallOpts) -> Result<String, String> {
 mod tests {
     use super::*;
     use crate::uninstall_scrub::remove_between_sentinels;
+    use std::fs;
 
     fn opts() -> InstallOpts {
         InstallOpts {

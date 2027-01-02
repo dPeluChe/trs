@@ -120,8 +120,7 @@ fn run_output_saver_only(tool: Option<&str>, opts: UninstallOpts) -> bool {
 /// It may be one that `trs init` does not know (Grok Build CLI, Kiro).
 fn output_saver_named(name: &str) -> Result<&'static Agent, String> {
     let id = match AiTool::from_str(name) {
-        Some(tool) => output_saver_agent_id(&tool)
-            .ok_or_else(|| format!("{} has no output-saver of its own.", tool.name()))?,
+        Some(tool) => output_saver_agent_id(&tool).ok_or_else(|| no_saver_of_its_own(&tool))?,
         None => name,
     };
     let agent = crate::output_saver::agent_or_exit(id);
@@ -129,6 +128,17 @@ fn output_saver_named(name: &str) -> Result<&'static Agent, String> {
         Ok(agent)
     } else {
         Err(format!("{} has no output-saver to remove.", agent.display))
+    }
+}
+
+fn no_saver_of_its_own(tool: &AiTool) -> String {
+    let name = tool.name();
+    match tool {
+        AiTool::Antigravity | AiTool::AntigravityCLI => format!(
+            "{name} uses the output-saver of Gemini CLI. To remove it from both: \
+             trs uninstall gemini --output-saver"
+        ),
+        _ => format!("{name} has no output-saver of its own."),
     }
 }
 

@@ -105,7 +105,8 @@ Inline installs wrap the block in HTML comment sentinels:
 
 Running `--install` again detects the sentinels and replaces the
 content between them, no duplication, no accidental user-content
-loss. The sentinel carries a version tag (`v1`) so we can migrate
+loss. A file that trs cannot read (no permission, or not UTF-8) is left as it is
+and reported. The sentinel carries a version tag (`v1`) so we can migrate
 block content in future releases without breaking detection.
 
 The `@import` mechanism for Claude/Gemini is naturally idempotent:

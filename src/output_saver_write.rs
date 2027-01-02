@@ -5,6 +5,7 @@
 
 use std::fs;
 
+use crate::fs_atomic::read_config;
 use crate::output_saver::{
     sentinel_wrapped, standalone_file, IMPORT_FILENAME, IMPORT_FILENAME_LEGACY, SENTINEL_END,
     SENTINEL_START,
@@ -24,39 +25,25 @@ pub(crate) fn install_agent_with_home(
     match target {
         Target::NotSupported { reason } => Err(reason.to_string()),
         Target::Imported { dir, root_file } => {
+            let root_path = dir.join(&root_file);
+            let existing = read_config(&root_path)?;
             fs::create_dir_all(&dir).map_err(|e| format!("{}: {}", dir.display(), e))?;
-
-            // Migrate legacy file: delete it and strip the old @import line.
-            let legacy_path = dir.join(IMPORT_FILENAME_LEGACY);
-            if legacy_path.exists() {
-                let _ = fs::remove_file(&legacy_path);
-                let root_path_tmp = dir.join(&root_file);
-                if let Ok(existing) = fs::read_to_string(&root_path_tmp) {
-                    let legacy_import = format!("@{}", IMPORT_FILENAME_LEGACY);
-                    if existing.contains(&legacy_import) {
-                        let stripped = crate::text_util::without_line(&existing, &legacy_import);
-                        let _ = fs::write(&root_path_tmp, stripped);
-                    }
-                }
-            }
 
             let saver_path = dir.join(IMPORT_FILENAME);
             fs::write(&saver_path, standalone_file())
                 .map_err(|e| format!("{}: {}", saver_path.display(), e))?;
 
-            let root_path = dir.join(&root_file);
             let import_line = format!("@{}", IMPORT_FILENAME);
-            let existing = fs::read_to_string(&root_path).unwrap_or_default();
-            if !existing.contains(&import_line) {
-                let sep = if existing.is_empty() || existing.ends_with('\n') {
-                    ""
-                } else {
-                    "\n"
-                };
-                let updated = format!("{}{}{}\n", existing, sep, import_line);
-                crate::fs_atomic::write_if_unchanged(&root_path, &existing, &updated)
-                    .map_err(|e| format!("{}: {}", root_path.display(), e))?;
+            let mut updated =
+                crate::text_util::without_line(&existing, &format!("@{IMPORT_FILENAME_LEGACY}"));
+            if !updated.contains(&import_line) {
+                if !updated.is_empty() && !updated.ends_with('\n') {
+                    updated.push('\n');
+                }
+                updated.push_str(&format!("{import_line}\n"));
             }
+            write_changes(&root_path, &existing, &updated)?;
+            let _ = fs::remove_file(dir.join(IMPORT_FILENAME_LEGACY));
             // The `@import` line into the root config is an implementation
             // detail — showing just the trs.md path keeps refresh output
             // scannable (this same message repeats for every import-based
@@ -104,7 +91,7 @@ pub(crate) fn install_agent_with_home(
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent).map_err(|e| format!("{}: {}", parent.display(), e))?;
             }
-            let existing = fs::read_to_string(&path).unwrap_or_default();
+            let existing = read_config(&path)?;
             let updated = if existing.contains(SENTINEL_START) && existing.contains(SENTINEL_END) {
                 replace_between(&existing, SENTINEL_START, SENTINEL_END, &sentinel_wrapped())
             } else if existing.is_empty() {
@@ -120,6 +107,15 @@ pub(crate) fn install_agent_with_home(
             ))
         }
     }
+}
+
+/// `updated` in the user's file, if it says anything else than `existing`.
+fn write_changes(path: &std::path::Path, existing: &str, updated: &str) -> Result<(), String> {
+    if updated == existing {
+        return Ok(());
+    }
+    crate::fs_atomic::write_if_unchanged(path, existing, updated)
+        .map_err(|e| format!("{}: {}", path.display(), e))
 }
 
 /// Remove our install for `agent_id`. Deletes the standalone file +
@@ -138,21 +134,19 @@ pub(crate) fn remove_agent_with_home(
     match target {
         Target::NotSupported { reason } => Err(reason.to_string()),
         Target::Imported { dir, root_file } => {
+            let root_path = dir.join(&root_file);
+            let existing = read_config(&root_path)?;
             let saver_path = dir.join(IMPORT_FILENAME);
             for old in [&saver_path, &dir.join(IMPORT_FILENAME_LEGACY)] {
                 if old.exists() {
                     fs::remove_file(old).map_err(|e| format!("{}: {}", old.display(), e))?;
                 }
             }
-            let root_path = dir.join(&root_file);
-            if let Ok(existing) = fs::read_to_string(&root_path) {
-                let mut stripped = existing.clone();
-                for name in [IMPORT_FILENAME, IMPORT_FILENAME_LEGACY] {
-                    stripped = crate::text_util::without_line(&stripped, &format!("@{name}"));
-                }
-                crate::fs_atomic::write_if_unchanged(&root_path, &existing, &stripped)
-                    .map_err(|e| format!("{}: {}", root_path.display(), e))?;
+            let mut stripped = existing.clone();
+            for name in [IMPORT_FILENAME, IMPORT_FILENAME_LEGACY] {
+                stripped = crate::text_util::without_line(&stripped, &format!("@{name}"));
             }
+            write_changes(&root_path, &existing, &stripped)?;
             Ok(format!("removed {} and import line", saver_path.display()))
         }
         Target::RulesDir { path, .. } => {
@@ -185,7 +179,7 @@ pub(crate) fn remove_agent_with_home(
             }
         }
         Target::InlineFile { path } => {
-            let existing = fs::read_to_string(&path).unwrap_or_default();
+            let existing = read_config(&path)?;
             if existing.contains(SENTINEL_START) && existing.contains(SENTINEL_END) {
                 let stripped = replace_between(&existing, SENTINEL_START, SENTINEL_END, "");
                 crate::fs_atomic::write_if_unchanged(

@@ -96,12 +96,7 @@ pub(crate) fn install_hermes_plugin(opts: InstallOpts) -> Result<String, String>
     changed |= write_plugin_file(&plugin_dir.join("plugin.yaml"), HERMES_PLUGIN_YAML, opts)?;
 
     let config_path = home.join("config.yaml");
-    let existing = if config_path.exists() {
-        fs::read_to_string(&config_path)
-            .map_err(|e| format!("Cannot read {}: {}", config_path.display(), e))?
-    } else {
-        String::new()
-    };
+    let existing = crate::fs_atomic::read_config(&config_path)?;
     match patch_hermes_config(&existing) {
         HermesConfigPatch::AlreadyPresent => {
             println!("  {} (already configured)", config_path.display());
@@ -175,11 +170,7 @@ fn write_plugin_file(path: &Path, content: &str, opts: InstallOpts) -> Result<bo
 }
 
 pub(crate) fn read_json_or_empty(path: &Path) -> Result<serde_json::Value, String> {
-    if !path.exists() {
-        return Ok(serde_json::json!({}));
-    }
-    let content =
-        fs::read_to_string(path).map_err(|e| format!("Cannot read {}: {}", path.display(), e))?;
+    let content = crate::fs_atomic::read_config(path)?;
     if content.trim().is_empty() {
         return Ok(serde_json::json!({}));
     }

@@ -12,7 +12,9 @@ pub(crate) fn init(tool: Option<&str>, show: bool, all: bool, opts: InstallOpts)
     if show {
         init_show::show_status();
     } else if all {
-        init::install_all(opts);
+        if !init::install_all(opts) {
+            std::process::exit(1);
+        }
     } else if let Some(name) = tool {
         let Some(tool) = AiTool::from_str(name) else {
             eprintln!("Unknown tool: '{name}'. Supported: {}", AiTool::all_names());
