@@ -28,7 +28,7 @@ struct Fixture {
 /// A release with every binary, and the SHA256SUMS `sums` makes of each name.
 fn release(sums: impl Fn(&str) -> String) -> Fixture {
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().canonicalize().unwrap();
+    let root = dir.path().to_path_buf();
     for asset in ASSETS {
         write_file(&root, &format!("release/{asset}"), BINARY);
     }
