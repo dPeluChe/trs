@@ -141,3 +141,33 @@ fn codex_home_is_honored_everywhere() {
         .unwrap_or_default()
         .contains("writable_roots"));
 }
+
+/// The hook runs outside the sandbox, so an agent that could write over trs
+/// would be out of it too. Old installs put trs in `~/.trs/bin`.
+#[test]
+fn the_trs_dir_is_not_granted_when_trs_itself_is_in_it() {
+    let home = tempfile::tempdir().unwrap();
+    let h = home.path();
+    let bin = h.join(".trs/bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::create_dir_all(h.join(".codex")).unwrap();
+    let trs = bin.join(format!("trs{}", std::env::consts::EXE_SUFFIX));
+    std::fs::copy(assert_cmd::cargo::cargo_bin("trs"), &trs).unwrap();
+    let run = |args: &[&str]| {
+        let out = support::clear_agent_homes(&mut Command::new(&trs))
+            .args(args)
+            .current_dir(h)
+            .env("HOME", h)
+            .env("USERPROFILE", h)
+            .env_remove("TRS_HOME")
+            .env_remove("CODEX_SANDBOX")
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let said = run(&["init", "codex", "--global"]);
+    assert!(said.contains("trs itself is there"), "{said}");
+    assert!(!h.join(".codex/config.toml").exists());
+    let said = run(&["doctor"]);
+    assert!(said.contains("trs is inside its data folder"), "{said}");
+}

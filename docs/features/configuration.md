@@ -12,6 +12,11 @@ the home file, they are not merged:
 1. **`.trs/config.toml`**: project config, committed to the repo.
 2. **`~/.trs/config.toml`**: per-user config, applied everywhere else.
 
+The project file applies without asking, also in a repo you have just cloned. It
+can cut outputs shorter and add [wrappers](#hook-time-wrappers), and that is all: it
+runs nothing, and a command behind one of its wrappers is never approved for you, even
+when your own rules allow the command inside. To ignore it, delete the file.
+
 A key you leave out keeps its default. A key trs does not know is ignored
 without a warning.
 
