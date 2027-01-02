@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
 use super::format::{format_bytes, format_modified, format_tokens};
@@ -223,7 +223,8 @@ fn ingest_store_dir() -> Option<PathBuf> {
 /// Get owner/repo from git remote origin URL.
 /// "git@github.com:dPeluChe/trs.git" -> ("dPeluChe", "trs")
 /// "https://github.com/user/my-repo.git" -> ("user", "my-repo")
-/// Fallback: parent folder name + folder name
+/// Fallback: parent folder name + folder name, also when the address has a name
+/// that is not one folder: the remote of a repo is text that anybody can write.
 pub(super) fn get_repo_identity(root: &Path) -> (String, String) {
     let remote = Command::new("git")
         .args(["remote", "get-url", "origin"])
@@ -241,7 +242,7 @@ pub(super) fn get_repo_identity(root: &Path) -> (String, String) {
             if parts.len() >= 2 {
                 let owner = parts[parts.len() - 2].to_string();
                 let repo = parts[parts.len() - 1].to_string();
-                if !owner.is_empty() && !repo.is_empty() {
+                if is_plain_name(&owner) && is_plain_name(&repo) {
                     return (owner, repo);
                 }
             }
@@ -262,6 +263,13 @@ pub(super) fn get_repo_identity(root: &Path) -> (String, String) {
     (owner, repo)
 }
 
+/// One file or folder name, which cannot leave the store: not empty, `.` or `..`.
+fn is_plain_name(name: &str) -> bool {
+    let mut parts = Path::new(name).components();
+    matches!((parts.next(), parts.next()), (Some(Component::Normal(only)), None) if only == name)
+        && !name.contains(char::is_control)
+}
+
 /// `/var/x` and `/private/var/x` are one folder on macOS.
 fn resolved(path: &Path) -> PathBuf {
     path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
@@ -275,7 +283,7 @@ pub(super) fn save_to_store(content: &str, config: &IngestConfig) -> std::io::Re
     let (owner, repo) = get_repo_identity(&config.root);
 
     let owner_dir = base.join(&owner);
-    std::fs::create_dir_all(&owner_dir)?;
+    crate::fs_atomic::private_dir(&owner_dir)?;
 
     let filename = format!("{}.md", repo);
     let filepath = owner_dir.join(&filename);

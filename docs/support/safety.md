@@ -71,6 +71,9 @@ that from happening.
   `.env` lines included, and write a file that only you can read.
 - **It goes by shape, so it is not a guarantee.** It does not know a hostname, a
   client's name or a password on its own. Read a report before you post it.
+- **`~/.trs` is for you only.** trs creates it so that no other user of the computer can
+  open it. A folder from before 0.14.4 can still be open: `trs doctor` says so, and
+  `chmod 700 ~/.trs` closes it.
 - **The logs in `~/.trs/tee/` are not masked.** They are the raw output that a cut
   summary points to, in a folder that only you can read.
 
@@ -78,8 +81,19 @@ that from happening.
 
 In Claude Code your own permission rules still apply. A command that matches a
 `deny` or `ask` rule is not rewritten, so Claude handles it exactly as before;
-trs only approves a command when you allowed it (or it only reads). Details:
+trs only approves a command when you allowed it (or it only reads).
+
+In Codex every rewrite carries an `allow`, because Codex takes a changed command in no
+other form. It approves nothing: the changed command goes through Codex's own approval
+policy and sandbox like any other. A command that one of your `.rules` matches is not
+rewritten, so the rule still sees the original. Details of each agent:
 [`agent-integrations.md`](../development/agent-integrations.md).
+
+Codex and the Grok Build app run commands in a sandbox that cannot write outside the
+project. `trs init` lets it write `~/.trs`, where the history, the saved outputs and
+your `config.toml` are, so an agent in there can change those too. It does not when trs
+itself is in that folder (`~/.trs/bin`, from old installs): the hook runs outside the
+sandbox, and an agent could replace it.
 
 ## Install-time safety
 

@@ -100,7 +100,12 @@ fn with_secrets(text: &str) -> String {
         .replace("<u>", "postgres://")
 }
 
-const COMMANDS: [&str; 43] = [
+const COMMANDS: [&str; 48] = [
+    "openssl pkcs12 -export -in a.pem -passout pass:<s>",
+    "openssl enc -aes-256-cbc -pass pass:<s> -in a",
+    "npm config set //r.dev/:_authToken <s>",
+    "pnpm config set _password <s>",
+    "curl -H 'X-Auth-Key: <s>' x.dev",
     "mysql -p<s>",
     "mysqldump -u root -p'<s>' shop",
     "sudo mariadb -h db -p<s> shop",

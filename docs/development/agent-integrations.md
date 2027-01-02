@@ -444,7 +444,7 @@ project's `allow` counts only when the folder is trusted (deny/ask always count)
 | Agent | Rules read | Gate result | Unverified |
 |---|---|---|---|
 | Claude Code | `settings{,.local}.json`, managed | Skip / Allow / Defer | `--settings` rules invisible |
-| Codex | `$CODEX_HOME/rules/*.rules`, trusted `.codex/rules` | Skip on any matching rule, else Allow (Codex needs the allow for `updatedInput`) | managed `requirements.toml`, `--ignore-rules` |
+| Codex | `$CODEX_HOME/rules/*.rules`, trusted `.codex/rules` | Skip on any matching rule, else Allow (the form `updatedInput` needs; it approves nothing, see below) | managed `requirements.toml`, `--ignore-rules` |
 | Factory Droid | `commandAllowlist/Denylist/Blocklist` in `~/.factory`, project settings, the managed `settings.json` and the cached org settings | Skip on deny/block, Allow if all parts listed, Defer only in `auto-high`, else Skip; `permissionRules` (version 1): `ask`/`block` skip, `allow` approves (a project's allow is ignored); `FACTORY_RUNTIME_SETTINGS_PATH` overlay read | `--settings` flag overlays |
 | Gemini CLI | `settings.json`, `policies/*.toml`, trusted project settings | never Allow (Gemini ignores a hook allow); Skip on deny/ask, narrow `tools.allowed`, or read-only commands | system settings, admin policies, `-y` |
 | Devin CLI | `~/.config/devin/config.json`, `.devin/config{,.local}.json` | Skip on deny/ask, Allow if all parts match `Exec(...)`, else Defer | org rules, dangerous mode, trust |
@@ -467,7 +467,11 @@ Notes:
   not skipped; the allowlist is matched on the original; a project's legacy
   lists count without folder trust.
 - **Codex**: `FOO=1 cmd` and `trs cmd` do not match a `["cmd"]` rule, hence the
-  gate. A malformed `.rules` file stops Codex from starting at all.
+  gate. Its `allow` is not an approval (#441): without it the hook's answer is an error
+  ("updatedInput without permissionDecision:allow"), and with it the hook only hands
+  over the new command, which then goes through the approval policy and the sandbox.
+  Read in the source of 0.134 and 0.180 (`output_parser.rs`, `hook_runtime.rs`,
+  `registry.rs`), not tried with a prompt on screen. A malformed `.rules` file stops Codex from starting at all.
 - **OpenCode 2.x**: one `assert` call with all segments as `resources`, so a
   deny on any segment denies the command and the user sees a single prompt. A
   `permission.evaluate` hook turns the follow-up ask into allow for calls

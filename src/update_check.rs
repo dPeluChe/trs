@@ -67,7 +67,7 @@ fn store(latest: &str) {
     let Some(path) = cache_path() else { return };
     let body = serde_json::json!({ "checked": now(), "latest": latest }).to_string();
     if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
+        let _ = crate::fs_atomic::private_dir(dir);
     }
     let _ = crate::fs_atomic::write_atomic(&path, &body);
 }

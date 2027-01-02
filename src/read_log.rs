@@ -83,7 +83,7 @@ pub(crate) fn note(cmd: &str, envelope: &serde_json::Value, agent: &str) {
 fn append(dir: &Path, now: u64, lines: &str) {
     let path = dir.join(format!("{}.jsonl", crate::tracker::month_key_from_ts(now)));
     if !path.exists() {
-        let _ = std::fs::create_dir_all(dir);
+        let _ = crate::fs_atomic::private_dir(dir);
         for old in months(dir).iter().rev().skip(MONTHS_KEPT - 1) {
             let _ = std::fs::remove_file(old);
         }

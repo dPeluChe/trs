@@ -31,6 +31,9 @@ trs ingest owner/repo           # a remote repo: GitHub shorthand or a git URL
 **Remote repos:** with [spark](https://github.com/dPeluChe/spark) installed the
 clone is kept with your other repos; without it, or with `--tmp`, trs makes a
 shallow clone and deletes it on exit. A local folder with that path wins.
+It takes `owner/repo`, an `https://` address or `git@host:owner/repo`. An `http://` one
+is cloned as you wrote it, so anybody on the way can change what you read. A server that
+sends nothing for 30 seconds ends the clone.
 
 **stdout contract:** by default `trs ingest` writes the digest to the store
 and prints only the **saved path** (cheap for callers). The agent output

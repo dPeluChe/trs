@@ -144,19 +144,20 @@ fn normalize_to_url(input: &str) -> Result<String, String> {
 
 /// Extract `(owner, repo)` from a normalized URL. Strips `.git` suffix.
 fn owner_repo_from(url: &str) -> Result<(String, String), String> {
-    // Strip scheme + host
-    let after_host = url
-        .split_once("://")
-        .map(|(_, rest)| rest)
-        .unwrap_or(url)
-        .split_once('/')
-        .map(|(_, rest)| rest)
-        .unwrap_or(url);
-    let path = after_host.trim_end_matches('/').trim_end_matches(".git");
+    // `https://host/owner/repo`, or `git@host:owner/repo`.
+    let after_host = match url.split_once("://") {
+        Some((_, rest)) => rest.split_once('/'),
+        None => url.split_once(':'),
+    };
+    let path = after_host
+        .map_or("", |(_, path)| path)
+        .trim_end_matches('/')
+        .trim_end_matches(".git");
     let mut parts = path.splitn(3, '/');
     let owner = parts.next().unwrap_or("").to_string();
     let repo = parts.next().unwrap_or("").to_string();
-    if owner.is_empty() || repo.is_empty() {
+    // `-x/repo` would be an option of `spark search`.
+    if owner.is_empty() || repo.is_empty() || owner.starts_with('-') {
         return Err(format!("cannot extract owner/repo from {}", url));
     }
     Ok((owner, repo))
@@ -213,7 +214,15 @@ fn git_shallow_clone(url: &str, repo: &str) -> Result<TempDir, String> {
         .tempdir()
         .map_err(|e| format!("cannot create tempdir: {}", e))?;
     let status = Command::new("git")
-        .args(["clone", "--depth", "1", url])
+        // A server that stops answering ends the clone; a big repo that keeps
+        // coming does not.
+        .args([
+            "-c",
+            "http.lowSpeedLimit=1000",
+            "-c",
+            "http.lowSpeedTime=30",
+        ])
+        .args(["clone", "--depth", "1", "--", url])
         .arg(tmp.path())
         .status()
         .map_err(|e| match e.kind() {
@@ -276,5 +285,21 @@ mod tests {
             owner_repo_from("https://github.com/owner/repo.git").unwrap(),
             ("owner".into(), "repo".into())
         );
+        assert_eq!(
+            owner_repo_from("git@github.com:owner/repo.git").unwrap(),
+            ("owner".into(), "repo".into())
+        );
+    }
+
+    #[test]
+    fn an_owner_that_reads_as_an_option_is_refused() {
+        for url in [
+            "https://x.dev/-flag/repo",
+            "git@x.dev:-flag/repo",
+            "https://x.dev",
+            "git@x.dev",
+        ] {
+            assert!(owner_repo_from(url).is_err(), "{url}");
+        }
     }
 }

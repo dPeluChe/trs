@@ -46,9 +46,22 @@ fn test_check_dep_missing_required() {
 }
 
 #[test]
-fn test_check_config_dir() {
-    let check = check_config_dir();
-    assert_eq!(check.status, CheckStatus::Pass, "{}", check.detail);
+fn the_config_folder_is_created_for_its_owner_and_an_open_one_is_reported() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = home.path().join(".trs");
+    assert_eq!(check_dir(&dir).status, CheckStatus::Pass);
+    assert_eq!(check_dir(&dir).status, CheckStatus::Pass);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let open = check_dir(&dir);
+        assert_eq!(open.status, CheckStatus::Warn);
+        assert!(open.hint.starts_with("chmod 700 "), "{}", open.hint);
+    }
+    let file = home.path().join("file");
+    std::fs::write(&file, "").unwrap();
+    assert_eq!(check_dir(&file).status, CheckStatus::Fail);
 }
 
 #[test]
