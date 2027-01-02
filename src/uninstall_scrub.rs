@@ -9,7 +9,7 @@ use std::path::Path;
 use crate::hook_json::drop_trs;
 use crate::init::{file_has_any_trs_marker, AiTool};
 use crate::init_install_rules::{is_own_rules_file, plain_rules_range};
-use crate::output_saver_core::{scan_agent, Status, Target, AGENTS};
+use crate::output_saver_core::{scan_agent, Agent, Status, Target, AGENTS};
 
 /// Filter `hooks.*[]` arrays in a JSON config to drop entries whose
 /// `command` contains `trs rewrite`. Empty arrays are kept (they're
@@ -152,16 +152,26 @@ pub(crate) fn has_output_saver_installed(agent_id: &str) -> bool {
 }
 
 /// Remove the block from every agent that has it, except those in `skip`.
-pub(crate) fn remove_every_output_saver(skip: &[&str], dry_run: bool) {
+/// False if one could not be removed.
+pub(crate) fn remove_every_output_saver(skip: &[&str], dry_run: bool) -> bool {
+    let mut ok = true;
     for agent in AGENTS.iter().filter(|a| !skip.contains(&a.id)) {
-        if !has_output_saver_installed(agent.id) {
-            continue;
-        }
-        match remove_output_saver(agent.id, dry_run) {
-            Ok(msg) => println!("  - {}: {}", agent.display, msg),
-            Err(e) => eprintln!("  ! {} output-saver: {}", agent.display, e),
+        if has_output_saver_installed(agent.id) {
+            ok &= remove_output_saver_of(agent, dry_run);
         }
     }
+    ok
+}
+
+pub(crate) fn remove_output_saver_of(agent: &Agent, dry_run: bool) -> bool {
+    match remove_output_saver(agent.id, dry_run) {
+        Ok(msg) => println!("  - {}: {}", agent.display, msg),
+        Err(e) => {
+            eprintln!("  ! {} output-saver: {}", agent.display, e);
+            return false;
+        }
+    }
+    true
 }
 
 pub(crate) fn output_saver_agent_id(tool: &AiTool) -> Option<&'static str> {

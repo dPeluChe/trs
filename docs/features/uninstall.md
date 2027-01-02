@@ -12,7 +12,8 @@ trs uninstall                        # interactive, lists installed agents
 trs uninstall <agent>                # one agent (claude, codex, gemini, …)
 trs uninstall --all                  # every agent, with confirmation
 trs uninstall --all --yes            # no prompt, for scripts / CI
-trs uninstall --output-saver         # only the output-saver block
+trs uninstall --output-saver         # only the output-saver, of every agent
+trs uninstall codex --output-saver   # only the output-saver, of one agent
 trs uninstall --dry-run              # preview without writing
 ```
 
@@ -31,10 +32,13 @@ trs uninstall --dry-run              # preview without writing
 | Output-saver block (inline agents) | remove the `<!-- trs:output-saver:start v1 -->` … `:end -->` block in place |
 | Output-saver file of its own (Grok Build app, Copilot, Kiro) | delete the trs file or plugin |
 
-`--all` and `--output-saver` cover every agent that has the output-saver, also
+`--all`, and `--output-saver` with no agent, cover every agent that has the output-saver, also
 the ones `trs init` does not know (Grok Build CLI, Kiro). `trs uninstall
 antigravity` leaves `~/.gemini/trs.md` in place, because Gemini CLI uses the
 same file.
+
+Exit 1 means that something trs wrote is still there: a `!` line says what and
+why. An agent trs does not know is exit 2, with the list of names.
 
 ## Interactive mode
 

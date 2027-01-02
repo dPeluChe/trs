@@ -8,10 +8,11 @@ use std::path::PathBuf;
 
 use crate::init::{file_has_any_trs_marker, AiTool};
 use crate::init_templates::{CODEX_AGENTS_SENTINEL_END, CODEX_AGENTS_SENTINEL_START};
+use crate::output_saver_core::Agent;
 use crate::uninstall_scrub::{
     delete_plugin_file, delete_rules_file, has_output_saver_installed, is_json,
     is_trs_plugin_dir_file, output_saver_agent_id, remove_between_sentinels,
-    remove_every_output_saver, remove_output_saver, scrub_trs_from_json,
+    remove_every_output_saver, remove_output_saver, remove_output_saver_of, scrub_trs_from_json,
 };
 
 #[derive(Debug, Clone, Copy)]
@@ -24,79 +25,111 @@ pub(crate) struct UninstallOpts {
 
 const DRY_RUN_NOTE: &str = "note: dry-run: nothing was written. Re-run without --dry-run to apply.";
 
+/// Exit 1 if something trs wrote is still there.
 pub(crate) fn run_uninstall(tool: Option<&str>, opts: UninstallOpts) {
-    if opts.output_saver {
-        run_output_saver_only(opts);
-        return;
+    if !uninstall(tool, opts) {
+        std::process::exit(1);
     }
-    if opts.all {
-        run_all(opts);
-        return;
-    }
-    if let Some(name) = tool {
-        match AiTool::from_str(name) {
-            Some(t) => {
-                if !opts.yes
-                    && !opts.dry_run
-                    && !crate::prompt::confirm(
-                        &format!("Remove trs from {}?", t.name()),
-                        "pass --yes",
-                    )
-                {
-                    println!("aborted");
-                    return;
-                }
-                uninstall_one(&t, opts);
-            }
-            None => eprintln!(
-                "Unknown tool: '{}'. Supported: {}",
-                name,
-                AiTool::all_names()
-            ),
-        }
-        return;
-    }
-    run_interactive(opts);
 }
 
-fn run_all(opts: UninstallOpts) {
+/// False if something could not be removed, here and in what it calls.
+fn uninstall(tool: Option<&str>, opts: UninstallOpts) -> bool {
+    if opts.output_saver {
+        return run_output_saver_only(tool, opts);
+    }
+    if opts.all {
+        return run_all(opts);
+    }
+    if let Some(name) = tool {
+        let Some(t) = AiTool::from_str(name) else {
+            eprintln!("Unknown tool: '{name}'. Supported: {}", AiTool::all_names());
+            std::process::exit(2);
+        };
+        if !opts.yes
+            && !opts.dry_run
+            && !crate::prompt::confirm(&format!("Remove trs from {}?", t.name()), "pass --yes")
+        {
+            println!("aborted");
+            return true;
+        }
+        return uninstall_one(&t, opts);
+    }
+    run_interactive(opts)
+}
+
+fn run_all(opts: UninstallOpts) -> bool {
     if !opts.yes
         && !opts.dry_run
         && !crate::prompt::confirm("Remove trs from EVERY detected agent?", "pass --yes")
     {
         println!("aborted");
-        return;
+        return true;
     }
-    uninstall_tools(&AiTool::all_tools().iter().collect::<Vec<_>>(), opts);
+    uninstall_tools(&AiTool::all_tools().iter().collect::<Vec<_>>(), opts)
 }
 
 /// Every tool given, then the output-saver of agents that `trs init` does not
 /// know (Grok Build CLI, Kiro).
-fn uninstall_tools(tools: &[&AiTool], opts: UninstallOpts) {
-    for tool in tools {
-        uninstall_one(tool, opts);
-    }
+fn uninstall_tools(tools: &[&AiTool], opts: UninstallOpts) -> bool {
+    let tools_ok = uninstall_each(tools, opts);
     let done: Vec<&str> = tools
         .iter()
         .filter_map(|t| output_saver_agent_id(t))
         .collect();
-    remove_every_output_saver(&done, opts.dry_run);
+    let blocks_ok = remove_every_output_saver(&done, opts.dry_run);
     print_dry_run_note(opts);
+    tools_ok && blocks_ok
 }
 
-fn run_output_saver_only(opts: UninstallOpts) {
+fn uninstall_each(tools: &[&AiTool], opts: UninstallOpts) -> bool {
+    let mut ok = true;
+    for tool in tools {
+        ok &= uninstall_one(tool, opts);
+    }
+    ok
+}
+
+fn run_output_saver_only(tool: Option<&str>, opts: UninstallOpts) -> bool {
+    let agent = match tool.map(output_saver_named) {
+        Some(Err(nothing_to_remove)) => {
+            println!("{nothing_to_remove}");
+            return true;
+        }
+        named => named.and_then(Result::ok),
+    };
+    let whose = agent.map_or("every agent that has it", |a| a.display);
     if !opts.yes
         && !opts.dry_run
         && !crate::prompt::confirm(
-            "Remove the trs output-saver block from every agent that has it?",
+            &format!("Remove the trs output-saver block from {whose}?"),
             "pass --yes",
         )
     {
         println!("aborted");
-        return;
+        return true;
     }
-    remove_every_output_saver(&[], opts.dry_run);
+    let ok = match agent {
+        Some(agent) => remove_output_saver_of(agent, opts.dry_run),
+        None => remove_every_output_saver(&[], opts.dry_run),
+    };
     print_dry_run_note(opts);
+    ok
+}
+
+/// The installed output-saver of the agent called `name`, or why there is none.
+/// It may be one that `trs init` does not know (Grok Build CLI, Kiro).
+fn output_saver_named(name: &str) -> Result<&'static Agent, String> {
+    let id = match AiTool::from_str(name) {
+        Some(tool) => output_saver_agent_id(&tool)
+            .ok_or_else(|| format!("{} has no output-saver of its own.", tool.name()))?,
+        None => name,
+    };
+    let agent = crate::output_saver::agent_or_exit(id);
+    if has_output_saver_installed(agent.id) {
+        Ok(agent)
+    } else {
+        Err(format!("{} has no output-saver to remove.", agent.display))
+    }
 }
 
 fn print_dry_run_note(opts: UninstallOpts) {
@@ -105,7 +138,7 @@ fn print_dry_run_note(opts: UninstallOpts) {
     }
 }
 
-fn run_interactive(opts: UninstallOpts) {
+fn run_interactive(opts: UninstallOpts) -> bool {
     let tools = AiTool::all_tools();
     let installed: Vec<&AiTool> = tools.iter().filter(|t| has_trs_artifacts(t)).collect();
     let blocks = crate::output_saver_core::AGENTS
@@ -113,7 +146,7 @@ fn run_interactive(opts: UninstallOpts) {
         .any(|a| has_output_saver_installed(a.id));
     if installed.is_empty() && !blocks {
         println!("No trs installation detected. Nothing to remove.");
-        return;
+        return true;
     }
 
     println!("trs uninstall: interactive\n");
@@ -132,16 +165,14 @@ fn run_interactive(opts: UninstallOpts) {
     let pick = line.trim();
     if pick.is_empty() || pick == "q" {
         println!("aborted");
-        return;
+        return true;
     }
 
     if pick == "s" {
-        run_output_saver_only(UninstallOpts { yes: true, ..opts });
-        return;
+        return run_output_saver_only(None, UninstallOpts { yes: true, ..opts });
     }
     if pick == "a" {
-        uninstall_tools(&installed, opts);
-        return;
+        return uninstall_tools(&installed, opts);
     }
 
     let selected: Vec<&AiTool> = pick
@@ -157,17 +188,16 @@ fn run_interactive(opts: UninstallOpts) {
         .collect();
     if selected.is_empty() {
         eprintln!("no valid selection, aborting");
-        return;
+        return true;
     }
-    for t in &selected {
-        uninstall_one(t, opts);
-    }
+    let ok = uninstall_each(&selected, opts);
     print_dry_run_note(opts);
+    ok
 }
 
 /// Per-tool uninstall — dispatches by install surface. Walks every path
 /// the install path could have written to. Silent when nothing matches.
-fn uninstall_one(tool: &AiTool, opts: UninstallOpts) {
+fn uninstall_one(tool: &AiTool, opts: UninstallOpts) -> bool {
     let mut actions: Vec<String> = Vec::new();
     let mut errors: Vec<String> = Vec::new();
     for path in candidate_paths(tool) {
@@ -232,8 +262,9 @@ fn uninstall_one(tool: &AiTool, opts: UninstallOpts) {
     }
 
     if actions.is_empty() && errors.is_empty() {
-        return;
+        return true;
     }
+    let nothing_removed = actions.is_empty();
     // v1 leaves the OpenClaw/Hermes config enable entries alone — they
     // point at removed files harmlessly. Tell the user how to finish.
     match tool {
@@ -249,6 +280,8 @@ fn uninstall_one(tool: &AiTool, opts: UninstallOpts) {
     }
     let verb = if opts.dry_run {
         "would remove from"
+    } else if nothing_removed {
+        "could not be removed from"
     } else {
         "removed from"
     };
@@ -259,6 +292,7 @@ fn uninstall_one(tool: &AiTool, opts: UninstallOpts) {
     for e in &errors {
         eprintln!("  ! {}", e);
     }
+    errors.is_empty()
 }
 
 /// Every path this tool's install could have written — both the

@@ -128,9 +128,18 @@ pub(crate) fn sentinel_wrapped() -> String {
 // Targets + scan/verify/install/remove live in output_saver_core; re-exported
 // so callers keep using `crate::output_saver::*`.
 pub(crate) use crate::output_saver_core::{
-    install_agent, remove_agent, replace_between, scan_agent, verify_agent, Status, VerifyStatus,
-    AGENTS,
+    install_agent, remove_agent, replace_between, scan_agent, verify_agent, Agent, Status,
+    VerifyStatus, AGENTS,
 };
+
+/// The agent with this id. Any other name ends trs with the list and exit 2.
+pub(crate) fn agent_or_exit(id: &str) -> &'static Agent {
+    AGENTS.iter().find(|a| a.id == id).unwrap_or_else(|| {
+        let ids: Vec<&str> = AGENTS.iter().map(|known| known.id).collect();
+        eprintln!("Unknown agent: '{id}'. Supported: {}", ids.join(", "));
+        std::process::exit(2);
+    })
+}
 
 /// Entry point called from main.rs. Modes are mutually exclusive —
 /// `--print` wins, then `--verify`, `--remove`, `--refresh`, `--install`;
@@ -149,12 +158,7 @@ pub(crate) fn run(
     }
 
     let targets: Vec<&str> = match agent {
-        Some(a) if !AGENTS.iter().any(|known| known.id == a) => {
-            let ids: Vec<&str> = AGENTS.iter().map(|known| known.id).collect();
-            eprintln!("Unknown agent: '{a}'. Supported: {}", ids.join(", "));
-            std::process::exit(2);
-        }
-        Some(a) => vec![a],
+        Some(a) => vec![agent_or_exit(a).id],
         None => AGENTS.iter().map(|a| a.id).collect(),
     };
 
@@ -321,6 +325,7 @@ fn run_install(targets: &[&str]) {
     let mut seen = Vec::new();
     let mut wrote = 0;
     let mut skipped = 0;
+    let mut failed = false;
     for id in targets {
         let display = agent_display(id);
         match scan_agent(id) {
@@ -343,6 +348,7 @@ fn run_install(targets: &[&str]) {
             }
             Err(e) => {
                 eprintln!("  ! {}  install failed: {}", display, e);
+                failed = true;
             }
         }
     }
@@ -353,6 +359,9 @@ fn run_install(targets: &[&str]) {
             "note: restart any open agent sessions so the updated rules are \
              re-read from disk."
         );
+    }
+    if failed {
+        std::process::exit(1);
     }
 }
 
@@ -366,6 +375,7 @@ fn run_refresh(targets: &[&str]) {
     let mut refreshed = 0;
     let mut skipped_not_present = 0;
     let mut skipped_unsupported = 0;
+    let mut failed = false;
 
     for id in targets {
         let display = agent_display(id);
@@ -377,6 +387,7 @@ fn run_refresh(targets: &[&str]) {
                 }
                 Err(e) => {
                     eprintln!("  ! {}  refresh failed: {}", display, e);
+                    failed = true;
                 }
             },
             Status::Unsupported { .. } => {
@@ -400,12 +411,16 @@ fn run_refresh(targets: &[&str]) {
              `trs output-saver --install` to add the block."
         );
     }
+    if failed {
+        std::process::exit(1);
+    }
 }
 
 fn run_remove(targets: &[&str]) {
     println!("trs output-saver: remove\n");
     let mut removed = 0;
     let mut skipped = 0;
+    let mut failed = false;
     for id in targets {
         let display = agent_display(id);
         // Skip unsupported agents quietly — nothing to remove means no
@@ -422,11 +437,15 @@ fn run_remove(targets: &[&str]) {
             }
             Err(e) => {
                 eprintln!("  ! {}  remove failed: {}", display, e);
+                failed = true;
             }
         }
     }
     println!();
     println!("  {} removed, {} skipped", removed, skipped);
+    if failed {
+        std::process::exit(1);
+    }
 }
 
 #[cfg(test)]
