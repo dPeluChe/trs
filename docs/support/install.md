@@ -163,6 +163,6 @@ These can also be done manually: the integration files live under
   the install dir appears in `$env:Path`. The installer uses
   `SetEnvironmentVariable('Path', …, 'User')` which persists for new
   shells but leaves the current process's env untouched.
-- **Still stuck?** Run `trs debug-info -o /tmp/trs.txt` and paste the
+- **Still stuck?** Run `trs debug-info -o trs-debug.txt` and paste the
   file contents into a GitHub issue, the report bundles version,
   platform, doctor checks, and recent logs.

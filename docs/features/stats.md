@@ -458,8 +458,9 @@ answers neither.
 
 `sample` fields are real command lines off your machine. The report rewrites
 your home directory to `~` and masks credential shapes (tokens, `-u user:pass`,
-`Authorization:` headers), then prints the entire payload before anything
-happens.
+`Authorization:` and `Cookie:` headers, `password=...`, private keys), then prints
+the entire payload before anything happens. It is saved in a new file of the
+temporary folder that only you can read.
 
 That printing is the point. Redaction catches patterns; it cannot know that
 `ssh prod-db-01` names your infrastructure or that a directory is a client's

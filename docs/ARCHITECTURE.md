@@ -155,8 +155,10 @@ into `history.YYYY-MM.jsonl`; `read_history` reads active plus archives and
 raw stay out of savings percentages (`counts_toward_totals`).
 
 The command string is passed through `redact_secrets` before it is written:
-`-u user:pass`, `--token`/`--password` style flags, `Authorization` headers,
-URL credentials and common token prefixes (`ghp_`, `sk-`, `AKIA`, `xox*`).
+password and token flags, `password=x`, `Authorization` and `Cookie` headers, URL
+credentials, private keys and known token prefixes. Each rule is compiled only for
+a text that has one of its words. `trs report` and `trs debug-info` also pass the
+saved output through `redact_output`.
 It is heuristic and conservative, not a vault. The trs directory is
 `$TRS_HOME` if set, else `~/.trs`; tests always set it.
 

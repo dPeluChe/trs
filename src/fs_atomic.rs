@@ -1,9 +1,10 @@
 //! Writes for files a user also edits (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`):
 //! never a half-written file, and never over text another writer just added.
+//! And for files with the output of commands, which only their owner reads.
 
 use std::fs;
-use std::io;
-use std::path::Path;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
 
 /// Replace `path` with `content` through a temp file in the same directory.
 /// A symlinked file is written through, so the link survives.
@@ -37,6 +38,29 @@ pub(crate) fn write_if_unchanged(path: &Path, base: &str, content: &str) -> io::
     )
 }
 
+/// Write `content` to `path`. A file it creates is for its owner only (0600).
+pub(crate) fn write_private(path: &Path, content: &str) -> io::Result<()> {
+    let mut opts = fs::OpenOptions::new();
+    opts.create(true).truncate(true).write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    opts.open(path)?.write_all(content.as_bytes())
+}
+
+/// `content` in a new file of the temporary folder, for its owner only. The name
+/// is random: with a known one, another user can leave a link there first.
+pub(crate) fn new_private_temp(prefix: &str, suffix: &str, content: &str) -> io::Result<PathBuf> {
+    let mut file = tempfile::Builder::new()
+        .prefix(prefix)
+        .suffix(suffix)
+        .tempfile()?;
+    file.write_all(content.as_bytes())?;
+    Ok(file.keep()?.1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,6 +83,16 @@ mod tests {
         let err = write_if_unchanged(&p, "what trs read", "block").unwrap_err();
         assert!(err.to_string().contains("changed while trs"));
         assert_eq!(fs::read_to_string(&p).unwrap(), "mine, edited meanwhile");
+    }
+
+    #[test]
+    fn two_reports_in_the_temporary_folder_are_two_files() {
+        let paths = ["a", "b"].map(|text| new_private_temp("trs-test-", ".md", text).unwrap());
+        assert_ne!(paths[0], paths[1]);
+        for (path, text) in paths.iter().zip(["a", "b"]) {
+            assert_eq!(fs::read_to_string(path).unwrap(), text);
+            fs::remove_file(path).unwrap();
+        }
     }
 
     #[test]
