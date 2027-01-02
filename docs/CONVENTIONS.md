@@ -27,6 +27,7 @@ cargo test --no-fail-fast
 - Workflows pin every action by commit SHA with the exact version in a comment
   (Dependabot moves both), name their `permissions`, and build with `--locked`.
 - Shell and Python scripts pass `shellcheck` and `ruff check`; CI runs both.
+  `ruff.toml` names the rules, so every ruff version gives the same answer.
 - `cargo audit` covers advisories. There is no `cargo deny`: every dependency
   comes from crates.io, and licenses are looked at when one is added.
 - CI does not run `repokit gate`. It runs the same lint, build and tests from
@@ -77,6 +78,9 @@ cargo test --no-fail-fast
   that reads back what trs stored sets its own folder; no test changes the
   environment of its process (`set_var`).
 - A test waits for what it expects, not for a fixed time.
+- A test that creates a program and runs it uses `fake_program`,
+  `write_program` or `copy_program` from `tests/support/`. Written with
+  `std::fs`, it fails at random on Linux with "Text file busy".
 - Tests that touch the live network are `#[ignore]`d; run them with
   `cargo test -- --ignored`.
 - Tests that write trs data set `TRS_HOME` to a temp dir so they never touch

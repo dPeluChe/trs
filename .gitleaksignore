@@ -1,0 +1,3 @@
+# A fixture, not a key: a PEM block full of the word KEYSECRET. The test writes it
+# in parts now, and the old commit stays in the history.
+d73d488982f41e3bbad0565405d5c5d4a3e38f07:tests/cli_private_reports.rs:private-key:41

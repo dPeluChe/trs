@@ -126,9 +126,7 @@ mod tests {
             "#!/bin/sh\n[ \"$1\" = --version ] && echo \"trs {version}\" && exit\necho \"$@\" >> '{}'\n",
             calls.display()
         );
-        std::fs::write(&trs, body).unwrap();
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&trs, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::test_program::write_program(&trs, &body);
         let done = finish(&trs, "0.10.9", refresh);
         (done, std::fs::read_to_string(calls).unwrap_or_default())
     }

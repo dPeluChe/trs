@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, SystemTime};
 
-use crate::support::{fake_program, git, path_with, write_file};
+use crate::support::{copy_program, fake_program, git, path_with, write_file};
 
 /// `main/` and its linked worktree `wt/`, both with the script.
 struct Fixture {
@@ -25,12 +25,10 @@ fn fixture() -> Fixture {
     write_file(&main, "src/lib.rs", "");
     write_file(&main, "tests/it.rs", "");
     write_file(&main, ".gitignore", "/target/\n");
-    fs::create_dir(main.join("scripts")).unwrap();
-    fs::copy(
-        "scripts/with-target.sh",
-        main.join("scripts/with-target.sh"),
-    )
-    .unwrap();
+    copy_program(
+        Path::new("scripts/with-target.sh"),
+        &main.join("scripts/with-target.sh"),
+    );
     git(&main, &["init", "-q"]);
     git(&main, &["add", "."]);
     git(&main, &["commit", "-q", "-m", "x"]);

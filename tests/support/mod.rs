@@ -1,5 +1,10 @@
 //! Helpers shared by the integration tests: `use crate::support;`.
 
+#[cfg(unix)]
+mod program;
+
+#[cfg(unix)]
+pub use program::write_program;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -93,9 +98,18 @@ pub fn while_locked<T>(path: &Path, run: impl FnOnce() -> T) -> Option<T> {
 /// A stand-in program: an executable `#!/bin/sh` script with this body.
 #[cfg(unix)]
 pub fn fake_program(path: &Path, body: &str) {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    write_program(path, &format!("#!/bin/sh\n{body}\n"));
+}
+
+/// A new copy of a program to run, made by another process as in `write_program`.
+pub fn copy_program(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+    if cfg!(windows) {
+        std::fs::copy(from, to).unwrap();
+        return;
+    }
+    let status = Command::new("cp").args([from, to]).status().unwrap();
+    assert!(status.success(), "{}", to.display());
 }
 
 /// Write `text` to `root/rel`, creating parent dirs.

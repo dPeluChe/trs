@@ -1,0 +1,4 @@
+# The default set changes between versions of ruff: without a list, a newer one
+# blocked the push of code that CI passes.
+[lint]
+select = ["E4", "E7", "E9", "F"]

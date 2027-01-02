@@ -54,7 +54,7 @@ fn a_file_that_cannot_run_is_126() {
 fn diff_fails_when_the_compact_side_cannot_run() {
     let dir = tempfile::tempdir().unwrap();
     let copy = dir.path().join("trs");
-    std::fs::copy(assert_cmd::cargo::cargo_bin("trs"), &copy).unwrap();
+    crate::support::copy_program(&assert_cmd::cargo::cargo_bin("trs"), &copy);
 
     // The raw side deletes the binary the compact side would run.
     Command::new(&copy)

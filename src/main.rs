@@ -87,6 +87,9 @@ mod schema;
 mod sentinel;
 mod shell_lex;
 mod tee_output;
+#[cfg(all(test, unix))]
+#[path = "../tests/support/program.rs"]
+mod test_program;
 mod text_child;
 mod text_util;
 pub(crate) mod tracker;
