@@ -1,6 +1,7 @@
 //! Individual `trs doctor` checks. The `Check` type, dispatcher (`run_checks`),
 //! and report rendering live in `doctor.rs`.
 
+use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
@@ -360,10 +361,10 @@ pub(crate) fn check_history_writable() -> Check {
     // A new install has no folder yet; trs creates it on the first run.
     let writable = ["", "reads"].iter().try_for_each(|sub| {
         let dir = dir.join(sub);
-        let probe = dir.join(format!(".doctor_probe.{}", std::process::id()));
         std::fs::create_dir_all(&dir)?;
-        std::fs::write(&probe, "ok")?;
-        std::fs::remove_file(&probe)
+        let mut probe = tempfile::NamedTempFile::new_in(&dir)?;
+        probe.write_all(b"ok")?;
+        probe.close()
     });
     match writable {
         Ok(()) => {
@@ -404,7 +405,6 @@ pub(crate) fn check_stdin_pipeline() -> Check {
         .spawn()
     {
         Ok(mut child) => {
-            use std::io::Write;
             if let Some(ref mut stdin) = child.stdin {
                 let _ = stdin.write_all(b"doctor probe\n");
             }
