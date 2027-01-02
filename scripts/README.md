@@ -12,7 +12,9 @@ The benchmarks have their own list in
 | `sync-codebase-digest.sh` | Regenerates `docs/development/codebase-digest.md` |
 | `docker-smoke.sh` | Starts a Linux binary on several distros. `TRS_BINARY=` takes a released one |
 | `post-release-clean.sh` | Waits for the release run, then removes this crate's build output |
-| `sync-version.sh` | Copies the version to the npm packages, to try the packaging by hand |
+| `check-tag.sh` | The release workflow's first step: the tag is the version in `Cargo.toml`, on a commit of `main` |
+| `sync-version.sh` | Copies the version to the npm packages. The release workflow runs it; by hand it is to try the packaging |
+| `npm-publish.sh` | Publishes the npm packages: the platforms, and when npm serves them all, the base one |
 | `context-cost.py` | What fills an agent's context, from your own Claude Code sessions |
 | `reread-overlap.py` | How much of what an agent reads it had already read |
 | `transcripts.py` | What the scripts that read those sessions share (a module, not a command) |

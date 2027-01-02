@@ -18,8 +18,26 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
+  tag:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Full history: the check asks if the commit is in main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A step, not the job: what needs a skipped job is skipped too, and a PR
+      # has to build.
+      - name: The tag is the version in Cargo.toml, on a commit of main
+        if: github.ref_type == 'tag'
+        run: scripts/check-tag.sh "$GITHUB_REF_NAME"
+
   build:
     name: Build ${{ matrix.target }}
+    needs: tag
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -64,6 +82,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust (rust-toolchain.toml)
         run: |
@@ -120,11 +140,14 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       # Full history + tags so git-cliff can build the changelog/notes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       # Release body = git-cliff notes for just this tag (Conventional
       # Commits grouped by type). Replaces GitHub's raw PR-list notes.
@@ -176,6 +199,14 @@ jobs:
             artifacts/trs-windows-x64.exe/trs-windows-x64.exe
             artifacts/SHA256SUMS
 
+      # Signs that this workflow built the binaries at this commit. SHA256SUMS
+      # cannot say so: who can change a release can change both.
+      #   gh attestation verify trs-linux-x64 -R dPeluChe/trs
+      - name: Attest the binaries
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: artifacts/SHA256SUMS
+
   npm-publish:
     name: Publish npm packages
     if: github.ref_type == 'tag'
@@ -191,6 +222,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -219,57 +252,7 @@ jobs:
           done
 
       - name: Sync version from tag
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
+        run: scripts/sync-version.sh "${GITHUB_REF_NAME#v}"
 
-          # Update base package version
-          cd npm
-          node -e "
-            const pkg = require('./package.json');
-            pkg.version = '$VERSION';
-            for (const dep in pkg.optionalDependencies) {
-              pkg.optionalDependencies[dep] = '$VERSION';
-            }
-            require('fs').writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
-          "
-          cd ..
-
-          # Update platform package versions (after assembly so the cp
-          # from artifacts doesn't overwrite the bumped package.json).
-          for dir in npm/platforms/*/; do
-            node -e "
-              const pkg = require('./${dir}package.json');
-              pkg.version = '$VERSION';
-              require('fs').writeFileSync('./${dir}package.json', JSON.stringify(pkg, null, 2) + '\n');
-            "
-          done
-
-      - name: Publish platform packages
-        # No NODE_AUTH_TOKEN: Trusted Publishing uses the OIDC token
-        # implicitly via `npm publish` (npm CLI 11+ detects the runtime).
-        # `--provenance` attaches a cryptographic attestation that the
-        # tarball was built by this workflow at this commit.
-        # A platform that fails stops the job before the base package, which
-        # would point at a version nobody can install. A re-run skips the ones
-        # already published: npm refuses the same version twice.
-        run: |
-          failed=""
-          for dir in npm/platforms/*/; do
-            name="$(node -p "require('./${dir}package.json').name")"
-            if [ "$(npm view "$name@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
-              echo "$name@$VERSION is already published"
-              continue
-            fi
-            echo "Publishing $name@$VERSION"
-            (cd "$dir" && npm publish --access public --provenance) || failed="$failed $name"
-          done
-          if [ -n "$failed" ]; then
-            echo "::error::npm did not publish:$failed"
-            exit 1
-          fi
-
-      - name: Publish base package
-        run: |
-          cd npm
-          npm publish --access public --provenance
+      - name: Publish the platform packages, then the base one
+        run: scripts/npm-publish.sh "${GITHUB_REF_NAME#v}"

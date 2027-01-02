@@ -133,8 +133,12 @@ def check_binaries(tag, tmp):
     binaries = [name for name in assets if name != "SHA256SUMS"]
     if len(binaries) != len(platform_packages()):
         raise RuntimeError(f"{len(binaries)} binaries for {len(platform_packages())} npm platforms")
-    download(tag, binaries, os.path.join(tmp, "binaries"))
-    return f"{len(binaries)} match SHA256SUMS, and it is the latest"
+    for path in download(tag, binaries, os.path.join(tmp, "binaries")):
+        try:
+            output("gh", "attestation", "verify", path, "-R", GITHUB)
+        except RuntimeError as why:
+            raise NotYet(f"no attestation for {os.path.basename(path)}: {why}") from why
+    return f"{len(binaries)} match SHA256SUMS and are attested, and it is the latest"
 
 
 def check_npm(tag, _):
@@ -179,7 +183,12 @@ def check_install_sh(tag, tmp):
 def check_npm_install(tag, tmp):
     folder = os.path.join(tmp, "npm")
     output("npm", "install", "--prefer-online", "--no-audit", "--no-fund", "--prefix", folder, NPM)
-    return installed(output(os.path.join(folder, "node_modules", ".bin", "trs"), "--version"), tag)
+    try:
+        said = output(os.path.join(folder, "node_modules", ".bin", "trs"), "--version")
+    except RuntimeError as why:
+        # npm installs without a word when the package with the binary is late.
+        raise NotYet(f"it installed no binary: {why}") from why
+    return installed(said, tag)
 
 
 def check_linux_binary(tag, tmp):

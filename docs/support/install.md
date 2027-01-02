@@ -24,6 +24,15 @@ install it. When the sums do not match, or cannot be downloaded, they stop and t
 trs you had stays as it was. Only releases before v0.6.3 install without that check,
 with a warning: they have no `SHA256SUMS`.
 
+The sums are published next to the binaries, so they catch a bad download and not
+a changed release. From v0.14.4 each binary is also signed by the workflow that built
+it. To check the one the script installed, with the [GitHub CLI](https://cli.github.com)
+(for npm it is `npm audit signatures`):
+
+```bash
+gh attestation verify "$(command -v trs)" -R dPeluChe/trs
+```
+
 ## Platform support
 
 | OS | Arch | How it's shipped |
