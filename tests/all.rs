@@ -41,6 +41,7 @@ mod cli_html2md_url;
 mod cli_ingest_agent;
 mod cli_ingest_args;
 mod cli_ingest_failures;
+mod cli_ingest_links;
 mod cli_init_claude_settings;
 mod cli_init_global_scope;
 mod cli_init_help_lists_every_agent;

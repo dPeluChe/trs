@@ -1,5 +1,6 @@
+use std::collections::HashSet;
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::{
@@ -13,6 +14,9 @@ use crate::router::handlers::common::readable;
 
 /// Collect all eligible files from the project, or just `only`, and what could
 /// not be read. Out of scope is pruned: exit 2 must mean wanted content is missing.
+///
+/// A link only adds a name to a file this walk takes. A repo can ship one that
+/// points at the reader's keys, or at a file its `.gitignore` leaves out.
 pub(super) fn collect_files(
     config: &IngestConfig,
     only: Option<&[String]>,
@@ -35,69 +39,51 @@ pub(super) fn collect_files(
 
     let mut files: Vec<DigestFile> = Vec::new();
     let mut unread: Vec<String> = Vec::new();
+    let mut in_scope: HashSet<String> = HashSet::new();
+    let mut links: Vec<(PathBuf, String)> = Vec::new();
+    let wanted = |rel_path: &String| only.is_none_or(|changed| changed.contains(rel_path));
 
     for entry in builder.build() {
         let Some(entry) = readable(entry, &mut unread) else {
             continue;
         };
         let path = entry.path();
-
-        // Skip directories
-        if entry.file_type().map(|t| t.is_dir()).unwrap_or(true) {
+        let Some(kind) = entry.file_type().filter(|_| !skipped_by_name(path)) else {
             continue;
-        }
-
-        // Skip by extension
-        if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-            if SKIP_EXTENSIONS.contains(&ext.to_lowercase().as_str()) {
-                continue;
-            }
-        }
-
-        // Skip by filename
-        if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-            if SKIP_FILES.contains(&name) {
-                continue;
-            }
-        }
-
-        // Skip too large
-        if let Ok(meta) = std::fs::metadata(path) {
-            if meta.len() > MAX_FILE_SIZE {
-                continue;
-            }
-        }
-
-        // Get relative path
-        let rel_path = slash_path(&config.root, path);
-
-        if only.is_some_and(|changed| !changed.contains(&rel_path)) {
-            continue;
-        }
-
-        let result = match read_and_compress(path, config.level) {
-            Ok(Some(result)) => result,
-            Ok(None) => continue,
-            // Binary files, and symlinks with no file behind them, are not content.
-            Err(e) if e.kind() == ErrorKind::InvalidData || !path.is_file() => continue,
-            Err(e) => {
-                unread.push(format!("{rel_path}: {e}"));
-                continue;
-            }
         };
+        let rel_path = slash_path(&config.root, path);
+        if kind.is_symlink() && entry.depth() > 0 {
+            links.push((path.to_path_buf(), rel_path));
+        } else if kind.is_file() && !too_large(path) {
+            if wanted(&rel_path) {
+                add_file(path, &rel_path, config.level, &mut files, &mut unread);
+            }
+            in_scope.insert(rel_path);
+        }
+    }
 
-        let tokens = (result.content.len() as f64 / BYTES_PER_TOKEN) as usize;
-
-        files.push(DigestFile {
-            rel_path,
-            content: result.content,
-            tokens,
-            loc: result.loc,
-            is_changed: false,
-            raw_imports: result.raw_imports,
-            module_doc: result.module_doc,
-            symbols: result.symbols,
-        });
+    let real_root = config
+        .root
+        .canonicalize()
+        .unwrap_or_else(|_| config.root.clone());
+    let mut outside: Vec<String> = Vec::new();
+    for (path, rel_path) in links.into_iter().filter(|(_, rel)| wanted(rel)) {
+        let Ok(target) = path.canonicalize() else {
+            continue; // dangling
+        };
+        match target.strip_prefix(&real_root) {
+            Ok(inside) if in_scope.contains(&normalize(&inside.to_string_lossy())) => {
+                add_file(&path, &rel_path, config.level, &mut files, &mut unread);
+            }
+            Ok(_) => {}
+            Err(_) => outside.push(rel_path),
+        }
+    }
+    if !outside.is_empty() {
+        eprintln!(
+            "trs ingest: not read, links to outside the project: {}",
+            crate::text_util::truncate_chars(&outside.join(", "), 200)
+        );
     }
 
     // Sort: README first, then changed files, then by path
@@ -156,6 +142,43 @@ pub(super) fn collect_files(
     (files, unread)
 }
 
+fn skipped_by_name(path: &Path) -> bool {
+    let ext = path.extension().and_then(|e| e.to_str());
+    let name = path.file_name().and_then(|n| n.to_str());
+    ext.is_some_and(|ext| SKIP_EXTENSIONS.contains(&ext.to_lowercase().as_str()))
+        || name.is_some_and(|name| SKIP_FILES.contains(&name))
+}
+
+fn too_large(path: &Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|meta| meta.len() > MAX_FILE_SIZE)
+}
+
+/// Read `path` into `files`, or note in `unread` why it could not be.
+fn add_file(
+    path: &Path,
+    rel_path: &str,
+    level: IngestLevel,
+    files: &mut Vec<DigestFile>,
+    unread: &mut Vec<String>,
+) {
+    match read_and_compress(path, level) {
+        Ok(Some(result)) => files.push(DigestFile {
+            rel_path: rel_path.to_string(),
+            tokens: (result.content.len() as f64 / BYTES_PER_TOKEN) as usize,
+            content: result.content,
+            loc: result.loc,
+            is_changed: false,
+            raw_imports: result.raw_imports,
+            module_doc: result.module_doc,
+            symbols: result.symbols,
+        }),
+        Ok(None) => {}
+        // Binary files, and ones deleted meanwhile, are not content.
+        Err(e) if e.kind() == ErrorKind::InvalidData || !path.is_file() => {}
+        Err(e) => unread.push(format!("{rel_path}: {e}")),
+    }
+}
+
 /// `path` inside `root`, with `/` on every system: git prints its paths so.
 fn slash_path(root: &Path, path: &Path) -> String {
     normalize(&path.strip_prefix(root).unwrap_or(path).to_string_lossy())
@@ -177,7 +200,14 @@ pub(super) fn get_changed_files(root: &Path, since: Option<&str>) -> Result<Vec<
         ]
     } else {
         // Uncommitted changes (staged + unstaged + untracked)
-        vec!["-c", "core.quotepath=false", "status", "--porcelain"]
+        // (without -uall a new folder is one line, and its files match nothing)
+        vec![
+            "-c",
+            "core.quotepath=false",
+            "status",
+            "--porcelain",
+            "--untracked-files=all",
+        ]
     };
 
     let output = Command::new("git")

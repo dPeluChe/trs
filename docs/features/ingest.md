@@ -47,6 +47,13 @@ excluded. Text files that are not valid UTF-8 (Latin-1, Windows-1252, …)
 are not silently dropped either: they land in the same `failed:` list so
 the digest says what it could not read.
 
+**Symbolic links:** a link to a file that is in the digest is one more name for
+it (`AGENTS.md & CLAUDE.md`). Any other link is not read: a repo can carry one that
+points at a file of whoever digests it, such as an SSH key, or at a file of the
+project that `.gitignore` leaves out. Links to outside the project are named on
+stderr. This does not change the exit code. Digests made with 0.14.3 or older did
+follow them, so make again those of repos you do not trust.
+
 **In-band budget warning (agent mode):** the oversized-digest warning normally
 goes to stderr, but agents run with `2>/dev/null`, so it never reaches them.
 When `--agent` pulls a large digest with **no `--budget`** set (over the
@@ -137,7 +144,7 @@ acme:
 
 ## Scoped ingests
 
-- `--changed`: only uncommitted files (working tree vs HEAD). Useful
+- `--changed`: only uncommitted files (working tree vs HEAD), new ones included. Useful
   for "here's what I'm touching, help me finish it."
 - `--since-last`: only files changed since the last ingest of this
   project. Useful for incremental context rollouts on long-running
