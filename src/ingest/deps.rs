@@ -113,7 +113,7 @@ fn without_ext(path: &str) -> String {
 }
 
 /// Where each way to name a file leads, so an import is a lookup and not a walk
-/// over every path: with 30,000 files that took minutes. The number is the place
+/// over every path: in a big repo that took 25 of 26 seconds. The number is the place
 /// in the list of files; when several match, the first one wins.
 struct PathIndex<'a> {
     paths: Vec<&'a str>,
