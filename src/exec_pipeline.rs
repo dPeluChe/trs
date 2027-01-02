@@ -35,7 +35,7 @@ impl<'a> Pipeline<'a> {
         start: std::time::Instant,
     ) -> Self {
         let run = JsonRun {
-            fcmd: crate::classifier::full_cmd(cmd, args),
+            fcmd: crate::redact::masked_cmd(cmd, args),
             stdout,
             stderr,
             unread_stderr: "",

@@ -190,7 +190,7 @@ pub(crate) fn handle_err(command: &str, args: &[String], ctx: &CommandContext) -
         })
         .to_string();
         crate::exec_verdict::JsonRun {
-            fcmd: crate::classifier::full_cmd(command, args),
+            fcmd: crate::redact::masked_cmd(command, args),
             stdout: &stdout,
             stderr: &stderr,
             unread_stderr: "",

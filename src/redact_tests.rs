@@ -1,4 +1,4 @@
-use super::{redact_output, redact_secrets, MASK, OUTPUT_RULES, RULES};
+use super::{masked_cmd, redact_output, redact_secrets, MASK, OUTPUT_RULES, RULES};
 
 /// Apart from the value, so secret scanners do not take these cases for real.
 const USER: &str = "-u";
@@ -242,4 +242,35 @@ error: unexpected token: found `}`
         redact_output(&cut),
         with_secrets("ok\n-----BEGIN <k>-----[REDACTED]")
     );
+}
+
+#[test]
+fn a_secret_of_several_words_is_masked_whole() {
+    for (args, saved) in [
+        (
+            &["gpg", "--passphrase", "two words", "-d", "a"][..],
+            "gpg --passphrase [REDACTED] -d a",
+        ),
+        (
+            &["x", "--password=two words", "b c"],
+            "x --password=[REDACTED] b c",
+        ),
+        (&["mysql", "-ptwo words", "shop"], "mysql -p[REDACTED] shop"),
+        (
+            &["docker", "login", "-p", "two words", "r.dev"],
+            "docker login -p [REDACTED] r.dev",
+        ),
+        (
+            &["curl", "-H", "Authorization: Bearer abc", "x.dev"],
+            "curl -H Authorization: Bearer [REDACTED] x.dev",
+        ),
+        (
+            &["sh", "-c", "API_KEY=abc npm test"],
+            "sh -c API_KEY=[REDACTED] npm test",
+        ),
+        (&["git", "commit", "-m", "a b"], "git commit -m a b"),
+    ] {
+        let rest: Vec<String> = args[1..].iter().map(|a| a.to_string()).collect();
+        assert_eq!(masked_cmd(args[0], &rest), saved);
+    }
 }
