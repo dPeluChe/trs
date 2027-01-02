@@ -261,6 +261,18 @@ fn a_secret_of_several_words_is_masked_whole() {
             "docker login -p [REDACTED] r.dev",
         ),
         (
+            &["curl", USER, "me:two words", "x.dev"],
+            "curl -u me:[REDACTED] x.dev",
+        ),
+        (
+            &["redis-cli", "-a", "two words", "ping"],
+            "redis-cli -a [REDACTED] ping",
+        ),
+        (
+            &["sudo", "-u", "me", "sh", "-c", "a b"],
+            "sudo -u me sh -c a b",
+        ),
+        (
             &["curl", "-H", "Authorization: Bearer abc", "x.dev"],
             "curl -H Authorization: Bearer [REDACTED] x.dev",
         ),

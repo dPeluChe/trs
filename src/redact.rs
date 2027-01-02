@@ -217,17 +217,20 @@ static OUTPUT_RULES: [Rule; 1] = [rule(
 pub(crate) fn masked_cmd(cmd: &str, args: &[String]) -> String {
     // Not a space for the rules, and not something people type.
     const INSIDE: &str = "\u{1f}";
+    // The flags of the rules. Not every argument: in `sh -c 'TOKEN=x npm test'` the
+    // secret is one word.
+    const FLAGS: [&str; 4] = ["--", "-p", "-u", "-a"];
     let mut line = cmd.to_string();
     let mut after_flag = false;
     for arg in args {
+        let is_flag = FLAGS.iter().any(|flag| arg.starts_with(flag));
         line.push(' ');
-        // Not every argument: in `sh -c 'TOKEN=x npm test'` the secret is one word.
-        if after_flag || arg.starts_with("--") || arg.starts_with("-p") {
+        if after_flag || is_flag {
             line.push_str(&arg.replace(' ', INSIDE));
         } else {
             line.push_str(arg);
         }
-        after_flag = arg.starts_with("--") || arg == "-p";
+        after_flag = arg.starts_with("--") || FLAGS.contains(&arg.as_str());
     }
     redact_secrets(&redact_secrets(&line).replace(INSIDE, " "))
 }
